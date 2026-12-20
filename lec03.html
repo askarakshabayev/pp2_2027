@@ -1,0 +1,1092 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Functions and OOP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<link rel="stylesheet" href="assets/notes.css?v=20261220155126">
+<link rel="stylesheet" href="assets/present.css?v=20261220155126">
+<link rel="stylesheet" href="assets/py.css?v=20261220155126">
+</head><body>
+<div class="wrap">
+
+<header class="masthead">
+  <div class="eyebrow">PP2 2027 · KBTU · Lecture 3</div>
+  <h1>Functions, Lambda <em>and OOP</em></h1>
+  <p class="dek">Functions — arguments of every kind, return values, scope and recursion with memoization; lambda functions with map, filter and sorted; classes, objects, __init__, self, inheritance and super().</p>
+  <div class="facts"><span class="fact">Length <b>~100 min</b></span><span class="fact">Beats <b>8</b></span><span class="fact">Live demos <b>3</b></span><span class="fact">Runnable examples <b>Python in the browser</b></span></div>
+</header>
+
+<div class="cols">
+
+<nav class="rail" aria-label="Running order">
+  <div class="rail-h">Running order</div>
+  <div class="part">I · Functions</div>
+  <ol>
+    <li><a href="#b1"><span class="n">01</span><span>def and return</span><span class="t">12′</span></a></li>
+    <li><a href="#b2"><span class="n">02</span><span>Arguments</span><span class="t">25′</span></a></li>
+    <li><a href="#b3"><span class="n">03</span><span>Scope</span><span class="t">8′</span></a></li>
+    <li><a href="#b4"><span class="n">04</span><span>Several results, recursion</span><span class="t">12′</span></a></li>
+  </ol>
+  <div class="part">II · Lambda</div>
+  <ol>
+    <li><a href="#b5"><span class="n">05</span><span>lambda, map, filter</span><span class="t">18′</span></a></li>
+  </ol>
+  <div class="part">III · OOP</div>
+  <ol>
+    <li><a href="#b6"><span class="n">06</span><span>Classes and objects</span><span class="t">15′</span></a></li>
+    <li><a href="#b7"><span class="n">07</span><span>Inheritance</span><span class="t">10′</span></a></li>
+  </ol>
+  <div class="part">IV · Wrap-up</div>
+  <ol>
+    <li><a href="#b8"><span class="n">08</span><span>Takeaways</span><span class="t">ref</span></a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="beat" id="b1">
+  <div class="beat-head">
+    <div class="beat-n">01</div>
+    <div>
+      <h2>Defining and calling a function</h2>
+      <div class="sub"><span>12 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>A reusable block of code</h4><p>A <strong>function</strong> is a named block of code you can run as many times as you like. It follows DRY — Don't Repeat Yourself:</p><div style="margin-top:8px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><strong>reusability</strong> — write once, use many times;</li><li><strong>modularity</strong> — split a big problem into small pieces;</li><li><strong>readability</strong> — a good name says what the block does;</li><li><strong>maintainability</strong> — a fix in one place fixes every call.</li></ul><p style="margin-top:12px"><code>def</code>, the name, parentheses, a colon — and the body indented under it. The body runs only when the function is <em>called</em>:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> func():
+    print(<span class="s">"Hello!"</span>)
+
+func()</pre><textarea class="pr-ta" spellcheck="false" hidden>def func():
+    print("Hello!")
+
+func()
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Hello!</pre></div></div></div>
+    <div class="card pad board"><h4>print is not return</h4><p><code>return</code> sends a value back to the caller. A function without <code>return</code> still gives something back — <code>None</code>. <code>func1</code> below <em>prints</em> 8 and returns <code>None</code>, so the outer <code>print</code> shows <code>None</code>:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> func1(num1, num2):
+    print(num1 + num2)
+
+<span class="k">def</span> func2(num1, num2):
+    <span class="k">return</span> num1 + num2
+
+print(func1(3, 5))  <span class="c"># None - func1 does not return anything</span>
+print(func2(3, 5))  <span class="c"># 8</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def func1(num1, num2):
+    print(num1 + num2)
+
+def func2(num1, num2):
+    return num1 + num2
+
+print(func1(3, 5))  # None - func1 does not return anything
+print(func2(3, 5))  # 8
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">8
+None
+8</pre></div></div><p style="margin-top:12px">A function can make decisions and return from several places — the first <code>return</code> reached ends it:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> f(a, b, c):
+    <span class="k">if</span> a &gt;= b <span class="k">and</span> a &gt;= c:
+        <span class="k">return</span> a
+    <span class="k">elif</span> b &gt;= a <span class="k">and</span> b &gt;= c:
+        <span class="k">return</span> b
+    <span class="k">return</span> c
+
+maxi = f(3, 8, 5)
+print(maxi)  <span class="c"># 8</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def f(a, b, c):
+    if a &gt;= b and a &gt;= c:
+        return a
+    elif b &gt;= a and b &gt;= c:
+        return b
+    return c
+
+maxi = f(3, 8, 5)
+print(maxi)  # 8
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">8</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b2">
+  <div class="beat-head">
+    <div class="beat-n">02</div>
+    <div>
+      <h2>Arguments: positional, keyword, default, *args, **kwargs</h2>
+      <div class="sub"><span>25 min</span> <span>demo: binding</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Parameters and arguments</h4><p><strong>Parameters</strong> are the names in the definition, <strong>arguments</strong> are the values in the call. A <strong>positional</strong> argument goes to a parameter by its place, a <strong>keyword</strong> argument by its name:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> func(arg1, arg2):
+    print(arg1, arg2)
+
+func(1, 2)              <span class="c"># positional: by order</span>
+func(arg2=2, arg1=1)    <span class="c"># keyword: by name, any order</span>
+func(1, arg2=2)         <span class="c"># mixed: positional ones first</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def func(arg1, arg2):
+    print(arg1, arg2)
+
+func(1, 2)              # positional: by order
+func(arg2=2, arg1=1)    # keyword: by name, any order
+func(1, arg2=2)         # mixed: positional ones first
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">1 2
+1 2
+1 2</pre></div></div><p style="margin-top:12px">Python does not check types: the same <code>func</code> adds numbers, glues strings and joins lists — whatever <code>+</code> means for what you pass.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> func(arg1, arg2):
+    print(arg1 + arg2)
+
+func(3, 5)
+func(arg1 = <span class="s">"hello "</span>, arg2 = <span class="s">"all"</span>)
+func([1, 2, 3], [4, 5, 6])</pre><textarea class="pr-ta" spellcheck="false" hidden>def func(arg1, arg2):
+    print(arg1 + arg2)
+
+func(3, 5)
+func(arg1 = "hello ", arg2 = "all")
+func([1, 2, 3], [4, 5, 6])
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">8
+hello all
+[1, 2, 3, 4, 5, 6]</pre></div></div></div>
+    <div class="card pad demo"><h4>Demo · which parameter gets which argument</h4><div class="ctl"><div class="seg" id="absig"><button data-s="0" class="on">def f(a, b)</button><button data-s="1">def f(a, b=0)</button><button data-s="2">def f(a, *args)</button><button data-s="3">def f(**kwargs)</button><button data-s="4">def f(a, b, *args, **kwargs)</button></div></div><div class="ctl"><input type="text" id="abcall" value="f(3, 5)" style="flex:1 1 260px" aria-label="call" spellcheck="false"></div><div class="ctl"><button data-c="f(3, 5)">f(3, 5)</button><button data-c="f(b=2, a=1)">f(b=2, a=1)</button><button data-c="f(3)">f(3)</button><button data-c="f(1, 2, 3, 4)">f(1, 2, 3, 4)</button><button data-c="f(1, b=2, c=3)">f(1, b=2, c=3)</button><button data-c="f(1, a=2)">f(1, a=2)</button><button data-c="f(a=1, 2)">f(a=1, 2)</button><button data-c="f()">f()</button></div><div id="abtable" style="margin:12px 0"></div><div class="log" id="ablog" style="white-space:pre-line"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Type any call of <code>f</code>. Python first hands out the <strong>positional</strong> arguments left to right, whatever is left over goes to <code>*args</code> (a tuple); then each <strong>keyword</strong> argument goes to the parameter with that name, or to <code>**kwargs</code> (a dict); parameters still empty take their <strong>default</strong>. Anything that does not fit is a <code>TypeError</code> — the message is the one Python prints.</p></div>
+    <div class="card pad board"><h4>Default values</h4><p>A default makes the parameter optional:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> func(num1 = 0, num2 = 0):
+    print(num1 + num2)
+
+func()       <span class="c"># 0</span>
+func(3)      <span class="c"># 3</span>
+func(3, 5)   <span class="c"># 8</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def func(num1 = 0, num2 = 0):
+    print(num1 + num2)
+
+func()       # 0
+func(3)      # 3
+func(3, 5)   # 8
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">0
+3
+8</pre></div></div><p style="margin-top:12px">Parameters with a default must come <strong>after</strong> those without one — otherwise Python could not tell which argument is which:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> func(num1 = 0, num2):
+    print(num1 + num2)</pre><textarea class="pr-ta" spellcheck="false" hidden>def func(num1 = 0, num2):
+    print(num1 + num2)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">  File "main.py", line 1
+    def func(num1 = 0, num2):
+                       ^^^^
+SyntaxError: parameter without a default follows parameter with a default</pre></div></div></div>
+    <div class="card pad board"><h4>*args — any number of positional arguments</h4><p>The star collects every extra positional argument into a <strong>tuple</strong>. Here <code>a</code> takes the first one, <code>args</code> the rest:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> func(a, *args):
+    <span class="k">for</span> arg <span class="k">in</span> args:
+        print(arg, type(arg))
+
+func([1, 2, 3], <span class="s">"hello"</span>, 10)
+func(1, 2, 3, 4, 5)</pre><textarea class="pr-ta" spellcheck="false" hidden>def func(a, *args):
+    for arg in args:
+        print(arg, type(arg))
+
+func([1, 2, 3], "hello", 10)
+func(1, 2, 3, 4, 5)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">hello &lt;class 'str'&gt;
+10 &lt;class 'int'&gt;
+2 &lt;class 'int'&gt;
+3 &lt;class 'int'&gt;
+4 &lt;class 'int'&gt;
+5 &lt;class 'int'&gt;</pre></div></div><p style="margin-top:12px">A sum of any number of values:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> my_sum(*args):
+    result = 0
+    <span class="k">for</span> x <span class="k">in</span> args:
+        result += x
+    <span class="k">return</span> result
+
+sum1 = my_sum(1, 2, 3, 4, 5)
+sum2 = my_sum(1, 2, 3)
+print(sum1)  <span class="c"># 15</span>
+print(sum2)  <span class="c"># 6</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def my_sum(*args):
+    result = 0
+    for x in args:
+        result += x
+    return result
+
+sum1 = my_sum(1, 2, 3, 4, 5)
+sum2 = my_sum(1, 2, 3)
+print(sum1)  # 15
+print(sum2)  # 6
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">15
+6</pre></div></div></div>
+    <div class="card pad board"><h4>**kwargs — any number of keyword arguments</h4><p>Two stars collect the extra keyword arguments into a <strong>dict</strong>: the names become keys.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> func(**kwargs):
+    print(kwargs)  <span class="c"># kwargs is a dict</span>
+    <span class="k">for</span> key <span class="k">in</span> kwargs:
+        print(key, kwargs[key])
+
+func(fname = <span class="s">"Askar"</span>, lname = <span class="s">"Akshabayev"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>def func(**kwargs):
+    print(kwargs)  # kwargs is a dict
+    for key in kwargs:
+        print(key, kwargs[key])
+
+func(fname = "Askar", lname = "Akshabayev")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{'fname': 'Askar', 'lname': 'Akshabayev'}
+fname Askar
+lname Akshabayev</pre></div></div><p style="margin-top:12px">All four kinds together, from the practice session (<span class="mono">week3/16.py</span>):</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> func(a, b, *args, **kwargs):
+    print(a)
+    print(<span class="s">"------------------------------------"</span>)
+    print(b)
+    print(<span class="s">"------------------------------------"</span>)
+    print(args)
+    print(<span class="s">"------------------------------------"</span>)
+    print(kwargs)
+
+<span class="c"># func(name="Askar", sname="Akshabayev")</span>
+func(<span class="s">"hello"</span>, 5, 1, 2, 3, 4, 5, <span class="s">"world"</span>, name=<span class="s">"Askar"</span>, sname=<span class="s">"Akshabayev"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>def func(a, b, *args, **kwargs):
+    print(a)
+    print("------------------------------------")
+    print(b)
+    print("------------------------------------")
+    print(args)
+    print("------------------------------------")
+    print(kwargs)
+
+# func(name="Askar", sname="Akshabayev")
+func("hello", 5, 1, 2, 3, 4, 5, "world", name="Askar", sname="Akshabayev")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">hello
+------------------------------------
+5
+------------------------------------
+(1, 2, 3, 4, 5, 'world')
+------------------------------------
+{'name': 'Askar', 'sname': 'Akshabayev'}</pre></div></div></div>
+    <div class="card pad board"><h4>Changing a list inside a function</h4><p>An argument is not a copy: the parameter is one more name for the <em>same object</em>. Change a list inside the function and the caller sees the change:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> func(my_list):
+    my_list[0] = <span class="s">'hello'</span>
+    my_list[2] = <span class="s">'world'</span>
+
+    <span class="k">for</span> item <span class="k">in</span> my_list:
+        print(item)
+
+l = [1, 2, 10, 20, 30]
+func(l)
+print(l)  <span class="c"># List is modified!</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def func(my_list):
+    my_list[0] = 'hello'
+    my_list[2] = 'world'
+
+    for item in my_list:
+        print(item)
+
+l = [1, 2, 10, 20, 30]
+func(l)
+print(l)  # List is modified!
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">hello
+2
+world
+20
+30
+['hello', 2, 'world', 20, 30]</pre></div></div><p style="margin-top:12px">Numbers and strings cannot be changed in place, so for them this never happens — <code>x = x + 1</code> inside a function only rebinds the local name.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b3">
+  <div class="beat-head">
+    <div class="beat-n">03</div>
+    <div>
+      <h2>Global and local variables</h2>
+      <div class="sub"><span>8 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Where a name is visible</h4><p>A variable made outside every function is <strong>global</strong> — any function can read it:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">x = 1  <span class="c"># global variable</span>
+
+<span class="k">def</span> func():
+    print(x)
+
+func()</pre><textarea class="pr-ta" spellcheck="false" hidden>x = 1  # global variable
+
+def func():
+    print(x)
+
+func()
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">1</pre></div></div><p style="margin-top:12px">Assigning to a name inside a function makes a new <strong>local</strong> variable, even if a global one has the same name. The global <code>x</code> is untouched:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">x = 1  <span class="c"># global variable</span>
+
+<span class="k">def</span> func():
+    x = 2  <span class="c"># local variable (different from global x)</span>
+    print(x)
+
+func()  <span class="c"># prints 2</span>
+print(x)  <span class="c"># prints 1 (global x unchanged)</span></pre><textarea class="pr-ta" spellcheck="false" hidden>x = 1  # global variable
+
+def func():
+    x = 2  # local variable (different from global x)
+    print(x)
+
+func()  # prints 2
+print(x)  # prints 1 (global x unchanged)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">2
+1</pre></div></div><p style="margin-top:12px">To change the global variable, declare it with <code>global</code>:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">x = 1  <span class="c"># global variable</span>
+
+<span class="k">def</span> func():
+    <span class="k">global</span> x  <span class="c"># allows to modify x within a function</span>
+    x += 1
+    print(x)
+
+func()
+print(x)  <span class="c"># x is now 2</span></pre><textarea class="pr-ta" spellcheck="false" hidden>x = 1  # global variable
+
+def func():
+    global x  # allows to modify x within a function
+    x += 1
+    print(x)
+
+func()
+print(x)  # x is now 2
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">2
+2</pre></div></div><p style="margin-top:12px">Use <code>global</code> rarely: a function that takes arguments and returns a result is easier to test and reuse than one that changes variables outside.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b4">
+  <div class="beat-head">
+    <div class="beat-n">04</div>
+    <div>
+      <h2>Returning several values; recursion with memoization</h2>
+      <div class="sub"><span>12 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Several values at once</h4><p><code>return a, b, c</code> returns one <strong>tuple</strong>; unpack it into variables. <code>_</code> is the usual name for a value you do not need:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> f(a, b):
+    result1 = a * b
+    result2 = a + b
+    result3 = a - b
+    <span class="k">return</span> result1, result2, result3
+
+a, b, c = f(2, 3)
+a, _, _ = f(2, 3)  <span class="c"># only need first value</span>
+_, a, _ = f(2, 3)  <span class="c"># only need second value</span>
+a, _, c = f(2, 3)  <span class="c"># need first and third</span>
+print(a, c)</pre><textarea class="pr-ta" spellcheck="false" hidden>def f(a, b):
+    result1 = a * b
+    result2 = a + b
+    result3 = a - b
+    return result1, result2, result3
+
+a, b, c = f(2, 3)
+a, _, _ = f(2, 3)  # only need first value
+_, a, _ = f(2, 3)  # only need second value
+a, _, c = f(2, 3)  # need first and third
+print(a, c)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">6 -1</pre></div></div></div>
+    <div class="card pad board"><h4>Recursion and memoization</h4><p>A <strong>recursive</strong> function calls itself on a smaller input until it reaches a case it can answer directly. <strong>Memoization</strong> stores every answer in a dict, so each <code>rec(n)</code> is computed only once:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">result = dict()
+
+<span class="k">def</span> rec(n):
+    <span class="k">if</span> n <span class="k">in</span> result:
+        <span class="k">return</span> result[n]
+
+    <span class="k">if</span> n == 0 <span class="k">or</span> n == 1:
+        <span class="k">return</span> 1
+    result[n] = rec(n - 1) + rec(n - 2)
+    <span class="k">return</span> result[n]
+
+print(rec(5))</pre><textarea class="pr-ta" spellcheck="false" hidden>result = dict()
+
+def rec(n):
+    if n in result:
+        return result[n]
+
+    if n == 0 or n == 1:
+        return 1
+    result[n] = rec(n - 1) + rec(n - 2)
+    return result[n]
+
+print(rec(5))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">8</pre></div></div><p style="margin-top:12px">Here <code>rec(0) = rec(1) = 1</code>, so the sequence is 1, 1, 2, 3, 5, 8 … and <code>rec(5)</code> is 8 — the Fibonacci numbers shifted by one.</p><p style="margin-top:12px">Why bother: without the dict the same values are recomputed again and again, and the number of calls grows exponentially, about O(2ⁿ). With it — O(n). Count the calls:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">calls = 0
+
+<span class="k">def</span> fib_slow(n):
+    <span class="k">global</span> calls
+    calls += 1
+    <span class="k">if</span> n == 0 <span class="k">or</span> n == 1:
+        <span class="k">return</span> 1
+    <span class="k">return</span> fib_slow(n - 1) + fib_slow(n - 2)
+
+result = dict()
+calls_memo = 0
+
+<span class="k">def</span> rec(n):
+    <span class="k">global</span> calls_memo
+    calls_memo += 1
+    <span class="k">if</span> n <span class="k">in</span> result:
+        <span class="k">return</span> result[n]
+    <span class="k">if</span> n == 0 <span class="k">or</span> n == 1:
+        <span class="k">return</span> 1
+    result[n] = rec(n - 1) + rec(n - 2)
+    <span class="k">return</span> result[n]
+
+<span class="k">for</span> n <span class="k">in</span> (5, 10, 20, 25):
+    calls = calls_memo = 0
+    result.clear()
+    print(n, fib_slow(n), rec(n), <span class="s">"calls:"</span>, calls, <span class="s">"vs"</span>, calls_memo)</pre><textarea class="pr-ta" spellcheck="false" hidden>calls = 0
+
+def fib_slow(n):
+    global calls
+    calls += 1
+    if n == 0 or n == 1:
+        return 1
+    return fib_slow(n - 1) + fib_slow(n - 2)
+
+result = dict()
+calls_memo = 0
+
+def rec(n):
+    global calls_memo
+    calls_memo += 1
+    if n in result:
+        return result[n]
+    if n == 0 or n == 1:
+        return 1
+    result[n] = rec(n - 1) + rec(n - 2)
+    return result[n]
+
+for n in (5, 10, 20, 25):
+    calls = calls_memo = 0
+    result.clear()
+    print(n, fib_slow(n), rec(n), "calls:", calls, "vs", calls_memo)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">5 8 8 calls: 15 vs 9
+10 89 89 calls: 177 vs 19
+20 10946 10946 calls: 21891 vs 39
+25 121393 121393 calls: 242785 vs 49</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b5">
+  <div class="beat-head">
+    <div class="beat-n">05</div>
+    <div>
+      <h2>Lambda functions</h2>
+      <div class="sub"><span>18 min</span> <span>demo: map / filter / sorted</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>A function in one expression</h4><p><code>lambda arguments: expression</code> is a small function without a name; the value of the expression is returned. These two are the same:</p><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:12px"><div style="flex:1 1 280px;min-width:0"><pre><span class="k">def</span> my_power(x, y):
+    <span class="k">return</span> x ** y</pre></div><div style="flex:1 1 280px;min-width:0"><pre>my_power = <span class="k">lambda</span> x, y: x ** y</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">my_power = <span class="k">lambda</span> x, y: x ** y
+print(my_power(2, 3))  <span class="c"># 8</span></pre><textarea class="pr-ta" spellcheck="false" hidden>my_power = lambda x, y: x ** y
+print(my_power(2, 3))  # 8
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">8</pre></div></div><p style="margin-top:12px">Use it for short, one-off functions — most often as an argument of <code>map</code>, <code>filter</code> or <code>sorted</code>. Anything longer deserves a <code>def</code> and a name.</p></div>
+    <div class="card pad demo"><h4>Demo · map, filter and sorted, one element at a time</h4><div class="ctl"><div class="seg" id="hfop"><button data-o="0" class="on">map(lambda num: num ** 2, …)</button><button data-o="1">filter(lambda x: x % 2 == 0, …)</button><button data-o="2">filter(is_prime, …)</button><button data-o="3">sorted(…, key=len)</button><button data-o="4">sorted(…, key=abs)</button></div></div><div class="ctl"><span class="mono" style="color:var(--ink-3)">list =</span><input type="text" id="hflist" style="flex:1 1 240px" aria-label="list" spellcheck="false"><button class="pri" id="hfstep">Step ›</button><button id="hfall">Run all</button><button id="hfreset">Reset</button></div><div style="font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin:12px 0 6px">input</div><div class="cells" id="hfin"></div><div style="font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin:12px 0 6px" id="hfmid">result</div><div class="cells" id="hfout"></div><div class="log" id="hflog" style="white-space:pre-line;margin-top:12px"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)"><code>map</code> calls the function on every element and keeps what it <em>returns</em>; <code>filter</code> calls it on every element and keeps the <em>element</em> when the answer is true; <code>sorted</code> calls the <code>key</code> function on every element and orders the elements by those keys — the elements themselves are not changed.</p></div>
+    <div class="card pad board"><h4>map and filter in code</h4><p><code>map(function, iterable)</code> applies the function to every element:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">nums = [48, 6, 9, 21, 1]
+square_all = map(<span class="k">lambda</span> num: num ** 2, nums)
+print(list(square_all))  <span class="c"># [2304, 36, 81, 441, 1]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>nums = [48, 6, 9, 21, 1]
+square_all = map(lambda num: num ** 2, nums)
+print(list(square_all))  # [2304, 36, 81, 441, 1]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[2304, 36, 81, 441, 1]</pre></div></div><p style="margin-top:12px">The result is a lazy <code>map</code> object — wrap it in <code>list()</code>, or walk over it with <code>for</code> (<span class="mono">week3/21.py</span>):</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">nums = [1, 2, 3, 4, 5, 6]
+
+all = map(<span class="k">lambda</span> num: num ** 2, nums)
+
+<span class="k">for</span> x <span class="k">in</span> all:
+    print(x)</pre><textarea class="pr-ta" spellcheck="false" hidden>nums = [1, 2, 3, 4, 5, 6]
+
+all = map(lambda num: num ** 2, nums)
+
+for x in all:
+    print(x)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">1
+4
+9
+16
+25
+36</pre></div></div><p style="margin-top:12px"><code>filter(function, iterable)</code> keeps the elements for which the function returns <code>True</code>:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">list1 = [2, 3, 5, 8, 16, 100, 103]
+list2 = list(filter(<span class="k">lambda</span> x: x % 2 == 0, list1))
+print(list2)  <span class="c"># [2, 8, 16, 100]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>list1 = [2, 3, 5, 8, 16, 100, 103]
+list2 = list(filter(lambda x: x % 2 == 0, list1))
+print(list2)  # [2, 8, 16, 100]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[2, 8, 16, 100]</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> is_prime(n):
+    <span class="k">if</span> n == 1:
+        <span class="k">return</span> <span class="k">False</span>
+    <span class="k">for</span> i <span class="k">in</span> range(2, n):
+        <span class="k">if</span> n % i == 0:
+            <span class="k">return</span> <span class="k">False</span>
+    <span class="k">return</span> <span class="k">True</span>
+
+list1 = [1, 2, 14, 5, 13, 100, 103]
+list2 = list(filter(<span class="k">lambda</span> x: is_prime(x), list1))
+print(list2)  <span class="c"># [2, 5, 13, 103]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def is_prime(n):
+    if n == 1:
+        return False
+    for i in range(2, n):
+        if n % i == 0:
+            return False
+    return True
+
+list1 = [1, 2, 14, 5, 13, 100, 103]
+list2 = list(filter(lambda x: is_prime(x), list1))
+print(list2)  # [2, 5, 13, 103]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[2, 5, 13, 103]</pre></div></div><p style="margin-top:12px"><code>lambda x: is_prime(x)</code> only calls <code>is_prime</code> — the function itself can be passed directly:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> is_prime(n):
+    <span class="k">if</span> n == 1:
+        <span class="k">return</span> <span class="k">False</span>
+    <span class="k">for</span> i <span class="k">in</span> range(2, n):
+        <span class="k">if</span> n % i == 0:
+            <span class="k">return</span> <span class="k">False</span>
+    <span class="k">return</span> <span class="k">True</span>
+
+list1 = [1, 2, 14, 5, 13, 100, 103]
+print(list(filter(is_prime, list1)))   <span class="c"># pass the function itself, no lambda needed</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def is_prime(n):
+    if n == 1:
+        return False
+    for i in range(2, n):
+        if n % i == 0:
+            return False
+    return True
+
+list1 = [1, 2, 14, 5, 13, 100, 103]
+print(list(filter(is_prime, list1)))   # pass the function itself, no lambda needed
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[2, 5, 13, 103]</pre></div></div></div>
+    <div class="card pad board"><h4>sorted with key</h4><p><code>key</code> is a function computed for every element; the list is ordered by its values.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">words = [<span class="s">"banana"</span>, <span class="s">"kiwi"</span>, <span class="s">"apple"</span>, <span class="s">"fig"</span>]
+print(sorted(words))                    <span class="c"># alphabetical</span>
+print(sorted(words, key=len))           <span class="c"># by length</span>
+print(sorted(words, key=<span class="k">lambda</span> w: w[-1]))  <span class="c"># by the last letter</span>
+
+nums = [3, -10, 7, -1]
+print(sorted(nums, key=abs))            <span class="c"># by absolute value</span>
+print(sorted(nums, reverse=<span class="k">True</span>))</pre><textarea class="pr-ta" spellcheck="false" hidden>words = ["banana", "kiwi", "apple", "fig"]
+print(sorted(words))                    # alphabetical
+print(sorted(words, key=len))           # by length
+print(sorted(words, key=lambda w: w[-1]))  # by the last letter
+
+nums = [3, -10, 7, -1]
+print(sorted(nums, key=abs))            # by absolute value
+print(sorted(nums, reverse=True))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['apple', 'banana', 'fig', 'kiwi']
+['fig', 'kiwi', 'apple', 'banana']
+['banana', 'apple', 'fig', 'kiwi']
+[-1, 3, 7, -10]
+[7, 3, -1, -10]</pre></div></div></div>
+    <div class="card pad board"><h4>A function that returns a function</h4><p><code>func(n)</code> returns a new lambda that <em>remembers</em> its <code>n</code> — a <strong>closure</strong>. Each call makes a different multiplier:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> func(n):
+    <span class="k">return</span> <span class="k">lambda</span> a: a * n
+
+doubler = func(2)      <span class="c"># lambda a: a * 2</span>
+print(doubler(3))      <span class="c"># 6</span>
+print(doubler(6))      <span class="c"># 12</span>
+
+triple = func(3)       <span class="c"># lambda a: a * 3</span>
+print(triple(3))       <span class="c"># 9</span>
+print(triple(6))       <span class="c"># 18</span>
+
+multiple_100 = func(100)  <span class="c"># lambda a: a * 100</span>
+print(multiple_100(5))    <span class="c"># 500</span>
+print(multiple_100(6))    <span class="c"># 600</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def func(n):
+    return lambda a: a * n
+
+doubler = func(2)      # lambda a: a * 2
+print(doubler(3))      # 6
+print(doubler(6))      # 12
+
+triple = func(3)       # lambda a: a * 3
+print(triple(3))       # 9
+print(triple(6))       # 18
+
+multiple_100 = func(100)  # lambda a: a * 100
+print(multiple_100(5))    # 500
+print(multiple_100(6))    # 600
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">6
+12
+9
+18
+500
+600</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b6">
+  <div class="beat-head">
+    <div class="beat-n">06</div>
+    <div>
+      <h2>Classes, objects, self and __init__</h2>
+      <div class="sub"><span>15 min</span> <span>demo: attribute lookup</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Objects bundle data and behaviour</h4><div class="tw"><table><thead><tr><th>Concept</th><th>What it is</th></tr></thead><tbody><tr><td class="k">Class</td><td>a blueprint for creating objects</td></tr><tr><td class="k">Object</td><td>an instance of a class</td></tr><tr><td class="k">Attribute</td><td>data stored in an object — its variables</td></tr><tr><td class="k">Method</td><td>a function that belongs to the object</td></tr><tr><td class="k">Inheritance</td><td>a new class built from an existing one</td></tr><tr><td class="k">Encapsulation</td><td>data and the methods working on it kept together</td></tr></tbody></table></div><p style="margin-top:12px">Why: related data and functions live together, classes can be reused and extended, each object is independent, and objects map naturally to things in the real world — a student, a book, a player in a game.</p></div>
+    <div class="card pad demo"><h4>Demo · where Python finds an attribute</h4><div class="ctl"><div class="seg" id="ooscen"><button data-s="0" class="on">Class and instance attributes</button><button data-s="1">Inheritance and super()</button></div></div><div class="ctl"><button class="pri" id="ooplay">▶ Play</button><button id="ooback">‹ Back</button><button id="oostep">Step ›</button><button id="ooreset">Reset</button></div><div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:6px"><pre id="oocode" style="flex:1 1 300px;min-width:0;font-size:.8rem;line-height:1.55;padding:10px 0"></pre><div style="flex:1 1 280px;min-width:0"><div id="oodiag"></div><div class="out-lbl">output</div><pre class="out" id="ooout" style="min-height:3em"></pre></div></div><div class="log" id="oolog" style="white-space:pre-line;margin-top:10px;min-height:2.8em"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Reading <code>obj.name</code>, Python looks on the <strong>object</strong> first, then in its <strong>class</strong>, then in the parent class — and takes the first one it finds. Assigning <code>obj.name = …</code> always writes on the object itself and never changes the class. Blue = where the lookup goes, green = where it is found.</p></div>
+    <div class="card pad board"><h4>The lecture example</h4><p>Class names are written in CamelCase. <code>x</code> and <code>y</code> are <strong>class attributes</strong>; <code>a.x = 10</code> gives the object <code>a</code> its own <code>x</code>.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">class</span> MyClass:
+    <span class="c"># fields (class attributes)</span>
+    x = 5
+    y = 6
+
+    <span class="c"># methods</span>
+    <span class="k">def</span> sum(self, a, b):
+        <span class="k">return</span> self.x + self.y + a + b
+
+a = MyClass()
+a.x = 10
+a.y = 20
+
+b = MyClass()
+b.x = 7
+b.y = 30
+
+print(a.x, a.y)      <span class="c"># 10 20</span>
+print(b.x, b.y)      <span class="c"># 7 30</span>
+print(a.sum(1, 2))   <span class="c"># 33 (10 + 20 + 1 + 2)</span>
+print(b.sum(3, 4))   <span class="c"># 44 (7 + 30 + 3 + 4)</span></pre><textarea class="pr-ta" spellcheck="false" hidden>class MyClass:
+    # fields (class attributes)
+    x = 5
+    y = 6
+
+    # methods
+    def sum(self, a, b):
+        return self.x + self.y + a + b
+
+a = MyClass()
+a.x = 10
+a.y = 20
+
+b = MyClass()
+b.x = 7
+b.y = 30
+
+print(a.x, a.y)      # 10 20
+print(b.x, b.y)      # 7 30
+print(a.sum(1, 2))   # 33 (10 + 20 + 1 + 2)
+print(b.sum(3, 4))   # 44 (7 + 30 + 3 + 4)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">10 20
+7 30
+33
+44</pre></div></div><p style="margin-top:12px">The same class, step by step, as in the demo — note that <code>b.y</code> is still the class value 6 and <code>MyClass.x</code> is still 5:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">class</span> MyClass:
+    x = 5
+    y = 6
+
+    <span class="k">def</span> sum(self, a, b):
+        <span class="k">return</span> self.x + self.y + a + b
+
+a = MyClass()
+print(a.x)
+a.x = 10
+a.y = 20
+b = MyClass()
+b.x = 7
+print(a.x, a.y)
+print(b.x, b.y)
+print(a.sum(1, 2))
+print(MyClass.x)</pre><textarea class="pr-ta" spellcheck="false" hidden>class MyClass:
+    x = 5
+    y = 6
+
+    def sum(self, a, b):
+        return self.x + self.y + a + b
+
+a = MyClass()
+print(a.x)
+a.x = 10
+a.y = 20
+b = MyClass()
+b.x = 7
+print(a.x, a.y)
+print(b.x, b.y)
+print(a.sum(1, 2))
+print(MyClass.x)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">5
+10 20
+7 6
+33
+5</pre></div></div></div>
+    <div class="card pad board"><h4>self and __init__</h4><p><code>self</code> is the object the method was called on. It is the first parameter of every method, but you do not pass it: <code>p.show()</code> is really <code>Point.show(p)</code>.</p><p style="margin-top:12px"><code>__init__</code> — the <strong>constructor</strong> — runs automatically when the object is created. It is where the object gets its own attributes:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">class</span> Point:
+    <span class="k">def</span> __init__(self, x, y):   <span class="c"># runs automatically on Point(...)</span>
+        self.x = x
+        self.y = y
+
+    <span class="k">def</span> show(self):
+        print(<span class="s">f"({self.x}, {self.y})"</span>)
+
+p = Point(3, 4)     <span class="c"># Python calls Point.__init__(p, 3, 4)</span>
+q = Point(-1, 0)
+p.show()
+q.show()
+Point.show(p)       <span class="c"># the same call, written out: self is just p</span></pre><textarea class="pr-ta" spellcheck="false" hidden>class Point:
+    def __init__(self, x, y):   # runs automatically on Point(...)
+        self.x = x
+        self.y = y
+
+    def show(self):
+        print(f"({self.x}, {self.y})")
+
+p = Point(3, 4)     # Python calls Point.__init__(p, 3, 4)
+q = Point(-1, 0)
+p.show()
+q.show()
+Point.show(p)       # the same call, written out: self is just p
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">(3, 4)
+(-1, 0)
+(3, 4)</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b7">
+  <div class="beat-head">
+    <div class="beat-n">07</div>
+    <div>
+      <h2>Inheritance and super()</h2>
+      <div class="sub"><span>10 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>A class built from another one</h4><p><code>class Child(Parent):</code> — the child gets every attribute and method of the parent. Even an empty child already works:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">class</span> Person:
+    <span class="k">def</span> __init__(self, name, surname):
+        self.name = name
+        self.surname = surname
+
+    <span class="k">def</span> show(self):
+        print(<span class="s">f'{self.name} - {self.surname}'</span>)
+
+
+<span class="k">class</span> Teacher(Person):      <span class="c"># nothing inside: everything comes from Person</span>
+    <span class="k">pass</span>
+
+
+t = Teacher(<span class="s">"Askar"</span>, <span class="s">"Akshabayev"</span>)
+t.show()
+print(isinstance(t, Teacher), isinstance(t, Person))</pre><textarea class="pr-ta" spellcheck="false" hidden>class Person:
+    def __init__(self, name, surname):
+        self.name = name
+        self.surname = surname
+
+    def show(self):
+        print(f'{self.name} - {self.surname}')
+
+
+class Teacher(Person):      # nothing inside: everything comes from Person
+    pass
+
+
+t = Teacher("Askar", "Akshabayev")
+t.show()
+print(isinstance(t, Teacher), isinstance(t, Person))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Askar - Akshabayev
+True True</pre></div></div><p style="margin-top:12px">Benefits: <strong>code reuse</strong> — nothing is written twice; <strong>extensibility</strong> — the child adds what is new; <strong>polymorphism</strong> — the child can <em>override</em> a parent method with its own version.</p></div>
+    <div class="card pad board"><h4>Extending, not replacing: super()</h4><p>The child's own <code>__init__</code> and <code>show</code> replace the parent's ones. <code>super()</code> calls the parent version from inside, so the child only adds what is new: the parent sets <code>name</code> and <code>surname</code>, the child adds <code>gpa</code> and <code>faculty</code>. Step through it in the demo above — choose <em>Inheritance and super()</em>.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">class</span> Person:
+    <span class="k">def</span> __init__(self, name, surname):
+        self.name = name
+        self.surname = surname
+
+    <span class="k">def</span> show(self):
+        print(<span class="s">f'{self.name} - {self.surname}'</span>)
+
+
+<span class="k">class</span> Student(Person):
+    <span class="k">def</span> __init__(self, name, surname, gpa, faculty):
+        super().__init__(name, surname)  <span class="c"># Call parent constructor</span>
+        self.gpa = gpa
+        self.faculty = faculty
+
+    <span class="k">def</span> show(self):
+        super().show()  <span class="c"># Call parent method</span>
+        print(<span class="s">f'{self.gpa} - {self.faculty}'</span>)
+
+
+a = Student(<span class="s">"Aaa"</span>, <span class="s">"Bbb"</span>, 3.9, <span class="s">"FIT"</span>)
+a.show()
+<span class="c"># Output:</span>
+<span class="c"># Aaa - Bbb</span>
+<span class="c"># 3.9 - FIT</span>
+
+b = Student(<span class="s">"Bbb"</span>, <span class="s">"Ccc"</span>, 4.0, <span class="s">"FOGI"</span>)
+b.show()
+<span class="c"># Output:</span>
+<span class="c"># Bbb - Ccc</span>
+<span class="c"># 4.0 - FOGI</span></pre><textarea class="pr-ta" spellcheck="false" hidden>class Person:
+    def __init__(self, name, surname):
+        self.name = name
+        self.surname = surname
+
+    def show(self):
+        print(f'{self.name} - {self.surname}')
+
+
+class Student(Person):
+    def __init__(self, name, surname, gpa, faculty):
+        super().__init__(name, surname)  # Call parent constructor
+        self.gpa = gpa
+        self.faculty = faculty
+
+    def show(self):
+        super().show()  # Call parent method
+        print(f'{self.gpa} - {self.faculty}')
+
+
+a = Student("Aaa", "Bbb", 3.9, "FIT")
+a.show()
+# Output:
+# Aaa - Bbb
+# 3.9 - FIT
+
+b = Student("Bbb", "Ccc", 4.0, "FOGI")
+b.show()
+# Output:
+# Bbb - Ccc
+# 4.0 - FOGI
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Aaa - Bbb
+3.9 - FIT
+Bbb - Ccc
+4.0 - FOGI</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b8">
+  <div class="beat-head">
+    <div class="beat-n">08</div>
+    <div>
+      <h2>Takeaways</h2>
+      <div class="sub"><span>reference</span> <span>board</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>In one place</h4><div class="tw"><table><thead><tr><th>Topic</th><th>Remember</th></tr></thead><tbody><tr><td class="k">def / return</td><td>a function without <code>return</code> returns <code>None</code>; <code>return a, b</code> returns a tuple</td></tr><tr><td class="k">arguments</td><td>positional by place, keyword by name; defaults come last</td></tr><tr><td class="k">*args / **kwargs</td><td>extra positional → tuple, extra keyword → dict</td></tr><tr><td class="k">scope</td><td>assignment inside a function makes a local; <code>global</code> to change a global — rarely</td></tr><tr><td class="k">memoization</td><td>store answers in a dict: exponential recursion becomes linear</td></tr><tr><td class="k">lambda</td><td><code>lambda args: expression</code> — for <code>map</code>, <code>filter</code>, <code>sorted(key=…)</code></td></tr><tr><td class="k">class / object</td><td>reading looks at the object, then the class, then the parent; writing goes to the object</td></tr><tr><td class="k">__init__ / self</td><td>the constructor; <code>self</code> is the object itself</td></tr><tr><td class="k">inheritance</td><td><code>class Child(Parent)</code>; <code>super()</code> calls the parent version</td></tr></tbody></table></div></div>
+    <div class="card pad board"><h4>Code from the practice session</h4><p>The other files of <span class="mono">week3/</span> about functions. Files 1–9 of that folder are about sets and dictionaries — they belong to lecture 2.</p><div style="margin-top:8px"></div><details class="code"><summary>week3/15.py — minimum of three, nested calls<span class="lines">12 lines</span></summary><pre><span class="k">def</span> find_min(a, b, c):
+    <span class="k">if</span> a &lt;= b <span class="k">and</span> a &lt;= c:
+        <span class="k">return</span> a
+    <span class="k">if</span> b &lt;= a <span class="k">and</span> b &lt;= c:
+        <span class="k">return</span> b
+    <span class="k">return</span> c
+
+mini = find_min(19, 6, 10)
+
+<span class="c"># fixed: the function is called find_min, not find_mini</span>
+mini = find_min(find_min(1, 2, 3), find_min(2, 3, 4), find_min(5, 4, 3))
+print(mini)</pre></details><div style="margin-top:8px"></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> find_min(a, b, c):
+    <span class="k">if</span> a &lt;= b <span class="k">and</span> a &lt;= c:
+        <span class="k">return</span> a
+    <span class="k">if</span> b &lt;= a <span class="k">and</span> b &lt;= c:
+        <span class="k">return</span> b
+    <span class="k">return</span> c
+
+mini = find_min(19, 6, 10)
+
+<span class="c"># fixed: the function is called find_min, not find_mini</span>
+mini = find_min(find_min(1, 2, 3), find_min(2, 3, 4), find_min(5, 4, 3))
+print(mini)</pre><textarea class="pr-ta" spellcheck="false" hidden>def find_min(a, b, c):
+    if a &lt;= b and a &lt;= c:
+        return a
+    if b &lt;= a and b &lt;= c:
+        return b
+    return c
+
+mini = find_min(19, 6, 10)
+
+# fixed: the function is called find_min, not find_mini
+mini = find_min(find_min(1, 2, 3), find_min(2, 3, 4), find_min(5, 4, 3))
+print(mini)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">1</pre></div></div><div style="margin-top:8px"></div><details class="code"><summary>week3/18.py — keep only the third result<span class="lines">8 lines</span></summary><pre><span class="k">def</span> func(a, b):
+    s1 = a + b
+    s2 = a - b
+    s3 = a * b
+    <span class="k">return</span> s1, s2, s3
+
+_, _, t3 = func(3, 5)
+print(t3)</pre></details></div>
+  </div>
+</section>
+</main>
+</div>
+
+<footer>
+  <span>PP2 2027 · KBTU · Lecture 3 — Functions, Lambda, and OOP</span>
+  <span><a href="index.html">All lectures</a></span>
+</footer>
+</div>
+
+<button class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">◐</button>
+<script src="assets/notes.js?v=20261220155126"></script>
+<script src="assets/present.js?v=20261220155126"></script>
+<script src="assets/py.js?v=20261220155126"></script>
+<script>
+
+(function(){
+var N=window.NOTES, el=N.el, on=N.on, each=N.each;
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+
+/* ---------- argument binding ---------- */
+(function(){
+if(!el('abtable')) return;
+var SIGS=[
+  {name:'def f(a, b)', p:[{n:'a'},{n:'b'}]},
+  {name:'def f(a, b=0)', p:[{n:'a'},{n:'b',d:'0'}]},
+  {name:'def f(a, *args)', p:[{n:'a'}], star:'args'},
+  {name:'def f(**kwargs)', p:[], kw:'kwargs'},
+  {name:'def f(a, b, *args, **kwargs)', p:[{n:'a'},{n:'b'}], star:'args', kw:'kwargs'}
+], sig=SIGS[0];
+function split(s){
+  var out=[], depth=0, q=null, cur='';
+  for(var i=0;i<s.length;i++){ var c=s[i];
+    if(q){ cur+=c; if(c===q && s[i-1]!=='\\') q=null; continue; }
+    if(c==='"'||c==="'"){ q=c; cur+=c; continue; }
+    if('([{'.indexOf(c)>=0) depth++;
+    if(')]}'.indexOf(c)>=0) depth--;
+    if(c===','&&depth===0){ out.push(cur); cur=''; continue; }
+    cur+=c; }
+  out.push(cur);
+  out=out.map(function(x){ return x.trim(); });
+  if(out.length===1&&out[0]==='') return [];
+  return out;
+}
+function plural(k,w){ return k+' '+w+(k===1?'':'s'); }
+function names(a){ a=a.map(function(x){ return "'"+x+"'"; }); return a.length<=1?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]; }
+function pyrepr(v){ return v; }
+function draw(){
+  var txt=el('abcall').value.trim(), m=/^f\s*\(([\s\S]*)\)$/.exec(txt), err=null, rows=[];
+  if(!m){ el('abtable').innerHTML=''; el('ablog').textContent='Write a call of f, for example  f(1, 2).'; return; }
+  var parts=split(m[1]), pos=[], kws=[], seenKw=false;
+  for(var i=0;i<parts.length;i++){
+    if(parts[i]===''){ err='SyntaxError: invalid syntax'; break; }
+    var k=/^([A-Za-z_]\w*)\s*=(?!=)\s*([\s\S]+)$/.exec(parts[i]);
+    if(k){ seenKw=true; kws.push([k[1],k[2]]); }
+    else { if(seenKw){ err='SyntaxError: positional argument follows keyword argument'; break; } pos.push(parts[i]); }
+  }
+  var val={}, src={}, extra=[], kwx=[];
+  if(!err){
+    var np=sig.p.length, nreq=sig.p.filter(function(x){ return x.d===undefined; }).length;
+    if(pos.length>np && !sig.star){
+      var t=nreq<np?'from '+nreq+' to '+np:String(np);
+      err='TypeError: f() takes '+t+' positional argument'+(np===1&&nreq===np?'':'s')+' but '+pos.length+(pos.length===1?' was':' were')+' given';
+    }
+  }
+  if(!err){
+    pos.forEach(function(v,i){ if(i<sig.p.length){ val[sig.p[i].n]=v; src[sig.p[i].n]='positional #'+(i+1); } else extra.push(v); });
+    for(var j=0;j<kws.length && !err;j++){
+      var nm=kws[j][0], v2=kws[j][1], par=sig.p.filter(function(x){ return x.n===nm; })[0];
+      if(par){ if(nm in val){ err="TypeError: f() got multiple values for argument '"+nm+"'"; } else { val[nm]=v2; src[nm]='keyword '+nm+'='; } }
+      else if(sig.kw){ if(kwx.some(function(x){ return x[0]===nm; })) err='SyntaxError: keyword argument repeated: '+nm; else kwx.push([nm,v2]); }
+      else err="TypeError: f() got an unexpected keyword argument '"+nm+"'";
+    }
+  }
+  if(!err){
+    var miss=sig.p.filter(function(x){ return !(x.n in val) && x.d===undefined; }).map(function(x){ return x.n; });
+    if(miss.length) err='TypeError: f() missing '+plural(miss.length,'required positional argument')+': '+names(miss);
+  }
+  if(!err){
+    sig.p.forEach(function(x){ if(!(x.n in val)){ val[x.n]=x.d; src[x.n]='default'; } });
+    sig.p.forEach(function(x){ rows.push([x.n,val[x.n],src[x.n]]); });
+    if(sig.star) rows.push(['*'+sig.star,'('+extra.join(', ')+(extra.length===1?',':'')+')',extra.length?'the '+plural(extra.length,'extra positional argument'):'no extra positional arguments — empty tuple']);
+    if(sig.kw) rows.push(['**'+sig.kw,'{'+kwx.map(function(x){ return "'"+x[0]+"': "+x[1]; }).join(', ')+'}',kwx.length?'keyword arguments with no parameter of that name':'no extra keyword arguments — empty dict']);
+  }
+  var COL={'positional':'var(--accent)','keyword':'var(--prime)','default':'var(--ink-3)'};
+  var h='<div class="tw"><table><thead><tr><th>parameter</th><th>gets</th><th>because</th></tr></thead><tbody>';
+  if(err) h+='<tr><td colspan="3" style="color:var(--mark)">'+esc(err)+'</td></tr>';
+  else rows.forEach(function(r){ var c=COL[r[2].split(' ')[0]]||'var(--ink-2)';
+    h+='<tr><td class="k mono">'+esc(r[0])+'</td><td class="mono" style="color:'+c+';font-weight:600">'+esc(r[1])+'</td><td style="color:'+c+'">'+esc(r[2])+'</td></tr>'; });
+  el('abtable').innerHTML=h+'</tbody></table></div>';
+  el('ablog').textContent=sig.name+':\n    ...\n'+txt+(err?'\n→ '+err:'\n→ the call works'+(rows.length?': '+rows.map(function(r){ return r[0].replace(/^\*+/,'')+' = '+r[1]; }).join(', '):''));
+}
+each('#absig button',function(b){ b.addEventListener('click',function(){
+  each('#absig button',function(x){ x.classList.remove('on'); }); b.classList.add('on'); sig=SIGS[+b.getAttribute('data-s')]; draw(); }); });
+each('[data-c]',function(b){ b.addEventListener('click',function(){ el('abcall').value=b.getAttribute('data-c'); draw(); }); });
+on('abcall','input',draw);
+draw();
+})();
+
+/* ---------- map / filter / sorted ---------- */
+(function(){
+if(!el('hfin')) return;
+function isPrime(n){ if(n===1) return false; for(var i=2;i<n;i++) if(n%i===0) return false; return true; }
+function rp(v){ return typeof v==='string'?"'"+v+"'":String(v); }
+var OPS=[
+  {kind:'map',  def:'48, 6, 9, 21, 1', num:true, f:function(x){ return x*x; }, show:function(x,r){ return x+' ** 2 = '+r; }},
+  {kind:'filter',def:'2, 3, 5, 8, 16, 100, 103', num:true, f:function(x){ return ((x%2)+2)%2===0; }, show:function(x,r){ return x+' % 2 == 0  →  '+(r?'True':'False'); }},
+  {kind:'filter',def:'1, 2, 14, 5, 13, 100, 103', num:true, f:isPrime, show:function(x,r){ return 'is_prime('+x+')  →  '+(r?'True':'False'); }},
+  {kind:'sorted',def:'banana, kiwi, apple, fig', num:false, f:function(x){ return x.length; }, show:function(x,r){ return "len('"+x+"') = "+r; }},
+  {kind:'sorted',def:'3, -10, 7, -1', num:true, f:function(x){ return Math.abs(x); }, show:function(x,r){ return 'abs('+x+') = '+r; }}
+], op=OPS[0], items=[], at=0, res=[], keys=[], done=false;
+function load(){
+  var raw=el('hflist').value.split(',').map(function(s){ return s.trim(); }).filter(function(s){ return s!==''; });
+  items=raw.map(function(s){ if(!op.num) return s.replace(/^['"]|['"]$/g,''); var v=Number(s); return isNaN(v)?null:Math.trunc(v); });
+  at=0; res=[]; keys=[]; done=false;
+  if(op.num && items.some(function(v){ return v===null; })){ el('hflog').textContent='This operation needs whole numbers, separated by commas.'; items=[]; }
+  else if(op.kind==='filter' && op.f===isPrime && items.some(function(v){ return v<1; })){ el('hflog').textContent='is_prime from the lecture expects numbers from 1 up.'; items=[]; }
+  else el('hflog').textContent=items.length?'Press Step: the function is called on the elements one by one.':'The list is empty.';
+  el('hfmid').textContent=op.kind==='sorted'?'keys computed so far':'result';
+  draw();
+}
+function draw(){
+  el('hfin').innerHTML=items.map(function(v,i){ return '<div class="cell'+(i===at-1&&!done?' on':(i<at?' ':''))+'" style="'+(i<at&&!(i===at-1&&!done)?'opacity:.55':'')+'"><span class="ix">'+i+'</span>'+esc(rp(v))+'</div>'; }).join('')||'<span style="color:var(--ink-3)">—</span>';
+  var out;
+  if(op.kind==='sorted' && !done) out=keys.map(function(k,i){ return '<div class="cell"><span class="ix">key</span>'+k+'<span class="ix">'+esc(rp(items[i]))+'</span></div>'; }).join('');
+  else out=res.map(function(v,i){ return '<div class="cell ok">'+esc(rp(v))+(op.kind==='sorted'?'<span class="ix">key '+op.f(v)+'</span>':'')+'</div>'; }).join('');
+  el('hfout').innerHTML=out||'<span style="color:var(--ink-3)">[ ]</span>';
+}
+function step(){
+  if(done||!items.length) return false;
+  if(at<items.length){
+    var x=items[at], r=op.f(x); at++;
+    if(op.kind==='map'){ res.push(r); el('hflog').textContent='Element '+rp(x)+': '+op.show(x,r)+' — keep the returned value.\nSo far: ['+res.map(rp).join(', ')+']'; }
+    else if(op.kind==='filter'){ if(r) res.push(x); el('hflog').textContent='Element '+rp(x)+': '+op.show(x,r)+' — '+(r?'keep '+rp(x)+'.':'drop it.')+'\nSo far: ['+res.map(rp).join(', ')+']'; }
+    else { keys.push(r); el('hflog').textContent='Element '+rp(x)+': '+op.show(x,r)+'.'+(at===items.length?'\nAll keys are known — the next step orders the elements by them.':''); }
+    if(at===items.length && op.kind!=='sorted'){ done=true; el('hflog').textContent+='\nDone: list(...) = ['+res.map(rp).join(', ')+']'; }
+  } else if(op.kind==='sorted'){
+    res=items.map(function(v,i){ return [keys[i],i,v]; }).sort(function(a,b){ return a[0]-b[0]||a[1]-b[1]; }).map(function(x){ return x[2]; });
+    done=true;
+    el('hflog').textContent='Order by key, smallest first; equal keys keep their original order (sorted is stable).\nResult: ['+res.map(rp).join(', ')+']';
+  }
+  draw(); return !done;
+}
+each('#hfop button',function(b){ b.addEventListener('click',function(){
+  each('#hfop button',function(x){ x.classList.remove('on'); }); b.classList.add('on'); op=OPS[+b.getAttribute('data-o')]; el('hflist').value=op.def; load(); }); });
+on('hfstep','click',step);
+on('hfall','click',function(){ var k=0; while(step() && k++<1000); });
+on('hfreset','click',load);
+on('hflist','input',load);
+el('hflist').value=op.def; load();
+})();
+
+/* ---------- attribute lookup ---------- */
+(function(){
+if(!el('oodiag')) return;
+var CODE=[["class MyClass:", "    x = 5", "    y = 6", "", "    def sum(self, a, b):", "        return self.x + self.y + a + b", "", "a = MyClass()", "print(a.x)", "a.x = 10", "a.y = 20", "b = MyClass()", "b.x = 7", "print(a.x, a.y)", "print(b.x, b.y)", "print(a.sum(1, 2))", "print(MyClass.x)"],["class Person:", "    def __init__(self, name, surname):", "        self.name = name", "        self.surname = surname", "", "    def show(self):", "        print(f'{self.name} - {self.surname}')", "", "", "class Student(Person):", "    def __init__(self, name, surname, gpa, faculty):", "        super().__init__(name, surname)", "        self.gpa = gpa", "        self.faculty = faculty", "", "    def show(self):", "        super().show()", "        print(f'{self.gpa} - {self.faculty}')", "", "", "a = Student(\"Aaa\", \"Bbb\", 3.9, \"FIT\")", "a.show()", "print(a.name)"]];
+function L(lines,s){ for(var i=0;i<lines.length;i++) if(lines[i].indexOf(s)>=0) return i; throw new Error('no line '+s); }
+/* a scenario is a list of steps: line, objects, which boxes / rows light up, output and a message */
+function scenA(){
+  var c=CODE[0], cls={name:'MyClass',rows:[['x','5'],['y','6'],['sum','method']]}, S=[];
+  function st(line,objs,hl,out,msg){ S.push({line:line,classes:[cls],objs:JSON.parse(JSON.stringify(objs)),hl:hl,out:out,msg:msg}); }
+  st(L(c,'class MyClass'),[],{},'','The class statement creates the class object MyClass with two class attributes and one method. No object exists yet.');
+  var objs=[{name:'a',cls:'MyClass',rows:[]}];
+  st(L(c,'a = MyClass()'),objs,{'o:a':'ok'},'','a = MyClass() makes a new, empty object. It knows its class — and nothing else yet.');
+  st(L(c,'print(a.x)'),objs,{'o:a':'go','c:MyClass':'go','r:MyClass.x':'ok'},'5','a.x: the object a has no x → look in its class → MyClass.x = 5.');
+  objs[0].rows.push(['x','10']);
+  st(L(c,'a.x = 10'),objs,{'r:a.x':'ok'},'5','a.x = 10 writes x on the object a. MyClass.x is still 5 — it is only hidden for a.');
+  objs[0].rows.push(['y','20']);
+  st(L(c,'a.y = 20'),objs,{'r:a.y':'ok'},'5','Same for y: now a has its own x and y.');
+  objs.push({name:'b',cls:'MyClass',rows:[]});
+  st(L(c,'b = MyClass()'),objs,{'o:b':'ok'},'5','A second object — empty again. What a got does not affect b.');
+  objs[1].rows.push(['x','7']);
+  st(L(c,'b.x = 7'),objs,{'r:b.x':'ok'},'5','b gets its own x = 7, but no y.');
+  st(L(c,'print(a.x, a.y)'),objs,{'o:a':'go','r:a.x':'ok','r:a.y':'ok'},'5\n10 20','a.x and a.y are both found on the object itself — the class is not even looked at.');
+  st(L(c,'print(b.x, b.y)'),objs,{'r:b.x':'ok','o:b':'go','c:MyClass':'go','r:MyClass.y':'ok'},'5\n10 20\n7 6','b.x is on b → 7. b.y is not on b → class → MyClass.y = 6.');
+  st(L(c,'print(a.sum(1, 2))'),objs,{'o:a':'go','c:MyClass':'go','r:MyClass.sum':'ok','r:a.x':'ok','r:a.y':'ok'},'5\n10 20\n7 6\n33',
+     'a.sum: not on a → found in the class. It is called with self = a, so self.x + self.y + a + b = 10 + 20 + 1 + 2 = 33.');
+  st(L(c,'print(MyClass.x)'),objs,{'c:MyClass':'go','r:MyClass.x':'ok'},'5\n10 20\n7 6\n33\n5','The class itself never changed: MyClass.x is still 5.');
+  return S;
+}
+function scenB(){
+  var c=CODE[1], P={name:'Person',rows:[['__init__','method'],['show','method']]}, Sd={name:'Student',parent:'Person',rows:[['__init__','method'],['show','method']]}, S=[];
+  function st(line,objs,hl,out,msg){ S.push({line:line,classes:[Sd,P],objs:JSON.parse(JSON.stringify(objs)),hl:hl,out:out,msg:msg}); }
+  st(L(c,'class Person:'),[],{},'','Two classes: Person, and Student(Person) — Student’s parent is Person. Both define __init__ and show.');
+  var objs=[{name:'a',cls:'Student',rows:[]}];
+  st(L(c,'a = Student('),objs,{'o:a':'ok','c:Student':'go','r:Student.__init__':'ok'},'','Student("Aaa", "Bbb", 3.9, "FIT") makes an empty object and calls __init__ — found in Student first.');
+  st(L(c,'super().__init__(name, surname)'),objs,{'c:Student':'go','c:Person':'go','r:Person.__init__':'ok'},'','super().__init__(name, surname) runs the parent’s __init__ on the same object …');
+  objs[0].rows.push(['name',"'Aaa'"],['surname',"'Bbb'"]);
+  st(L(c,'self.surname = surname'),objs,{'r:a.name':'ok','r:a.surname':'ok'},'','… which sets name and surname on a.');
+  objs[0].rows.push(['gpa','3.9'],['faculty',"'FIT'"]);
+  st(L(c,'self.faculty = faculty'),objs,{'r:a.gpa':'ok','r:a.faculty':'ok'},'','Back in Student.__init__: it adds gpa and faculty. One object, attributes set by two constructors.');
+  st(L(c,'a.show()'),objs,{'o:a':'go','c:Student':'go','r:Student.show':'ok'},'','a.show(): not on the object → Student has show → that one runs. Person.show is not used directly — it is overridden.');
+  st(L(c,'super().show()'),objs,{'c:Student':'go','c:Person':'go','r:Person.show':'ok','r:a.name':'ok','r:a.surname':'ok'},'Aaa - Bbb','Inside it, super().show() calls Person.show with the same self: it prints name and surname.');
+  st(L(c,"print(f'{self.gpa}"),objs,{'r:Student.show':'ok','r:a.gpa':'ok','r:a.faculty':'ok'},'Aaa - Bbb\n3.9 - FIT','Then Student.show prints its own line. The child extended the parent’s method instead of rewriting it.');
+  st(L(c,'print(a.name)'),objs,{'o:a':'go','r:a.name':'ok'},'Aaa - Bbb\n3.9 - FIT\nAaa','a.name is on the object — Person.__init__ put it there.');
+  return S;
+}
+var SC=[scenA(),scenB()], si=0, at=0, timer=null;
+function box(kind,name,sub,rows,hl){
+  var key=(kind==='c'?'c:':'o:')+name, st=hl[key], bc=st==='ok'?'var(--prime)':(st==='go'?'var(--accent)':'var(--line)'), bg=st==='ok'?'var(--prime-soft)':(st==='go'?'var(--accent-soft)':'var(--surface-2)');
+  var h='<div style="border:1.5px solid '+bc+';background:'+bg+';border-radius:9px;padding:8px 10px;margin-bottom:8px">'+
+    '<div style="font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:600">'+(kind==='c'?'class ':'object ')+'<span class="mono" style="text-transform:none;letter-spacing:0;font-size:.85rem;color:var(--ink)">'+name+'</span> <span style="text-transform:none;letter-spacing:0">'+sub+'</span></div>';
+  if(!rows.length) h+='<div style="color:var(--ink-3);font-size:.8rem;margin-top:4px">no attributes of its own</div>';
+  rows.forEach(function(r){ var rs=hl['r:'+name+'.'+r[0]];
+    h+='<div class="mono" style="font-size:.82rem;padding:2px 6px;margin-top:3px;border-radius:5px;'+(rs==='ok'?'background:var(--prime);color:var(--surface);font-weight:600':'')+'">'+esc(r[0])+' = '+esc(r[1])+'</div>'; });
+  return h+'</div>';
+}
+function draw(){
+  var S=SC[si], s=S[at], c=CODE[si];
+  el('oocode').innerHTML=c.map(function(l,i){ return '<div style="padding:0 12px;'+(i===s.line?'background:var(--accent-soft);color:var(--accent-ink);font-weight:600':'')+'">'+(esc(l)||' ')+'</div>'; }).join('');
+  var h='';
+  s.objs.forEach(function(o){ h+=box('o',o.name,'→ its class is '+o.cls,o.rows,s.hl); });
+  s.classes.forEach(function(k){ h+=box('c',k.name,k.parent?'→ parent '+k.parent:'',k.rows,s.hl); });
+  el('oodiag').innerHTML=h;
+  el('ooout').textContent=s.out;
+  el('oolog').textContent='Step '+(at+1)+' / '+S.length+'\n'+s.msg;
+}
+function go(i){ at=Math.max(0,Math.min(SC[si].length-1,i)); draw(); if(at===SC[si].length-1) stop(); }
+function stop(){ if(timer){ clearInterval(timer); timer=null; } el('ooplay').textContent='▶ Play'; }
+on('oostep','click',function(){ stop(); go(at+1); });
+on('ooback','click',function(){ stop(); go(at-1); });
+on('ooreset','click',function(){ stop(); go(0); });
+on('ooplay','click',function(){ if(timer){ stop(); return; } if(at===SC[si].length-1) go(0); el('ooplay').textContent='❚❚ Pause'; timer=setInterval(function(){ go(at+1); },1700); });
+each('#ooscen button',function(b){ b.addEventListener('click',function(){
+  each('#ooscen button',function(x){ x.classList.remove('on'); }); b.classList.add('on'); stop(); si=+b.getAttribute('data-s'); go(0); }); });
+go(0);
+})();
+})();
+
+</script>
+</body></html>

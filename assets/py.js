@@ -15,6 +15,7 @@ var WORKER_SRC=[
 "'os.chdir(\"/home/pyodide\")',",
 "'for __n, __b in __files.items():',",
 "'    if not os.path.exists(__n):',",
+"'        os.makedirs(os.path.dirname(__n) or \".\", exist_ok=True)',",
 "'        open(__n, \"w\", encoding=\"utf-8\").write(__b)',",
 "'__o = io.StringIO()',",
 "'sys.stdout = sys.stderr = __o',",

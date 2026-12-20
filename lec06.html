@@ -1,0 +1,1543 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regular Expressions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<link rel="stylesheet" href="assets/notes.css?v=20261220155126">
+<link rel="stylesheet" href="assets/present.css?v=20261220155126">
+<link rel="stylesheet" href="assets/py.css?v=20261220155126">
+</head><body>
+<div class="wrap">
+
+<header class="masthead">
+  <div class="eyebrow">PP2 2027 · KBTU · Lecture 6</div>
+  <h1>Regular <em>Expressions</em></h1>
+  <p class="dek">A small language for describing text patterns, and Python's <code>re</code> module that runs it: search, match, findall, sub and split; metacharacters, quantifiers, classes and groups — and pulling emails, dates and phones out of messy text.</p>
+  <div class="facts"><span class="fact">Length <b>~100 min</b></span><span class="fact">Beats <b>9</b></span><span class="fact">Live demos <b>3</b></span><span class="fact">Runnable examples <b>Python in the browser</b></span></div>
+</header>
+
+<div class="cols">
+
+<nav class="rail" aria-label="Running order">
+  <div class="rail-h">Running order</div>
+  <div class="part">I · The re module</div>
+  <ol>
+    <li><a href="#b1"><span class="n">01</span><span>What a regex is</span><span class="t">10′</span></a></li>
+    <li><a href="#b2"><span class="n">02</span><span>match, search, findall…</span><span class="t">20′</span></a></li>
+  </ol>
+  <div class="part">II · The pattern language</div>
+  <ol>
+    <li><a href="#b3"><span class="n">03</span><span>Metacharacters</span><span class="t">10′</span></a></li>
+    <li><a href="#b4"><span class="n">04</span><span>Quantifiers, greedy / lazy</span><span class="t">15′</span></a></li>
+    <li><a href="#b5"><span class="n">05</span><span>\d \w \s, [ ] classes</span><span class="t">15′</span></a></li>
+  </ol>
+  <div class="part">III · Groups and compile</div>
+  <ol>
+    <li><a href="#b6"><span class="n">06</span><span>Groups</span><span class="t">12′</span></a></li>
+    <li><a href="#b7"><span class="n">07</span><span>compile and flags</span><span class="t">10′</span></a></li>
+  </ol>
+  <div class="part">IV · Real text</div>
+  <ol>
+    <li><a href="#b8"><span class="n">08</span><span>Extracting data</span><span class="t">8′</span></a></li>
+    <li><a href="#b9"><span class="n">09</span><span>Summary</span><span class="t">ref</span></a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="beat" id="b1">
+  <div class="beat-head">
+    <div class="beat-n">01</div>
+    <div>
+      <h2>What a regular expression is</h2>
+      <div class="sub"><span>10 min</span> <span>demo: tester</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>A pattern instead of a fixed string</h4><p>A <strong>regular expression</strong> (regex) is a string that describes a whole family of strings — "a word, then @, then a word, a dot and a word". Python runs them with the built-in module <code>re</code>. Typical jobs: validating emails, phones and passwords; extracting data from text; search and replace.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+text = <span class="s">"Hello, my email is student@kbtu.kz"</span>
+pattern = <span class="s">r"\w+@\w+\.\w+"</span>
+
+<span class="k">match</span> = re.search(pattern, text)
+print(<span class="k">match</span>.group())  <span class="c"># student@kbtu.kz</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+text = "Hello, my email is student@kbtu.kz"
+pattern = r"\w+@\w+\.\w+"
+
+match = re.search(pattern, text)
+print(match.group())  # student@kbtu.kz
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">student@kbtu.kz</pre></div></div><p style="margin-top:12px">Write patterns as <strong>raw strings</strong> <code>r"…"</code>. In a normal string <code>"\b"</code> is a backspace character and <code>"\d"</code> only works by luck; in a raw string every backslash reaches <code>re</code> as it is.</p></div>
+    <div class="card pad demo"><h4>Demo · regex tester</h4><div class="ctl" id="rxpre" style="gap:6px"></div><div class="ctl"><span class="mono" style="color:var(--ink-3)">r"</span><input type="text" id="rxpat" style="flex:1 1 260px" aria-label="pattern" spellcheck="false"><span class="mono" style="color:var(--ink-3)">"</span></div><textarea id="rxtext" rows="3" spellcheck="false" aria-label="text" style="width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--ink);padding:8px 10px;font-family:'IBM Plex Mono',monospace;font-size:.88rem;line-height:1.6;resize:vertical"></textarea><div class="ctl" style="margin-top:10px"><div class="seg" id="rxfn"><button data-f="findall" class="on">findall</button><button data-f="finditer">finditer</button><button data-f="search">search</button><button data-f="match">match</button><button data-f="fullmatch">fullmatch</button><button data-f="sub">sub</button><button data-f="split">split</button></div><label class="mono" style="font-size:.85rem"><input type="checkbox" id="rxi"> re.I</label><label class="mono" style="font-size:.85rem"><input type="checkbox" id="rxm"> re.M</label><label class="mono" style="font-size:.85rem"><input type="checkbox" id="rxs"> re.S</label></div><div class="ctl" id="rxsubrow" style="display:none"><span class="mono" style="color:var(--ink-3)">repl</span><input type="text" id="rxrepl" value="dog" style="flex:1 1 160px" aria-label="replacement" spellcheck="false"><span class="mono" style="color:var(--ink-3)" id="rxcntlab">count</span><input type="number" id="rxcnt" value="0" min="0" style="width:70px" aria-label="count"></div><div id="rxview" style="font-family:'IBM Plex Mono',monospace;font-size:.92rem;line-height:2;white-space:pre-wrap;word-break:break-word;border:1px solid var(--line-soft);border-radius:8px;padding:8px 12px;background:var(--surface)"></div><div class="out-lbl">what Python prints</div><pre class="out" id="rxout" style="white-space:pre-wrap;word-break:break-word"></pre><div id="rxtab" style="overflow-x:auto"></div><div class="log" id="rxlog" style="white-space:pre-line"></div><div class="ctl" style="margin-top:12px;margin-bottom:0"><button class="pri" id="rxpy">▶ Run this in real Python</button><span style="font-size:.83rem;color:var(--ink-3)">fills the Python block below with the same call and runs it</span></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">The tester runs in JavaScript, which has its own regex engine, so the pattern is translated first: <code>(?P&lt;name&gt;…)</code> → <code>(?&lt;name&gt;…)</code>, <code>(?P=name)</code> → <code>\k&lt;name&gt;</code>, <code>\A</code> and <code>\Z</code> → start / end of the text, and <code>$</code> without <code>re.M</code> also matches just before a final newline, as in Python. Matches are found with Python's rules for empty matches. One difference stays: here <code>\w</code>, <code>\d</code> and <code>\b</code> know only Latin letters and digits, while Python also counts Cyrillic and other alphabets. When in doubt, press the button — the block below is real Python.</p></div>
+    <div class="card pad board"><h4>Check in Python</h4><p>The tester's button puts its current call here and runs it. You can also edit this block by hand.</p><div id="rxpyblock"><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+text = <span class="s">'Written on 19.01.2018, updated on 01.09.2024'</span>
+print(re.findall(<span class="s">r"\d\d\.\d\d\.\d{4}"</span>, text))</pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+text = 'Written on 19.01.2018, updated on 01.09.2024'
+print(re.findall(r"\d\d\.\d\d\.\d{4}", text))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['19.01.2018', '01.09.2024']</pre></div></div></div></div>
+    <div class="card pad board"><h4>Common patterns</h4><div class="tw"><table><thead><tr><th>Pattern</th><th>Meaning</th><th>Example match</th></tr></thead><tbody><tr><td class="k"><code>\d{5}</code></td><td>exactly 5 digits</td><td><span class="mono">12345</span></td></tr><tr><td class="k"><code>\d\d/\d\d/\d{4}</code></td><td>a date DD/MM/YYYY</td><td><span class="mono">25/02/2026</span></td></tr><tr><td class="k"><code>\b\w{3}\b</code></td><td>a word of exactly 3 letters</td><td><span class="mono">cat</span>, <span class="mono">the</span></td></tr><tr><td class="k"><code>[-+]?\d+</code></td><td>an integer, sign optional</td><td><span class="mono">42</span>, <span class="mono">-7</span>, <span class="mono">+100</span></td></tr><tr><td class="k"><code>\d+\.\d+</code></td><td>a decimal number</td><td><span class="mono">18.81</span>, <span class="mono">3.14</span></td></tr><tr><td class="k"><code>\w+@\w+\.\w{2,4}</code></td><td>a simple email</td><td><span class="mono">user@mail.com</span></td></tr><tr><td class="k"><code>(\+7|8)\(?\d{3}\)?-?\d{3}-\d{2}-\d{2}</code></td><td>a Kazakhstan phone number</td><td><span class="mono">+7(707)123-11-22</span></td></tr></tbody></table></div><p style="margin-top:12px">Equivalents: <code>\d{1,}</code> = <code>\d+</code> · <code>\d{0,}</code> = <code>\d*</code> · <code>\d{0,1}</code> = <code>\d?</code> · <code>[A-Za-z0-9_]</code> ≈ <code>\w</code> (in Python 3, <code>\w</code> also matches letters of other alphabets — see beat 5).</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b2">
+  <div class="beat-head">
+    <div class="beat-n">02</div>
+    <div>
+      <h2>Matching, searching, replacing</h2>
+      <div class="sub"><span>20 min</span> <span>demo: match / search / fullmatch</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad demo"><h4>Demo · match, search or fullmatch?</h4><div class="ctl" id="mfpre" style="gap:6px"></div><div class="ctl"><span class="mono" style="color:var(--ink-3)">r"</span><input type="text" id="mfpat" style="flex:1 1 220px" aria-label="pattern" spellcheck="false"><span class="mono" style="color:var(--ink-3)">"</span></div><textarea id="mftext" rows="4" spellcheck="false" aria-label="strings, one per line" style="width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--ink);padding:8px 10px;font-family:'IBM Plex Mono',monospace;font-size:.88rem;line-height:1.6;resize:vertical"></textarea><div class="steps" style="margin-top:12px"><table><thead><tr><th>string</th><th>re.match</th><th>re.search</th><th>re.fullmatch</th></tr></thead><tbody id="mfrows"></tbody></table></div><div class="log" id="mflog"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">One string per line. <strong>match</strong> must start at position 0, <strong>search</strong> may start anywhere, <strong>fullmatch</strong> must cover the whole string from the first character to the last. A green cell shows the matched part and its span.</p></div>
+    <div class="card pad board"><h4>The functions of re</h4><div class="tw"><table><thead><tr><th>Function</th><th>What it does</th><th>Returns</th></tr></thead><tbody><tr><td class="k"><code>re.search(p, s)</code></td><td>the <strong>first</strong> match anywhere in s</td><td>a Match object or <code>None</code></td></tr><tr><td class="k"><code>re.match(p, s)</code></td><td>a match <strong>at the beginning</strong> of s</td><td>a Match object or <code>None</code></td></tr><tr><td class="k"><code>re.fullmatch(p, s)</code></td><td>does the <strong>whole</strong> of s match?</td><td>a Match object or <code>None</code></td></tr><tr><td class="k"><code>re.findall(p, s)</code></td><td>all matches</td><td>a <strong>list</strong> of strings (or of groups — beat 6)</td></tr><tr><td class="k"><code>re.finditer(p, s)</code></td><td>all matches, with positions</td><td>an <strong>iterator</strong> of Match objects</td></tr><tr><td class="k"><code>re.split(p, s)</code></td><td>cut s wherever p matches</td><td>a list of pieces</td></tr><tr><td class="k"><code>re.sub(p, r, s)</code></td><td>replace every match with r</td><td>a new string</td></tr></tbody></table></div><p style="margin-top:12px">A Match object knows the matched text <code>m.group()</code> (or <code>m[0]</code>) and where it is: <code>m.start()</code>, <code>m.end()</code>, <code>m.span()</code>. The end is one past the last character, as in slicing: <code>s[m.start():m.end()]</code> is the match.</p></div>
+    <div class="card pad board"><h4>match, search, fullmatch</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+result = re.<span class="k">match</span>(<span class="s">r"Hello"</span>, <span class="s">"Hello, World!"</span>)
+print(result.group())  <span class="c"># Hello</span>
+
+result = re.<span class="k">match</span>(<span class="s">r"World"</span>, <span class="s">"Hello, World!"</span>)
+print(result)  <span class="c"># None  (doesn't start with "World")</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+result = re.match(r"Hello", "Hello, World!")
+print(result.group())  # Hello
+
+result = re.match(r"World", "Hello, World!")
+print(result)  # None  (doesn't start with "World")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Hello
+None</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+result = re.search(<span class="s">r"World"</span>, <span class="s">"Hello, World!"</span>)
+print(result.group())   <span class="c"># World</span>
+print(result.start())   <span class="c"># 7  (index where match starts)</span>
+print(result.end())     <span class="c"># 12 (index where match ends)</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+result = re.search(r"World", "Hello, World!")
+print(result.group())   # World
+print(result.start())   # 7  (index where match starts)
+print(result.end())     # 12 (index where match ends)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">World
+7
+12</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+<span class="c"># fullmatch checks the WHOLE string, not just a part of it</span>
+print(re.fullmatch(<span class="s">r'\d\d\D\d\d'</span>, <span class="s">'12-12'</span>))     <span class="c"># match  -&gt; YES</span>
+print(re.fullmatch(<span class="s">r'\d\d\D\d\d'</span>, <span class="s">'Т. 12-12'</span>))  <span class="c"># None   -&gt; NO</span>
+
+<span class="k">def</span> validate(pattern, value):
+    <span class="k">return</span> <span class="s">'YES'</span> <span class="k">if</span> re.fullmatch(pattern, value) <span class="k">else</span> <span class="s">'NO'</span>
+
+print(validate(<span class="s">r'[a-z]+'</span>, <span class="s">'hello'</span>))    <span class="c"># YES</span>
+print(validate(<span class="s">r'[a-z]+'</span>, <span class="s">'Hello'</span>))    <span class="c"># NO  (has uppercase)</span>
+print(validate(<span class="s">r'\d{4}'</span>, <span class="s">'2026'</span>))      <span class="c"># YES</span>
+print(validate(<span class="s">r'\d{4}'</span>, <span class="s">'26'</span>))        <span class="c"># NO  (not exactly 4 digits)</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+# fullmatch checks the WHOLE string, not just a part of it
+print(re.fullmatch(r'\d\d\D\d\d', '12-12'))     # match  -&gt; YES
+print(re.fullmatch(r'\d\d\D\d\d', 'Т. 12-12'))  # None   -&gt; NO
+
+def validate(pattern, value):
+    return 'YES' if re.fullmatch(pattern, value) else 'NO'
+
+print(validate(r'[a-z]+', 'hello'))    # YES
+print(validate(r'[a-z]+', 'Hello'))    # NO  (has uppercase)
+print(validate(r'\d{4}', '2026'))      # YES
+print(validate(r'\d{4}', '26'))        # NO  (not exactly 4 digits)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">&lt;re.Match object; span=(0, 5), match='12-12'&gt;
+None
+YES
+NO
+YES
+NO</pre></div></div><p style="margin-top:12px"><code>None</code> is falsy and a Match object is truthy, so <code>if re.fullmatch(…):</code> reads naturally — that is what <code>validate</code> uses.</p></div>
+    <div class="card pad board"><h4>findall and finditer</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+text = <span class="s">"cat bat sat mat"</span>
+matches = re.findall(<span class="s">r"\bat\b"</span>, text)
+print(matches)  <span class="c"># []  — "at" alone doesn't appear</span>
+
+matches = re.findall(<span class="s">r"\w+at"</span>, text)
+print(matches)  <span class="c"># ['cat', 'bat', 'sat', 'mat']</span>
+
+<span class="c"># Find all dates in text</span>
+text2 = <span class="s">'Written on 19.01.2018, updated on 01.09.2024'</span>
+print(re.findall(<span class="s">r'\d\d\.\d\d\.\d{4}'</span>, text2))
+<span class="c"># ['19.01.2018', '01.09.2024']</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+text = "cat bat sat mat"
+matches = re.findall(r"\bat\b", text)
+print(matches)  # []  — "at" alone doesn't appear
+
+matches = re.findall(r"\w+at", text)
+print(matches)  # ['cat', 'bat', 'sat', 'mat']
+
+# Find all dates in text
+text2 = 'Written on 19.01.2018, updated on 01.09.2024'
+print(re.findall(r'\d\d\.\d\d\.\d{4}', text2))
+# ['19.01.2018', '01.09.2024']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[]
+['cat', 'bat', 'sat', 'mat']
+['19.01.2018', '01.09.2024']</pre></div></div><p style="margin-top:12px"><code>\bat\b</code> wants "at" as a whole word — it only appears inside other words, so the list is empty.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+text = <span class="s">'Written on 19.01.2018, updated on 01.09.2024'</span>
+<span class="k">for</span> m <span class="k">in</span> re.finditer(<span class="s">r'\d\d\.\d\d\.\d{4}'</span>, text):
+    print(<span class="s">f'Date {m[0]} starts at position {m.start()}'</span>)
+<span class="c"># Date 19.01.2018 starts at position 11</span>
+<span class="c"># Date 01.09.2024 starts at position 34</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+text = 'Written on 19.01.2018, updated on 01.09.2024'
+for m in re.finditer(r'\d\d\.\d\d\.\d{4}', text):
+    print(f'Date {m[0]} starts at position {m.start()}')
+# Date 19.01.2018 starts at position 11
+# Date 01.09.2024 starts at position 34
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Date 19.01.2018 starts at position 11
+Date 01.09.2024 starts at position 34</pre></div></div></div>
+    <div class="card pad board"><h4>split and sub</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+txt = <span class="s">"The          rain     in      Spain"</span>
+
+<span class="c"># Split by any whitespace sequence</span>
+print(re.split(<span class="s">r'\s+'</span>, txt))
+<span class="c"># ['The', 'rain', 'in', 'Spain']</span>
+
+<span class="c"># Split by non-word characters (punctuation, spaces, etc.)</span>
+print(re.split(<span class="s">r'\W+'</span>, <span class="s">'Where, please tell me, my glasses??!'</span>))
+<span class="c"># ['Where', 'please', 'tell', 'me', 'my', 'glasses', '']</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+txt = "The          rain     in      Spain"
+
+# Split by any whitespace sequence
+print(re.split(r'\s+', txt))
+# ['The', 'rain', 'in', 'Spain']
+
+# Split by non-word characters (punctuation, spaces, etc.)
+print(re.split(r'\W+', 'Where, please tell me, my glasses??!'))
+# ['Where', 'please', 'tell', 'me', 'my', 'glasses', '']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['The', 'rain', 'in', 'Spain']
+['Where', 'please', 'tell', 'me', 'my', 'glasses', '']</pre></div></div><p style="margin-top:12px">The empty string at the end of the second list: the text ends with separators (<span class="mono">??!</span>), and after the last cut nothing is left.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+text = <span class="s">"I love cats. Cats are great. My cat is named Whiskers."</span>
+result = re.sub(<span class="s">r"[Cc]at"</span>, <span class="s">"dog"</span>, text)
+print(result)
+<span class="c"># I love dogs. dogs are great. My dog is named Whiskers.</span>
+
+<span class="c"># Limit replacements with count parameter</span>
+result = re.sub(<span class="s">r"[Cc]at"</span>, <span class="s">"dog"</span>, text, count=1)
+print(result)
+<span class="c"># I love dogs. Cats are great. My cat is named Whiskers.</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+text = "I love cats. Cats are great. My cat is named Whiskers."
+result = re.sub(r"[Cc]at", "dog", text)
+print(result)
+# I love dogs. dogs are great. My dog is named Whiskers.
+
+# Limit replacements with count parameter
+result = re.sub(r"[Cc]at", "dog", text, count=1)
+print(result)
+# I love dogs. Cats are great. My cat is named Whiskers.
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">I love dogs. dogs are great. My dog is named Whiskers.
+I love dogs. Cats are great. My cat is named Whiskers.</pre></div></div></div>
+    <div class="card pad board"><h4>Task 1 · extract the phone numbers</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+text = <span class="s">"Phone: +7-777-123-45-67, backup: +7-701-987-65-43"</span>
+phones = re.findall(<span class="s">r"\+7-\d{3}-\d{3}-\d{2}-\d{2}"</span>, text)
+print(phones)
+<span class="c"># ['+7-777-123-45-67', '+7-701-987-65-43']</span>
+<span class="c"># r"(\+7|8)-?(\d{3})-?(\d{3})-?(\d{2})-?(\d{2})"</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+text = "Phone: +7-777-123-45-67, backup: +7-701-987-65-43"
+phones = re.findall(r"\+7-\d{3}-\d{3}-\d{2}-\d{2}", text)
+print(phones)
+# ['+7-777-123-45-67', '+7-701-987-65-43']
+# r"(\+7|8)-?(\d{3})-?(\d{3})-?(\d{2})-?(\d{2})"
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['+7-777-123-45-67', '+7-701-987-65-43']</pre></div></div><p style="margin-top:12px">The commented pattern at the end also accepts <span class="mono">8</span> instead of <span class="mono">+7</span> and optional dashes. Try it in the tester: because it has groups, <code>findall</code> returns <em>tuples of the groups</em>, not the whole numbers — more on that in beat 6.</p></div>
+    <div class="card pad board"><h4>From the practice session</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+text = <span class="s">"Order number: 98765"</span>
+<span class="k">match</span> = re.search(<span class="s">r"\d+"</span>, text)
+print(<span class="k">match</span>.group())
+print(<span class="k">match</span>.span())
+print(<span class="k">match</span>.start())
+print(<span class="k">match</span>.end())</pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+text = "Order number: 98765"
+match = re.search(r"\d+", text)
+print(match.group())
+print(match.span())
+print(match.start())
+print(match.end())
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">98765
+(14, 19)
+14
+19</pre></div></div><p style="margin-top:12px"><code>re.sub(r"\D", "", s)</code> — delete every non-digit — is the quickest way to normalise a phone number:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">phone = <span class="s">"+7   (777) 99-89"</span>
+
+<span class="k">import</span> re
+digits = re.sub(<span class="s">r"\D"</span>, <span class="s">''</span>, phone)
+
+print(digits)</pre><textarea class="pr-ta" spellcheck="false" hidden>phone = "+7   (777) 99-89"
+
+import re
+digits = re.sub(r"\D", '', phone)
+
+print(digits)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">77779989</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">text = <span class="s">"cat bat world tat lllat hello"</span>
+
+<span class="k">import</span> re
+
+matches = re.findall(<span class="s">r"\w+at"</span>, text)
+print(matches)</pre><textarea class="pr-ta" spellcheck="false" hidden>text = "cat bat world tat lllat hello"
+
+import re
+
+matches = re.findall(r"\w+at", text)
+print(matches)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['cat', 'bat', 'tat', 'lllat']</pre></div></div><p style="margin-top:12px"><code>finditer</code> returns an iterator; <code>next()</code> takes the next match, and after the last one it raises <code>StopIteration</code>. There are only two dates, so the third <code>next(it)</code> fails:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">text = <span class="s">'Written on 19.01.2018, updated on 01.09.2024'</span>
+
+<span class="k">import</span> re
+
+it = re.finditer(<span class="s">r"\d\d.\d\d.\d{4}"</span>, text)
+print(next(it).span())
+print(next(it).span())
+print(next(it).span())</pre><textarea class="pr-ta" spellcheck="false" hidden>text = 'Written on 19.01.2018, updated on 01.09.2024'
+
+import re
+
+it = re.finditer(r"\d\d.\d\d.\d{4}", text)
+print(next(it).span())
+print(next(it).span())
+print(next(it).span())
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">(11, 21)
+(34, 44)
+Traceback (most recent call last):
+  File "main.py", line 8, in &lt;module&gt;
+    print(next(it).span())
+          ~~~~^^^^
+StopIteration</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b3">
+  <div class="beat-head">
+    <div class="beat-n">03</div>
+    <div>
+      <h2>Metacharacters</h2>
+      <div class="sub"><span>10 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Characters with a special meaning</h4><div class="tw"><table><thead><tr><th></th><th>Meaning</th><th>Example</th><th>Matches</th></tr></thead><tbody><tr><td class="k"><code>.</code></td><td>any character except a newline</td><td><code>a.c</code></td><td><span class="mono">abc</span>, <span class="mono">a1c</span>, <span class="mono">a c</span></td></tr><tr><td class="k"><code>^</code></td><td>start of the string</td><td><code>^Hello</code></td><td><span class="mono">Hello world</span></td></tr><tr><td class="k"><code>$</code></td><td>end of the string</td><td><code>world$</code></td><td><span class="mono">Hello world</span></td></tr><tr><td class="k"><code>|</code></td><td>or</td><td><code>cat|dog</code></td><td><span class="mono">cat</span> or <span class="mono">dog</span></td></tr><tr><td class="k"><code>( )</code></td><td>a group</td><td><code>(ab)+</code></td><td><span class="mono">ab</span>, <span class="mono">abab</span></td></tr><tr><td class="k"><code>\</code></td><td>escape: take the next character literally</td><td><code>\.</code></td><td>a real <span class="mono">.</span></td></tr></tbody></table></div><p style="margin-top:12px">To match one of these characters itself — a dot, a plus, a bracket — put a backslash before it: <code>\.</code>, <code>\+</code>, <code>\(</code>.</p></div>
+    <div class="card pad board"><h4>Examples</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+<span class="c"># . matches any single character</span>
+print(re.findall(<span class="s">r"c.t"</span>, <span class="s">"cat cut c@t c  t"</span>))  <span class="c"># ['cat', 'cut', 'c@t']</span>
+
+<span class="c"># ^ and $ — anchors</span>
+print(re.search(<span class="s">r"^Python"</span>, <span class="s">"Python is fun"</span>))   <span class="c"># matches</span>
+print(re.search(<span class="s">r"^Python"</span>, <span class="s">"I love Python"</span>))   <span class="c"># None</span>
+
+print(re.search(<span class="s">r"fun$"</span>, <span class="s">"Python is fun"</span>))      <span class="c"># matches</span>
+print(re.search(<span class="s">r"fun$"</span>, <span class="s">"fun times ahead"</span>))    <span class="c"># None</span>
+
+<span class="c"># | — alternation</span>
+print(re.findall(<span class="s">r"cat|dog"</span>, <span class="s">"I have a cat and a dog"</span>))
+<span class="c"># ['cat', 'dog']</span>
+
+<span class="c"># Escaping a dot</span>
+print(re.findall(<span class="s">r"3\.14"</span>, <span class="s">"pi is 3.14 not 3X14"</span>))  <span class="c"># ['3.14']</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+# . matches any single character
+print(re.findall(r"c.t", "cat cut c@t c  t"))  # ['cat', 'cut', 'c@t']
+
+# ^ and $ — anchors
+print(re.search(r"^Python", "Python is fun"))   # matches
+print(re.search(r"^Python", "I love Python"))   # None
+
+print(re.search(r"fun$", "Python is fun"))      # matches
+print(re.search(r"fun$", "fun times ahead"))    # None
+
+# | — alternation
+print(re.findall(r"cat|dog", "I have a cat and a dog"))
+# ['cat', 'dog']
+
+# Escaping a dot
+print(re.findall(r"3\.14", "pi is 3.14 not 3X14"))  # ['3.14']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['cat', 'cut', 'c@t']
+&lt;re.Match object; span=(0, 6), match='Python'&gt;
+None
+&lt;re.Match object; span=(10, 13), match='fun'&gt;
+None
+['cat', 'dog']
+['3.14']</pre></div></div><p style="margin-top:12px"><code>c.t</code> does not match <span class="mono">c  t</span>: there are two spaces, and <code>.</code> is exactly one character.</p></div>
+    <div class="card pad board"><h4>An unescaped dot matches anything</h4><p>The date pattern from the practice session, <code>(\d{2}).(\d{2}).(\d{4})</code>, finds dates — but also strings that are not dates at all:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+<span class="c"># the same pattern as p2.py: an unescaped . is "any character"</span>
+print(re.search(<span class="s">r"(\d{2}).(\d{2}).(\d{4})"</span>, <span class="s">"23/12/1986"</span>))
+print(re.search(<span class="s">r"(\d{2}).(\d{2}).(\d{4})"</span>, <span class="s">"23x12y1986"</span>))
+<span class="c"># escaped, only real dots</span>
+print(re.search(<span class="s">r"(\d{2})\.(\d{2})\.(\d{4})"</span>, <span class="s">"23x12y1986"</span>))</pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+# the same pattern as p2.py: an unescaped . is "any character"
+print(re.search(r"(\d{2}).(\d{2}).(\d{4})", "23/12/1986"))
+print(re.search(r"(\d{2}).(\d{2}).(\d{4})", "23x12y1986"))
+# escaped, only real dots
+print(re.search(r"(\d{2})\.(\d{2})\.(\d{4})", "23x12y1986"))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">&lt;re.Match object; span=(0, 10), match='23/12/1986'&gt;
+&lt;re.Match object; span=(0, 10), match='23x12y1986'&gt;
+None</pre></div></div><p style="margin-top:12px">The original program:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+text = <span class="s">"date = 23.12.1986"</span>
+
+<span class="k">match</span> = re.search(<span class="s">r"(\d{2}).(\d{2}).(\d{4})"</span>, text)
+
+print(<span class="k">match</span>.group(2))
+print(<span class="k">match</span>.span())
+print(<span class="k">match</span>.span(1))
+print(<span class="k">match</span>.span(2))</pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+text = "date = 23.12.1986"
+
+match = re.search(r"(\d{2}).(\d{2}).(\d{4})", text)
+
+print(match.group(2))
+print(match.span())
+print(match.span(1))
+print(match.span(2))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">12
+(7, 17)
+(7, 9)
+(10, 12)</pre></div></div></div>
+    <div class="card pad board"><h4>Task 2 · starts with "Error", ends with "!"</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+<span class="k">def</span> is_error_message(text):
+    <span class="k">return</span> bool(re.<span class="k">match</span>(<span class="s">r"^Error.*!$"</span>, text))
+
+print(is_error_message(<span class="s">"Error: file not found!"</span>))  <span class="c"># True</span>
+print(is_error_message(<span class="s">"Error: connection lost"</span>))  <span class="c"># False</span>
+print(is_error_message(<span class="s">"Warning: disk full!"</span>))     <span class="c"># False</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+def is_error_message(text):
+    return bool(re.match(r"^Error.*!$", text))
+
+print(is_error_message("Error: file not found!"))  # True
+print(is_error_message("Error: connection lost"))  # False
+print(is_error_message("Warning: disk full!"))     # False
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">True
+False
+False</pre></div></div><p style="margin-top:12px"><code>re.match</code> already starts at the beginning, so <code>^</code> is not needed there — but it does no harm and makes the intent clear. For "the whole string" <code>re.fullmatch(r"Error.*!", text)</code> says the same thing.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b4">
+  <div class="beat-head">
+    <div class="beat-n">04</div>
+    <div>
+      <h2>Quantifiers</h2>
+      <div class="sub"><span>15 min</span> <span>demo: greedy and lazy</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>How many times</h4><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:12px"><div style="flex:1 1 280px;min-width:0"><div class="tw"><table><thead><tr><th>Quantifier</th><th>Means</th></tr></thead><tbody><tr><td class="k"><code>*</code></td><td>0 or more</td></tr><tr><td class="k"><code>+</code></td><td>1 or more</td></tr><tr><td class="k"><code>?</code></td><td>0 or 1 — optional</td></tr></tbody></table></div></div><div style="flex:1 1 280px;min-width:0"><div class="tw"><table><thead><tr><th>Quantifier</th><th>Means</th></tr></thead><tbody><tr><td class="k"><code>{n}</code></td><td>exactly n</td></tr><tr><td class="k"><code>{n,}</code></td><td>n or more</td></tr><tr><td class="k"><code>{n,m}</code></td><td>from n to m</td></tr></tbody></table></div></div></div><p style="margin-top:12px">A quantifier applies to the one thing just before it: <code>colou*r</code> repeats only <code>u</code>; <code>(ab)+</code> repeats the group.</p></div>
+    <div class="card pad board"><h4>Examples</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+text = <span class="s">"colour color colouur"</span>
+
+<span class="c"># * — zero or more 'u'</span>
+print(re.findall(<span class="s">r"colou*r"</span>, text))   <span class="c"># ['colour', 'color', 'colouur']</span>
+
+<span class="c"># + — one or more 'u'</span>
+print(re.findall(<span class="s">r"colou+r"</span>, text))   <span class="c"># ['colour', 'colouur']</span>
+
+<span class="c"># ? — zero or one 'u'</span>
+print(re.findall(<span class="s">r"colou?r"</span>, text))   <span class="c"># ['colour', 'color']</span>
+
+<span class="c"># {n} — exactly n digits</span>
+print(re.findall(<span class="s">r"\d{4}"</span>, <span class="s">"Year: 2026, Code: 42, ID: 1234"</span>))
+<span class="c"># ['2026', '1234']</span>
+
+<span class="c"># {n,m} — between n and m digits</span>
+print(re.findall(<span class="s">r"\d{2,4}"</span>, <span class="s">"1 22 333 4444 55555"</span>))
+<span class="c"># ['22', '333', '4444', '5555']</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+text = "colour color colouur"
+
+# * — zero or more 'u'
+print(re.findall(r"colou*r", text))   # ['colour', 'color', 'colouur']
+
+# + — one or more 'u'
+print(re.findall(r"colou+r", text))   # ['colour', 'colouur']
+
+# ? — zero or one 'u'
+print(re.findall(r"colou?r", text))   # ['colour', 'color']
+
+# {n} — exactly n digits
+print(re.findall(r"\d{4}", "Year: 2026, Code: 42, ID: 1234"))
+# ['2026', '1234']
+
+# {n,m} — between n and m digits
+print(re.findall(r"\d{2,4}", "1 22 333 4444 55555"))
+# ['22', '333', '4444', '5555']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['colour', 'color', 'colouur']
+['colour', 'colouur']
+['colour', 'color']
+['2026', '1234']
+['22', '333', '4444', '5555']</pre></div></div><p style="margin-top:12px">In the last line <span class="mono">55555</span> gives <span class="mono">5555</span>: <code>{2,4}</code> takes as many as it may — four — and the fifth 5 alone is too short for another match.</p></div>
+    <div class="card pad demo"><h4>Demo · greedy and lazy, step by step</h4><div class="ctl"><div class="seg" id="glpat"><button data-p="g" class="on">&lt;.+&gt;  greedy</button><button data-p="l">&lt;.+?&gt;  lazy</button><button data-p="c">&lt;[^&gt;]+&gt;  class</button></div></div><div class="ctl"><input type="text" id="gltext" value="&lt;b&gt;bold&lt;/b&gt; and &lt;i&gt;italic&lt;/i&gt; text" style="flex:1 1 260px" aria-label="text" spellcheck="false"></div><div class="ctl"><button class="pri" id="glplay">▶ Play</button><button id="glback">‹ Back</button><button id="glstep">Step ›</button><button id="glreset">Reset</button></div><div class="readout" style="margin-top:0;margin-bottom:10px"><div class="stat"><div class="lab">engine steps</div><div class="val" id="glsteps">0</div></div><div class="stat good"><div class="lab">matches</div><div class="val" id="glfound">0</div></div><div class="stat"><div class="lab">findall so far</div><div class="val mono" id="gllist" style="font-size:.85rem">[]</div></div></div><div class="cells" id="glcells" style="margin:8px 0 4px"></div><div class="log" id="gllog" style="white-space:pre-line;min-height:2.8em"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Blue = what <code>.+</code> (or <code>[^&gt;]+</code>) has taken so far; the outlined cell is where the engine checks for <code>&gt;</code>. Green = matches already found. A <strong>greedy</strong> <code>.+</code> first grabs everything to the end and then gives characters back one by one; a <strong>lazy</strong> <code>.+?</code> takes one character and adds more only while <code>&gt;</code> is not next. <code>[^&gt;]+</code> cannot run past a <code>&gt;</code> at all, so it needs no giving back.</p></div>
+    <div class="card pad board"><h4>Greedy and lazy in code</h4><p>By default quantifiers are <strong>greedy</strong>: they take as much as possible. A <code>?</code> after a quantifier — <code>*?</code>, <code>+?</code>, <code>??</code>, <code>{n,m}?</code> — makes it <strong>lazy</strong>: as little as possible.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+html = <span class="s">"&lt;b&gt;bold&lt;/b&gt; and &lt;i&gt;italic&lt;/i&gt;"</span>
+
+<span class="c"># Greedy — matches everything between first &lt; and last &gt;</span>
+print(re.findall(<span class="s">r"&lt;.+&gt;"</span>, html))
+<span class="c"># ['&lt;b&gt;bold&lt;/b&gt; and &lt;i&gt;italic&lt;/i&gt;']</span>
+
+<span class="c"># Lazy — matches the shortest possible string</span>
+print(re.findall(<span class="s">r"&lt;.+?&gt;"</span>, html))
+<span class="c"># ['&lt;b&gt;', '&lt;/b&gt;', '&lt;i&gt;', '&lt;/i&gt;']</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+html = "&lt;b&gt;bold&lt;/b&gt; and &lt;i&gt;italic&lt;/i&gt;"
+
+# Greedy — matches everything between first &lt; and last &gt;
+print(re.findall(r"&lt;.+&gt;", html))
+# ['&lt;b&gt;bold&lt;/b&gt; and &lt;i&gt;italic&lt;/i&gt;']
+
+# Lazy — matches the shortest possible string
+print(re.findall(r"&lt;.+?&gt;", html))
+# ['&lt;b&gt;', '&lt;/b&gt;', '&lt;i&gt;', '&lt;/i&gt;']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['&lt;b&gt;bold&lt;/b&gt; and &lt;i&gt;italic&lt;/i&gt;']
+['&lt;b&gt;', '&lt;/b&gt;', '&lt;i&gt;', '&lt;/i&gt;']</pre></div></div><p style="margin-top:12px">Often the clearest fix is to say what may <em>not</em> be inside: <code>&lt;[^&gt;]+&gt;</code> — "no &gt; between the brackets" — gives the same tags and needs no backtracking.</p></div>
+    <div class="card pad board"><h4>Task 3 · password: at least 8 characters and a digit</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+<span class="k">def</span> check_password(password):
+    has_length = len(password) &gt;= 8
+    has_digit = bool(re.search(<span class="s">r"\d"</span>, password))
+    <span class="k">return</span> <span class="s">"Valid"</span> <span class="k">if</span> has_length <span class="k">and</span> has_digit <span class="k">else</span> <span class="s">"Invalid"</span>
+
+print(check_password(<span class="s">"abc123"</span>))       <span class="c"># Invalid (too short)</span>
+print(check_password(<span class="s">"abcdefgh"</span>))     <span class="c"># Invalid (no digit)</span>
+print(check_password(<span class="s">"abcdef12"</span>))     <span class="c"># Valid</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+def check_password(password):
+    has_length = len(password) &gt;= 8
+    has_digit = bool(re.search(r"\d", password))
+    return "Valid" if has_length and has_digit else "Invalid"
+
+print(check_password("abc123"))       # Invalid (too short)
+print(check_password("abcdefgh"))     # Invalid (no digit)
+print(check_password("abcdef12"))     # Valid
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Invalid
+Invalid
+Valid</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b5">
+  <div class="beat-head">
+    <div class="beat-n">05</div>
+    <div>
+      <h2>Special sequences and character classes</h2>
+      <div class="sub"><span>15 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Shorthands</h4><div class="tw"><table><thead><tr><th></th><th>Matches</th><th></th><th>Matches</th></tr></thead><tbody><tr><td class="k"><code>\d</code></td><td>a digit</td><td><code>\D</code></td><td>anything but a digit</td></tr><tr><td class="k"><code>\w</code></td><td>a word character: letter, digit or <code>_</code></td><td><code>\W</code></td><td>anything else</td></tr><tr><td class="k"><code>\s</code></td><td>whitespace: space, tab, newline</td><td><code>\S</code></td><td>anything but whitespace</td></tr><tr><td class="k"><code>\b</code></td><td>a word boundary (between \w and \W)</td><td><code>\B</code></td><td>not a word boundary</td></tr></tbody></table></div><p style="margin-top:12px">The capital letter is always the opposite. <code>\b</code> matches no character — it is a position, like <code>^</code> and <code>$</code>.</p></div>
+    <div class="card pad board"><h4>Examples</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+text = <span class="s">"User: alice_99, Age: 20, Score: 95.5"</span>
+
+<span class="c"># \d+ — extract all numbers</span>
+print(re.findall(<span class="s">r"\d+"</span>, text))
+<span class="c"># ['99', '20', '95', '5']</span>
+
+<span class="c"># \d+\.?\d* — extract decimals too</span>
+print(re.findall(<span class="s">r"\d+\.?\d*"</span>, text))
+<span class="c"># ['99', '20', '95.5']</span>
+
+<span class="c"># \w+ — extract all words/identifiers</span>
+print(re.findall(<span class="s">r"\w+"</span>, text))
+<span class="c"># ['User', 'alice_99', 'Age', '20', 'Score', '95', '5']</span>
+
+<span class="c"># \s+ — split on whitespace</span>
+print(re.split(<span class="s">r"\s+"</span>, <span class="s">"hello   world\tfoo\nbar"</span>))
+<span class="c"># ['hello', 'world', 'foo', 'bar']</span>
+
+<span class="c"># \b — whole word boundary</span>
+print(re.findall(<span class="s">r"\bcat\b"</span>, <span class="s">"cat concatenate scatter cat"</span>))
+<span class="c"># ['cat', 'cat']</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+text = "User: alice_99, Age: 20, Score: 95.5"
+
+# \d+ — extract all numbers
+print(re.findall(r"\d+", text))
+# ['99', '20', '95', '5']
+
+# \d+\.?\d* — extract decimals too
+print(re.findall(r"\d+\.?\d*", text))
+# ['99', '20', '95.5']
+
+# \w+ — extract all words/identifiers
+print(re.findall(r"\w+", text))
+# ['User', 'alice_99', 'Age', '20', 'Score', '95', '5']
+
+# \s+ — split on whitespace
+print(re.split(r"\s+", "hello   world\tfoo\nbar"))
+# ['hello', 'world', 'foo', 'bar']
+
+# \b — whole word boundary
+print(re.findall(r"\bcat\b", "cat concatenate scatter cat"))
+# ['cat', 'cat']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['99', '20', '95', '5']
+['99', '20', '95.5']
+['User', 'alice_99', 'Age', '20', 'Score', '95', '5']
+['hello', 'world', 'foo', 'bar']
+['cat', 'cat']</pre></div></div><p style="margin-top:12px"><code>\d+</code> splits <span class="mono">95.5</span> into 95 and 5; <code>\d+\.?\d*</code> — digits, an optional dot, more digits — keeps it whole.</p></div>
+    <div class="card pad board"><h4>\w is not only Latin</h4><p>In Python 3, <code>\w</code> and <code>\d</code> are Unicode-aware: Cyrillic, Kazakh and other letters are word characters too. <code>[a-zA-Z0-9_]</code> is ASCII only; the flag <code>re.ASCII</code> makes <code>\w</code> ASCII as well.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+print(re.findall(<span class="s">r"\w+"</span>, <span class="s">"Привет, мир! Hello_2026"</span>))
+print(re.findall(<span class="s">r"[a-zA-Z0-9_]+"</span>, <span class="s">"Привет, мир! Hello_2026"</span>))
+print(re.findall(<span class="s">r"\w+"</span>, <span class="s">"Привет, мир! Hello_2026"</span>, re.ASCII))</pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+print(re.findall(r"\w+", "Привет, мир! Hello_2026"))
+print(re.findall(r"[a-zA-Z0-9_]+", "Привет, мир! Hello_2026"))
+print(re.findall(r"\w+", "Привет, мир! Hello_2026", re.ASCII))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['Привет', 'мир', 'Hello_2026']
+['Hello_2026']
+['Hello_2026']</pre></div></div></div>
+    <div class="card pad board"><h4>Task 4 · whole words with a capital letter</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+text = <span class="s">"Alice went to Almaty. she met Bob and carol there."</span>
+capitalized = re.findall(<span class="s">r"\b[A-Z][a-z]*\b"</span>, text)
+print(capitalized)
+<span class="c"># ['Alice', 'Almaty', 'Bob']</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+text = "Alice went to Almaty. she met Bob and carol there."
+capitalized = re.findall(r"\b[A-Z][a-z]*\b", text)
+print(capitalized)
+# ['Alice', 'Almaty', 'Bob']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['Alice', 'Almaty', 'Bob']</pre></div></div></div>
+    <div class="card pad board"><h4>Character classes [ … ]</h4><div class="tw"><table><thead><tr><th>Class</th><th>Matches one character</th></tr></thead><tbody><tr><td class="k"><code>[abc]</code></td><td><span class="mono">a</span>, <span class="mono">b</span> or <span class="mono">c</span></td></tr><tr><td class="k"><code>[^abc]</code></td><td>anything <strong>except</strong> a, b, c (the <code>^</code> must be first)</td></tr><tr><td class="k"><code>[a-z]</code>, <code>[A-Z]</code>, <code>[0-9]</code></td><td>a range: lowercase, uppercase, a digit</td></tr><tr><td class="k"><code>[a-zA-Z0-9]</code></td><td>several ranges together</td></tr></tbody></table></div><p style="margin-top:12px">Inside brackets most metacharacters are ordinary: <code>[.+]</code> is a dot or a plus. A <code>-</code> is literal at the start or the end: <code>[-+]</code>.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+<span class="c"># Match vowels</span>
+print(re.findall(<span class="s">r"[aeiou]"</span>, <span class="s">"Hello World"</span>))
+<span class="c"># ['e', 'o', 'o']</span>
+
+<span class="c"># Match consonants (not vowels, not space/punct)</span>
+print(re.findall(<span class="s">r"[^aeiou\s\W]"</span>, <span class="s">"Hello World"</span>))
+<span class="c"># ['H', 'l', 'l', 'W', 'r', 'l', 'd']</span>
+
+<span class="c"># Match hex digits</span>
+print(re.findall(<span class="s">r"[0-9A-Fa-f]+"</span>, <span class="s">"Color: #1aF3c9 or #FFFFFF"</span>))
+<span class="c"># ['C', '1aF3c9', 'FFFFFF']  &lt;- the C of "Color" is a hex digit too</span>
+print(re.findall(<span class="s">r"#([0-9A-Fa-f]+)"</span>, <span class="s">"Color: #1aF3c9 or #FFFFFF"</span>))  <span class="c"># fixed: only after '#'</span>
+<span class="c"># ['1aF3c9', 'FFFFFF']</span>
+
+<span class="c"># Match Kazakhstan mobile numbers format: +7 (7XX) XXX-XX-XX</span>
+text = <span class="s">"Call +7 (701) 123-45-67 or +7 (777) 987-65-43"</span>
+pattern = <span class="s">r"\+7 \(7\d{2}\) \d{3}-\d{2}-\d{2}"</span>
+print(re.findall(pattern, text))
+<span class="c"># ['+7 (701) 123-45-67', '+7 (777) 987-65-43']</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+# Match vowels
+print(re.findall(r"[aeiou]", "Hello World"))
+# ['e', 'o', 'o']
+
+# Match consonants (not vowels, not space/punct)
+print(re.findall(r"[^aeiou\s\W]", "Hello World"))
+# ['H', 'l', 'l', 'W', 'r', 'l', 'd']
+
+# Match hex digits
+print(re.findall(r"[0-9A-Fa-f]+", "Color: #1aF3c9 or #FFFFFF"))
+# ['C', '1aF3c9', 'FFFFFF']  &lt;- the C of "Color" is a hex digit too
+print(re.findall(r"#([0-9A-Fa-f]+)", "Color: #1aF3c9 or #FFFFFF"))  # fixed: only after '#'
+# ['1aF3c9', 'FFFFFF']
+
+# Match Kazakhstan mobile numbers format: +7 (7XX) XXX-XX-XX
+text = "Call +7 (701) 123-45-67 or +7 (777) 987-65-43"
+pattern = r"\+7 \(7\d{2}\) \d{3}-\d{2}-\d{2}"
+print(re.findall(pattern, text))
+# ['+7 (701) 123-45-67', '+7 (777) 987-65-43']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['e', 'o', 'o']
+['H', 'l', 'l', 'W', 'r', 'l', 'd']
+['C', '1aF3c9', 'FFFFFF']
+['1aF3c9', 'FFFFFF']
+['+7 (701) 123-45-67', '+7 (777) 987-65-43']</pre></div></div></div>
+    <div class="card pad board"><h4>Task 5 · keep only letters and spaces</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+<span class="k">def</span> letters_only(text):
+    <span class="k">return</span> re.sub(<span class="s">r"[^a-zA-Z ]"</span>, <span class="s">""</span>, text)
+
+print(letters_only(<span class="s">"H3ll0 W0rld!"</span>))    <span class="c"># Hll Wrld</span>
+print(letters_only(<span class="s">"P@ssw0rd#123"</span>))    <span class="c"># Psswrd</span>
+print(letters_only(<span class="s">"Hello, World!"</span>))   <span class="c"># Hello World</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+def letters_only(text):
+    return re.sub(r"[^a-zA-Z ]", "", text)
+
+print(letters_only("H3ll0 W0rld!"))    # Hll Wrld
+print(letters_only("P@ssw0rd#123"))    # Psswrd
+print(letters_only("Hello, World!"))   # Hello World
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Hll Wrld
+Psswrd
+Hello World</pre></div></div></div>
+    <div class="card pad board"><h4>Task 6 · validate an email</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+<span class="k">def</span> validate_email(email):
+    pattern = <span class="s">r"^[\w.-]+@[\w.-]+\.[a-zA-Z]{2,4}$"</span>
+    <span class="k">return</span> bool(re.<span class="k">match</span>(pattern, email))
+
+print(validate_email(<span class="s">"student@kbtu.kz"</span>))    <span class="c"># True</span>
+print(validate_email(<span class="s">"user.name@mail.com"</span>)) <span class="c"># True</span>
+print(validate_email(<span class="s">"bad@email"</span>))          <span class="c"># False</span>
+print(validate_email(<span class="s">"@nodomain.com"</span>))      <span class="c"># False</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+def validate_email(email):
+    pattern = r"^[\w.-]+@[\w.-]+\.[a-zA-Z]{2,4}$"
+    return bool(re.match(pattern, email))
+
+print(validate_email("student@kbtu.kz"))    # True
+print(validate_email("user.name@mail.com")) # True
+print(validate_email("bad@email"))          # False
+print(validate_email("@nodomain.com"))      # False
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">True
+True
+False
+False</pre></div></div><p style="margin-top:12px"><code>[\w.-]</code> — a word character, a dot or a dash. <code>^…$</code> with <code>re.match</code> checks the whole string, like <code>re.fullmatch</code>.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b6">
+  <div class="beat-head">
+    <div class="beat-n">06</div>
+    <div>
+      <h2>Groups</h2>
+      <div class="sub"><span>12 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Numbered groups</h4><p>Parentheses capture a part of the match. <code>group(0)</code> is the whole match, <code>group(1)</code> the first pair of parentheses, and so on; <code>groups()</code> gives them all as a tuple.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+<span class="c"># Numbered groups — group(0) is the full match, group(1) is the first ()</span>
+txt = <span class="s">'The rain in Spain 1234'</span>
+
+x = re.search(<span class="s">r'(.+)(\b[0-9]+)'</span>, txt)
+print(x.group(0))    <span class="c"># The rain in Spain 1234  (full match)</span>
+print(x.group(1))    <span class="c"># The rain in Spain       (first group)</span>
+print(x.group(2))    <span class="c"># 1234                    (second group)</span>
+print(x.groups())    <span class="c"># ('The rain in Spain ', '1234')</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+# Numbered groups — group(0) is the full match, group(1) is the first ()
+txt = 'The rain in Spain 1234'
+
+x = re.search(r'(.+)(\b[0-9]+)', txt)
+print(x.group(0))    # The rain in Spain 1234  (full match)
+print(x.group(1))    # The rain in Spain       (first group)
+print(x.group(2))    # 1234                    (second group)
+print(x.groups())    # ('The rain in Spain ', '1234')
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">The rain in Spain 1234
+The rain in Spain 
+1234
+('The rain in Spain ', '1234')</pre></div></div><p style="margin-top:12px">Why does group 1 end with a space? <code>.+</code> is greedy and takes as much as it can while <code>\b[0-9]+</code> can still match.</p><p style="margin-top:12px">From the practice session — <code>span(k)</code> is where group k is:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+text = <span class="s">"date = 23.12.1986"</span>
+
+<span class="k">match</span> = re.search(<span class="s">r"(\d{2}).(\d{2}).(\d{4})"</span>, text)
+
+print(<span class="k">match</span>.group(2))
+print(<span class="k">match</span>.span())
+print(<span class="k">match</span>.span(1))
+print(<span class="k">match</span>.span(2))</pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+text = "date = 23.12.1986"
+
+match = re.search(r"(\d{2}).(\d{2}).(\d{4})", text)
+
+print(match.group(2))
+print(match.span())
+print(match.span(1))
+print(match.span(2))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">12
+(7, 17)
+(7, 9)
+(10, 12)</pre></div></div></div>
+    <div class="card pad board"><h4>Named groups (?P&lt;name&gt; … )</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+<span class="c"># Parse a date string into parts</span>
+pattern = re.compile(<span class="s">r'(?P&lt;day&gt;\d{2})\.(?P&lt;month&gt;\d{2})\.(?P&lt;year&gt;\d{4})'</span>)
+text = <span class="s">'Written on 19.01.2018, updated on 01.09.2024'</span>
+
+<span class="k">for</span> m <span class="k">in</span> pattern.finditer(text):
+    print(<span class="s">f"Day: {m.group('day')}, Month: {m.group('month')}, Year: {m.group('year')}"</span>)
+<span class="c"># Day: 19, Month: 01, Year: 2018</span>
+<span class="c"># Day: 01, Month: 09, Year: 2024</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+# Parse a date string into parts
+pattern = re.compile(r'(?P&lt;day&gt;\d{2})\.(?P&lt;month&gt;\d{2})\.(?P&lt;year&gt;\d{4})')
+text = 'Written on 19.01.2018, updated on 01.09.2024'
+
+for m in pattern.finditer(text):
+    print(f"Day: {m.group('day')}, Month: {m.group('month')}, Year: {m.group('year')}")
+# Day: 19, Month: 01, Year: 2018
+# Day: 01, Month: 09, Year: 2024
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Day: 19, Month: 01, Year: 2018
+Day: 01, Month: 09, Year: 2024</pre></div></div><p style="margin-top:12px">Named and numbered groups can be mixed; a named group still has its number:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">pattern = <span class="s">r"(?P&lt;day&gt;\d\d)/(?P&lt;month&gt;\d\d)/(\d{4})"</span>
+
+text = <span class="s">"hello world 12/02/2024 test test "</span>
+
+<span class="k">import</span> re
+<span class="k">match</span> = re.search(pattern, text)
+print(<span class="k">match</span>.group())
+print(<span class="k">match</span>.group(<span class="s">"day"</span>))
+print(<span class="k">match</span>.span())</pre><textarea class="pr-ta" spellcheck="false" hidden>pattern = r"(?P&lt;day&gt;\d\d)/(?P&lt;month&gt;\d\d)/(\d{4})"
+
+text = "hello world 12/02/2024 test test "
+
+import re
+match = re.search(pattern, text)
+print(match.group())
+print(match.group("day"))
+print(match.span())
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">12/02/2024
+12
+(12, 22)</pre></div></div></div>
+    <div class="card pad board"><h4>Groups change what findall returns</h4><div class="tw"><table><thead><tr><th>Groups in the pattern</th><th>findall returns</th></tr></thead><tbody><tr><td class="k">none</td><td>a list of whole matches</td></tr><tr><td class="k">one</td><td>a list of that group</td></tr><tr><td class="k">several</td><td>a list of tuples, one item per group</td></tr></tbody></table></div><p style="margin-top:12px">This is why the phone pattern <code>(\+7|8)…</code> in beat 9 returns <span class="mono">['+7', '+7', '8']</span>. When parentheses are needed only for <code>|</code> or a quantifier, make them non-capturing: <code>(?:\+7|8)</code>.</p></div>
+    <div class="card pad board"><h4>Task 9 · operator code and number</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+text = <span class="s">"Call me: +7(707)123-11-22 or +7(701)987-65-43"</span>
+pattern = re.compile(<span class="s">r'\+7\((?P&lt;code&gt;\d{3})\)(?P&lt;number&gt;\d{3}-\d{2}-\d{2})'</span>)
+
+<span class="k">for</span> m <span class="k">in</span> pattern.finditer(text):
+    print(<span class="s">f"Code: {m.group('code')}, Number: {m.group('number')}"</span>)
+<span class="c"># Code: 707, Number: 123-11-22</span>
+<span class="c"># Code: 701, Number: 987-65-43</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+text = "Call me: +7(707)123-11-22 or +7(701)987-65-43"
+pattern = re.compile(r'\+7\((?P&lt;code&gt;\d{3})\)(?P&lt;number&gt;\d{3}-\d{2}-\d{2})')
+
+for m in pattern.finditer(text):
+    print(f"Code: {m.group('code')}, Number: {m.group('number')}")
+# Code: 707, Number: 123-11-22
+# Code: 701, Number: 987-65-43
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Code: 707, Number: 123-11-22
+Code: 701, Number: 987-65-43</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b7">
+  <div class="beat-head">
+    <div class="beat-n">07</div>
+    <div>
+      <h2>re.compile() and flags</h2>
+      <div class="sub"><span>10 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Compile once, use many times</h4><p><code>re.compile(p)</code> turns the pattern into an object with the same methods — <code>.match</code>, <code>.search</code>, <code>.findall</code>, <code>.sub</code>… — without passing the pattern each time.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+<span class="c"># Without compile — pattern is parsed every time</span>
+<span class="k">for</span> name <span class="k">in</span> [<span class="s">"Alice"</span>, <span class="s">"Bob"</span>, <span class="s">"Charlie"</span>]:
+    <span class="k">if</span> re.<span class="k">match</span>(<span class="s">r"^[A-Z][a-z]+$"</span>, name):
+        print(<span class="s">f"{name} is valid"</span>)
+<span class="c"># Alice is valid</span>
+<span class="c"># Bob is valid</span>
+<span class="c"># Charlie is valid</span>
+
+<span class="c"># With compile — pattern parsed only once</span>
+name_pattern = re.compile(<span class="s">r"^[A-Z][a-z]+$"</span>)
+<span class="k">for</span> name <span class="k">in</span> [<span class="s">"Alice"</span>, <span class="s">"Bob"</span>, <span class="s">"charlie"</span>, <span class="s">"DAVE"</span>]:
+    <span class="k">if</span> name_pattern.<span class="k">match</span>(name):
+        print(<span class="s">f"{name} is valid"</span>)
+    <span class="k">else</span>:
+        print(<span class="s">f"{name} is invalid"</span>)
+<span class="c"># Alice is valid</span>
+<span class="c"># Bob is valid</span>
+<span class="c"># charlie is invalid</span>
+<span class="c"># DAVE is invalid</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+# Without compile — pattern is parsed every time
+for name in ["Alice", "Bob", "Charlie"]:
+    if re.match(r"^[A-Z][a-z]+$", name):
+        print(f"{name} is valid")
+# Alice is valid
+# Bob is valid
+# Charlie is valid
+
+# With compile — pattern parsed only once
+name_pattern = re.compile(r"^[A-Z][a-z]+$")
+for name in ["Alice", "Bob", "charlie", "DAVE"]:
+    if name_pattern.match(name):
+        print(f"{name} is valid")
+    else:
+        print(f"{name} is invalid")
+# Alice is valid
+# Bob is valid
+# charlie is invalid
+# DAVE is invalid
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Alice is valid
+Bob is valid
+Charlie is valid
+Alice is valid
+Bob is valid
+charlie is invalid
+DAVE is invalid</pre></div></div><p style="margin-top:12px">Python also caches recently used patterns, so the speed difference is small; the main gain is a named, reusable pattern.</p></div>
+    <div class="card pad board"><h4>Flags</h4><div class="tw"><table><thead><tr><th>Flag</th><th>Short</th><th>Effect</th></tr></thead><tbody><tr><td class="k"><code>re.IGNORECASE</code></td><td><code>re.I</code></td><td>case-insensitive</td></tr><tr><td class="k"><code>re.MULTILINE</code></td><td><code>re.M</code></td><td><code>^</code> and <code>$</code> match at every line</td></tr><tr><td class="k"><code>re.DOTALL</code></td><td><code>re.S</code></td><td><code>.</code> matches a newline too</td></tr></tbody></table></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+<span class="c"># re.IGNORECASE</span>
+pattern = re.compile(<span class="s">r"python"</span>, re.IGNORECASE)
+print(pattern.findall(<span class="s">"Python PYTHON python PyThOn"</span>))
+<span class="c"># ['Python', 'PYTHON', 'python', 'PyThOn']</span>
+
+<span class="c"># re.MULTILINE</span>
+text = <span class="s">"first line\nsecond line\nthird line"</span>
+pattern = re.compile(<span class="s">r"^\w+"</span>, re.MULTILINE)
+print(pattern.findall(text))
+<span class="c"># ['first', 'second', 'third']</span>
+
+<span class="c"># re.DOTALL — . matches newline</span>
+text = <span class="s">"&lt;div&gt;\n  Hello\n&lt;/div&gt;"</span>
+pattern = re.compile(<span class="s">r"&lt;div&gt;(.+?)&lt;/div&gt;"</span>, re.DOTALL)
+<span class="k">match</span> = pattern.search(text)
+print(<span class="k">match</span>.group(1).strip())  <span class="c"># Hello</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+# re.IGNORECASE
+pattern = re.compile(r"python", re.IGNORECASE)
+print(pattern.findall("Python PYTHON python PyThOn"))
+# ['Python', 'PYTHON', 'python', 'PyThOn']
+
+# re.MULTILINE
+text = "first line\nsecond line\nthird line"
+pattern = re.compile(r"^\w+", re.MULTILINE)
+print(pattern.findall(text))
+# ['first', 'second', 'third']
+
+# re.DOTALL — . matches newline
+text = "&lt;div&gt;\n  Hello\n&lt;/div&gt;"
+pattern = re.compile(r"&lt;div&gt;(.+?)&lt;/div&gt;", re.DOTALL)
+match = pattern.search(text)
+print(match.group(1).strip())  # Hello
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['Python', 'PYTHON', 'python', 'PyThOn']
+['first', 'second', 'third']
+Hello</pre></div></div><p style="margin-top:12px">Several flags combine with <code>|</code>: <code>re.I | re.M</code>. The tester at the top has all three as checkboxes.</p></div>
+    <div class="card pad board"><h4>Named groups with compile</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+<span class="c"># Named groups with (?P&lt;name&gt;...)</span>
+pattern = re.compile(<span class="s">r"(?P&lt;year&gt;\d{4})-(?P&lt;month&gt;\d{2})-(?P&lt;day&gt;\d{2})"</span>)
+
+dates = [<span class="s">"2026-02-25"</span>, <span class="s">"1999-12-31"</span>, <span class="s">"2000-01-01"</span>]
+<span class="k">for</span> date <span class="k">in</span> dates:
+    m = pattern.<span class="k">match</span>(date)
+    <span class="k">if</span> m:
+        print(<span class="s">f"Year: {m.group('year')}, Month: {m.group('month')}, Day: {m.group('day')}"</span>)
+<span class="c"># Year: 2026, Month: 02, Day: 25</span>
+<span class="c"># Year: 1999, Month: 12, Day: 31</span>
+<span class="c"># Year: 2000, Month: 01, Day: 01</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+# Named groups with (?P&lt;name&gt;...)
+pattern = re.compile(r"(?P&lt;year&gt;\d{4})-(?P&lt;month&gt;\d{2})-(?P&lt;day&gt;\d{2})")
+
+dates = ["2026-02-25", "1999-12-31", "2000-01-01"]
+for date in dates:
+    m = pattern.match(date)
+    if m:
+        print(f"Year: {m.group('year')}, Month: {m.group('month')}, Day: {m.group('day')}")
+# Year: 2026, Month: 02, Day: 25
+# Year: 1999, Month: 12, Day: 31
+# Year: 2000, Month: 01, Day: 01
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Year: 2026, Month: 02, Day: 25
+Year: 1999, Month: 12, Day: 31
+Year: 2000, Month: 01, Day: 01</pre></div></div></div>
+    <div class="card pad board"><h4>Task 7 · words that repeat</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+<span class="k">from</span> collections <span class="k">import</span> Counter
+
+text = <span class="s">"the cat sat on the mat and the cat sat again"</span>
+
+word_pattern = re.compile(<span class="s">r"\b\w+\b"</span>)
+words = word_pattern.findall(text.lower())
+counts = Counter(words)
+
+duplicates = [word <span class="k">for</span> word, count <span class="k">in</span> counts.items() <span class="k">if</span> count &gt; 1]
+print(duplicates)
+<span class="c"># ['the', 'cat', 'sat']</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+from collections import Counter
+
+text = "the cat sat on the mat and the cat sat again"
+
+word_pattern = re.compile(r"\b\w+\b")
+words = word_pattern.findall(text.lower())
+counts = Counter(words)
+
+duplicates = [word for word, count in counts.items() if count &gt; 1]
+print(duplicates)
+# ['the', 'cat', 'sat']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['the', 'cat', 'sat']</pre></div></div></div>
+    <div class="card pad board"><h4>Task 8 · a log parser</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+log = <span class="s">"""[2026-02-25 10:30:01] ERROR: Disk full
+[2026-02-25 10:31:05] INFO: Backup started
+[2026-02-25 10:32:44] ERROR: Connection timeout"""</span>
+
+pattern = re.compile(
+    <span class="s">r"\[(?P&lt;timestamp&gt;[\d\- :]+)\] ERROR: (?P&lt;message&gt;.+)"</span>
+)
+
+<span class="k">for</span> line <span class="k">in</span> log.splitlines():
+    m = pattern.search(line)
+    <span class="k">if</span> m:
+        print(<span class="s">f"Time: {m.group('timestamp')} | Error: {m.group('message')}"</span>)
+<span class="c"># Time: 2026-02-25 10:30:01 | Error: Disk full</span>
+<span class="c"># Time: 2026-02-25 10:32:44 | Error: Connection timeout</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+log = """[2026-02-25 10:30:01] ERROR: Disk full
+[2026-02-25 10:31:05] INFO: Backup started
+[2026-02-25 10:32:44] ERROR: Connection timeout"""
+
+pattern = re.compile(
+    r"\[(?P&lt;timestamp&gt;[\d\- :]+)\] ERROR: (?P&lt;message&gt;.+)"
+)
+
+for line in log.splitlines():
+    m = pattern.search(line)
+    if m:
+        print(f"Time: {m.group('timestamp')} | Error: {m.group('message')}")
+# Time: 2026-02-25 10:30:01 | Error: Disk full
+# Time: 2026-02-25 10:32:44 | Error: Connection timeout
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Time: 2026-02-25 10:30:01 | Error: Disk full
+Time: 2026-02-25 10:32:44 | Error: Connection timeout</pre></div></div><p style="margin-top:12px"><code>[\d\- :]</code> — a digit, a dash, a space or a colon: exactly the characters of a timestamp.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b8">
+  <div class="beat-head">
+    <div class="beat-n">08</div>
+    <div>
+      <h2>Extracting data from real text</h2>
+      <div class="sub"><span>8 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Emails, dates, times, phones, numbers</h4><p>One messy text, seven patterns. Watch the phones line — with a group in the pattern, <code>findall</code> returns only the group — and the decimals line: <code>\d+\.\d+</code> also finds <span class="mono">20.02</span> inside each date. The fixed pattern demands no digit or dot right before and after: <code>(?&lt;![\d.])</code> and <code>(?![\d.])</code> are lookarounds, "not preceded by" and "not followed by".</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+text = <span class="s">"""
+asd@gmail.com
+Asd2213@mail.ru
+asd3_asd@gmail.com
+bobur.mukhsimbaev@kbtu.kz
+
+20.02.2021  14:56:10
+20.02.2024  09:30:00
+
++7707-123-11-22
++7(707)123-11-22
+8(707)123-11-22
+
+Kazakhstan has a land area of 22,724,900 square kilometres.
+Population: 18.81 million. Density: fewer than 6 people per sq km.
+It has [four][4][13123] official sources.
+"""</span>
+
+<span class="c"># 1. Emails (letters, digits, _ allowed; only simple domains)</span>
+emails = re.findall(<span class="s">r'[a-z0-9_.]+@[a-z]+\.[a-z]{2,4}'</span>, text, re.IGNORECASE)
+print(<span class="s">"Emails:"</span>, emails)
+<span class="c"># ['asd@gmail.com', 'Asd2213@mail.ru', 'asd3_asd@gmail.com', 'bobur.mukhsimbaev@kbtu.kz']</span>
+
+<span class="c"># 2. Dates in format DD.MM.YYYY</span>
+dates = re.findall(<span class="s">r'\d{2}\.\d{2}\.\d{4}'</span>, text)
+print(<span class="s">"Dates:"</span>, dates)
+<span class="c"># ['20.02.2021', '20.02.2024']</span>
+
+<span class="c"># 3. Times in format HH:MM:SS</span>
+times = re.findall(<span class="s">r'\d{2}:\d{2}:\d{2}'</span>, text)
+print(<span class="s">"Times:"</span>, times)
+<span class="c"># ['14:56:10', '09:30:00']</span>
+
+<span class="c"># 4. Phone numbers: +7XXX-XXX-XX-XX or +7(XXX)XXX-XX-XX or 8(XXX)XXX-XX-XX</span>
+phones = re.findall(<span class="s">r'(\+7|8)\(?\d{3}\)?-?\d{3}-\d{2}-\d{2}'</span>, text)
+print(<span class="s">"Phones:"</span>, phones)
+<span class="c"># ['+7', '+7', '8']  — phones is list of groups; use full match:</span>
+phones = re.findall(<span class="s">r'(?:\+7|8)\(?\d{3}\)?-?\d{3}-\d{2}-\d{2}'</span>, text)
+print(<span class="s">"Phones:"</span>, phones)
+<span class="c"># ['+7707-123-11-22', '+7(707)123-11-22', '8(707)123-11-22']</span>
+
+<span class="c"># 5. Numbers with comma separators: 22,724,900</span>
+big_numbers = re.findall(<span class="s">r'\d+(?:,\d{3})+'</span>, text)
+print(<span class="s">"Big numbers:"</span>, big_numbers)
+<span class="c"># ['22,724,900']</span>
+
+<span class="c"># 6. Decimal numbers</span>
+decimals = re.findall(<span class="s">r'\d+\.\d+'</span>, text)
+print(<span class="s">"Decimals:"</span>, decimals)
+<span class="c"># ['20.02', '20.02', '18.81']  &lt;- "20.02" inside the dates matches as well</span>
+decimals = re.findall(<span class="s">r'(?&lt;![\d.])\d+\.\d+(?![\d.])'</span>, text)   <span class="c"># fixed: no digit or dot around</span>
+print(<span class="s">"Decimals:"</span>, decimals)
+<span class="c"># ['18.81']</span>
+
+<span class="c"># 7. Content inside square brackets [...]</span>
+bracketed = re.findall(<span class="s">r'\[\w+\]'</span>, text)
+print(<span class="s">"Bracketed:"</span>, bracketed)
+<span class="c"># ['[four]', '[4]', '[13123]']</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+text = """
+asd@gmail.com
+Asd2213@mail.ru
+asd3_asd@gmail.com
+bobur.mukhsimbaev@kbtu.kz
+
+20.02.2021  14:56:10
+20.02.2024  09:30:00
+
++7707-123-11-22
++7(707)123-11-22
+8(707)123-11-22
+
+Kazakhstan has a land area of 22,724,900 square kilometres.
+Population: 18.81 million. Density: fewer than 6 people per sq km.
+It has [four][4][13123] official sources.
+"""
+
+# 1. Emails (letters, digits, _ allowed; only simple domains)
+emails = re.findall(r'[a-z0-9_.]+@[a-z]+\.[a-z]{2,4}', text, re.IGNORECASE)
+print("Emails:", emails)
+# ['asd@gmail.com', 'Asd2213@mail.ru', 'asd3_asd@gmail.com', 'bobur.mukhsimbaev@kbtu.kz']
+
+# 2. Dates in format DD.MM.YYYY
+dates = re.findall(r'\d{2}\.\d{2}\.\d{4}', text)
+print("Dates:", dates)
+# ['20.02.2021', '20.02.2024']
+
+# 3. Times in format HH:MM:SS
+times = re.findall(r'\d{2}:\d{2}:\d{2}', text)
+print("Times:", times)
+# ['14:56:10', '09:30:00']
+
+# 4. Phone numbers: +7XXX-XXX-XX-XX or +7(XXX)XXX-XX-XX or 8(XXX)XXX-XX-XX
+phones = re.findall(r'(\+7|8)\(?\d{3}\)?-?\d{3}-\d{2}-\d{2}', text)
+print("Phones:", phones)
+# ['+7', '+7', '8']  — phones is list of groups; use full match:
+phones = re.findall(r'(?:\+7|8)\(?\d{3}\)?-?\d{3}-\d{2}-\d{2}', text)
+print("Phones:", phones)
+# ['+7707-123-11-22', '+7(707)123-11-22', '8(707)123-11-22']
+
+# 5. Numbers with comma separators: 22,724,900
+big_numbers = re.findall(r'\d+(?:,\d{3})+', text)
+print("Big numbers:", big_numbers)
+# ['22,724,900']
+
+# 6. Decimal numbers
+decimals = re.findall(r'\d+\.\d+', text)
+print("Decimals:", decimals)
+# ['20.02', '20.02', '18.81']  &lt;- "20.02" inside the dates matches as well
+decimals = re.findall(r'(?&lt;![\d.])\d+\.\d+(?![\d.])', text)   # fixed: no digit or dot around
+print("Decimals:", decimals)
+# ['18.81']
+
+# 7. Content inside square brackets [...]
+bracketed = re.findall(r'\[\w+\]', text)
+print("Bracketed:", bracketed)
+# ['[four]', '[4]', '[13123]']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Emails: ['asd@gmail.com', 'Asd2213@mail.ru', 'asd3_asd@gmail.com', 'bobur.mukhsimbaev@kbtu.kz']
+Dates: ['20.02.2021', '20.02.2024']
+Times: ['14:56:10', '09:30:00']
+Phones: ['+7', '+7', '8']
+Phones: ['+7707-123-11-22', '+7(707)123-11-22', '8(707)123-11-22']
+Big numbers: ['22,724,900']
+Decimals: ['20.02', '20.02', '18.81']
+Decimals: ['18.81']
+Bracketed: ['[four]', '[4]', '[13123]']</pre></div></div></div>
+    <div class="card pad board"><h4>Task 10 · a summary dictionary</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> re
+
+text = <span class="s">"""
+asd@gmail.com Asd2213@mail.ru asd3_asd@gmail.com bobur.mukhsimbaev@kbtu.kz
+20.02.2021  14:56:10   20.02.2024  09:30:00
++7707-123-11-22  +7(707)123-11-22  8(707)123-11-22
+Kazakhstan has 22,724,900 sq km. Population: 18.81 million.
+[four][4][13123]
+"""</span>
+
+summary = {
+    <span class="s">"emails"</span>:      re.findall(<span class="s">r'[a-z0-9_.]+@[a-z]+\.[a-z]{2,4}'</span>, text, re.I),
+    <span class="s">"dates"</span>:       re.findall(<span class="s">r'\d{2}\.\d{2}\.\d{4}'</span>, text),
+    <span class="s">"times"</span>:       re.findall(<span class="s">r'\d{2}:\d{2}:\d{2}'</span>, text),
+    <span class="s">"phones"</span>:      re.findall(<span class="s">r'(?:\+7|8)\(?\d{3}\)?-?\d{3}-\d{2}-\d{2}'</span>, text),
+    <span class="s">"big_numbers"</span>: re.findall(<span class="s">r'\d+(?:,\d{3})+'</span>, text),
+    <span class="s">"decimals"</span>:    re.findall(<span class="s">r'(?&lt;![\d.])\d+\.\d+(?![\d.])'</span>, text),   <span class="c"># not r'\d+\.\d+': see above</span>
+    <span class="s">"bracketed"</span>:   re.findall(<span class="s">r'\[\w+\]'</span>, text),
+}
+
+<span class="k">for</span> key, values <span class="k">in</span> summary.items():
+    print(<span class="s">f"{key:12}: {len(values)} found -&gt; {values}"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>import re
+
+text = """
+asd@gmail.com Asd2213@mail.ru asd3_asd@gmail.com bobur.mukhsimbaev@kbtu.kz
+20.02.2021  14:56:10   20.02.2024  09:30:00
++7707-123-11-22  +7(707)123-11-22  8(707)123-11-22
+Kazakhstan has 22,724,900 sq km. Population: 18.81 million.
+[four][4][13123]
+"""
+
+summary = {
+    "emails":      re.findall(r'[a-z0-9_.]+@[a-z]+\.[a-z]{2,4}', text, re.I),
+    "dates":       re.findall(r'\d{2}\.\d{2}\.\d{4}', text),
+    "times":       re.findall(r'\d{2}:\d{2}:\d{2}', text),
+    "phones":      re.findall(r'(?:\+7|8)\(?\d{3}\)?-?\d{3}-\d{2}-\d{2}', text),
+    "big_numbers": re.findall(r'\d+(?:,\d{3})+', text),
+    "decimals":    re.findall(r'(?&lt;![\d.])\d+\.\d+(?![\d.])', text),   # not r'\d+\.\d+': see above
+    "bracketed":   re.findall(r'\[\w+\]', text),
+}
+
+for key, values in summary.items():
+    print(f"{key:12}: {len(values)} found -&gt; {values}")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">emails      : 4 found -&gt; ['asd@gmail.com', 'Asd2213@mail.ru', 'asd3_asd@gmail.com', 'bobur.mukhsimbaev@kbtu.kz']
+dates       : 2 found -&gt; ['20.02.2021', '20.02.2024']
+times       : 2 found -&gt; ['14:56:10', '09:30:00']
+phones      : 3 found -&gt; ['+7707-123-11-22', '+7(707)123-11-22', '8(707)123-11-22']
+big_numbers : 1 found -&gt; ['22,724,900']
+decimals    : 1 found -&gt; ['18.81']
+bracketed   : 3 found -&gt; ['[four]', '[4]', '[13123]']</pre></div></div><p style="margin-top:12px"><code>{key:12}</code> in the f-string pads the key to 12 characters, so the columns line up.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b9">
+  <div class="beat-head">
+    <div class="beat-n">09</div>
+    <div>
+      <h2>Summary</h2>
+      <div class="sub"><span>reference</span> <span>reference</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Key takeaways</h4><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><code>import re</code>; patterns as raw strings <code>r"…"</code>.</li><li><code>match</code> — at the start; <code>fullmatch</code> — the whole string; <code>search</code> — first match anywhere; <code>findall</code> — a list; <code>finditer</code> — Match objects with positions; <code>split</code> and <code>sub</code> — cut and replace.</li><li><code>.</code> any character, <code>^</code> <code>$</code> start and end, <code>|</code> or, <code>()</code> group, <code>\</code> escape.</li><li><code>* + ? {n,m}</code> repeat; add <code>?</code> to make them lazy.</li><li><code>\d \w \s</code> and their opposites <code>\D \W \S</code>; <code>\b</code> a word boundary.</li><li><code>[abc]</code> one of, <code>[^abc]</code> none of, <code>[a-z]</code> a range.</li><li><code>group(0)</code> whole match, <code>group(1)</code> first group, <code>(?P&lt;name&gt;…)</code> named, <code>(?:…)</code> not captured.</li><li><code>re.compile</code> for patterns used many times; flags <code>re.I</code>, <code>re.M</code>, <code>re.S</code>.</li></ul></div>
+  </div>
+</section>
+</main>
+</div>
+
+<footer>
+  <span>PP2 2027 · KBTU · Lecture 6 — Regular Expressions</span>
+  <span><a href="index.html">All lectures</a></span>
+</footer>
+</div>
+
+<button class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">◐</button>
+<script src="assets/notes.js?v=20261220155126"></script>
+<script src="assets/present.js?v=20261220155126"></script>
+<script src="assets/py.js?v=20261220155126"></script>
+<script>
+
+(function(){
+var N=window.NOTES, el=N.el, on=N.on, each=N.each;
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ================= a small Python-flavoured regex engine on top of JS RegExp ================= */
+/* Python syntax -> JS syntax. Returns {src, names[], notes[]} or throws. */
+function convert(pat, F){
+  var out='', notes=[], i=0, n, inCls=false, names=[];
+  var lead=/^\(\?([aiLmsux]+)\)/.exec(pat);
+  if(lead){ lead[1].split('').forEach(function(f){
+      if(f==='i') F.i=true; else if(f==='m') F.m=true; else if(f==='s') F.s=true;
+      else throw new Error('inline flag (?'+f+') is not supported by the tester'); });
+    pat=pat.slice(lead[0].length); notes.push('inline flags (?'+lead[1]+') → the checkboxes'); }
+  n=pat.length;
+  while(i<n){
+    var c=pat[i];
+    if(c==='\\'){
+      var d=pat[i+1];
+      if(d===undefined) throw new Error('bad escape (end of pattern)');
+      if(!inCls && d==='Z'){ out+='(?![\\s\\S])'; notes.push('\\Z → end of text'); i+=2; continue; }
+      if(!inCls && d==='A'){ out+='(?<![\\s\\S])'; notes.push('\\A → start of text'); i+=2; continue; }
+      out+=c+d; i+=2; continue;
+    }
+    if(inCls){ out+=c; if(c===']') inCls=false; i++; continue; }
+    if(c==='['){
+      out+='['; i++;
+      if(pat[i]==='^'){ out+='^'; i++; }
+      if(pat[i]===']'){ out+='\\]'; i++; }
+      inCls=true; continue;
+    }
+    if(pat.substr(i,4)==='(?P<'){ var j=pat.indexOf('>',i); if(j<0) throw new Error('missing > in group name');
+      names.push(pat.slice(i+4,j)); out+='(?<'+pat.slice(i+4,j)+'>'; i=j+1; notes.push('(?P<name>…) → (?<name>…)'); continue; }
+    if(pat.substr(i,4)==='(?P='){ var k=pat.indexOf(')',i); out+='\\k<'+pat.slice(i+4,k)+'>'; i=k+1; notes.push('(?P=name) → \\k<name>'); continue; }
+    if(c==='('){
+      if(pat[i+1]!=='?') names.push(null);
+      else if(pat[i+2]==='<' && pat[i+3]!=='=' && pat[i+3]!=='!'){ var q=pat.indexOf('>',i); names.push(pat.slice(i+3,q)); }
+      out+=c; i++; continue;
+    }
+    if(c==='$' && !F.m){ out+='(?=\\n?(?![\\s\\S]))'; notes.push('$ → end, or before a final newline'); i++; continue; }
+    out+=c; i++;
+  }
+  if(inCls) throw new Error('unterminated character set');
+  var seen={}; notes=notes.filter(function(x){ if(seen[x]) return false; seen[x]=1; return true; });
+  return {src:out, names:names, notes:notes};
+}
+function compile(pat, F){
+  F={i:!!F.i, m:!!F.m, s:!!F.s};
+  var c=convert(pat, F), fl='d'+(F.i?'i':'')+(F.m?'m':'')+(F.s?'s':'');
+  new RegExp(c.src, fl+'g');            /* throws on a bad pattern */
+  return {src:c.src, fl:fl, names:c.names, ng:c.names.length, notes:c.notes, F:F};
+}
+function mk(m){
+  var g=[];
+  for(var k=0;k<m.length;k++) g.push(m[k]===undefined?null:{v:m[k], s:m.indices[k][0], e:m.indices[k][1]});
+  return {s:m.index, e:m.index+m[0].length, g:g};
+}
+/* all matches, with Python's (3.7+) rule: an empty match may follow a non-empty one,
+   and after an empty match at p the next match must be non-empty at p or start later */
+function iter(R, text, limit){
+  var g=new RegExp(R.src, R.fl+'g'), res=[], pos=0, emptyAt=-1;
+  limit=limit||100000;
+  while(pos<=text.length && res.length<limit){
+    var m=null;
+    if(emptyAt===pos){
+      var ne=new RegExp('(?:'+R.src+')(?<!(?<![\\s\\S])[\\s\\S]{'+pos+'})', R.fl+'y'); ne.lastIndex=pos; m=ne.exec(text);
+      if(!m){ if(pos+1>text.length) break; g.lastIndex=pos+1; m=g.exec(text); }
+    } else { g.lastIndex=pos; m=g.exec(text); }
+    if(!m) break;
+    var o=mk(m); res.push(o);
+    pos=o.e; emptyAt=(o.e===o.s)?o.e:-1;
+    if(res.length>=5000) break;
+  }
+  return res;
+}
+function search(R, text){ var r=iter(R, text, 1); return r[0]||null; }
+function match(R, text){ var y=new RegExp('(?:'+R.src+')', R.fl+'y'); y.lastIndex=0; var m=y.exec(text); return m?mk(m):null; }
+function fullmatch(R, text){ var y=new RegExp('(?:'+R.src+')(?![\\s\\S])', R.fl+'y'); y.lastIndex=0; var m=y.exec(text); return m?mk(m):null; }
+
+/* Python reprs */
+function pyStr(s){
+  var q=(s.indexOf("'")>=0 && s.indexOf('"')<0)?'"':"'", o=q;
+  for(var i=0;i<s.length;i++){
+    var c=s[i], k=s.charCodeAt(i);
+    if(c==='\\') o+='\\\\'; else if(c===q) o+='\\'+q; else if(c==='\n') o+='\\n'; else if(c==='\t') o+='\\t'; else if(c==='\r') o+='\\r';
+    else if(k<32||k===127) o+='\\x'+('0'+k.toString(16)).slice(-2); else o+=c;
+  }
+  return o+q;
+}
+function pyVal(v){ if(v===null) return 'None'; if(Array.isArray(v)) return '('+v.map(pyVal).join(', ')+(v.length===1?',':'')+')'; return pyStr(v); }
+function pyList(a){ return '['+a.map(pyVal).join(', ')+']'; }
+function mrepr(m, text){ return m?"<re.Match object; span=("+m.s+", "+m.e+"), match="+pyStr(text.slice(m.s,m.e))+">":'None'; }
+function fa(R, ms){
+  return ms.map(function(m){
+    if(R.ng===0) return m.g[0].v;
+    if(R.ng===1) return m.g[1]?m.g[1].v:'';
+    var t=[]; for(var k=1;k<=R.ng;k++) t.push(m.g[k]?m.g[k].v:''); return t;
+  });
+}
+function expand(repl, m, R){
+  var o='', i=0;
+  function grp(k){ if(typeof k==='string' && !/^\d+$/.test(k)){ var x=R.names.indexOf(k); if(x<0) throw new Error('unknown group name '+k); k=x+1; } k=+k;
+    if(k>R.ng) throw new Error('invalid group reference '+k); return m.g[k]?m.g[k].v:''; }
+  while(i<repl.length){
+    var c=repl[i];
+    if(c!=='\\'){ o+=c; i++; continue; }
+    var d=repl[i+1];
+    if(d===undefined) throw new Error('bad escape (end of pattern)');
+    if(/\d/.test(d)){ var num=d; if(/\d/.test(repl[i+2]||'')) num+=repl[i+2]; o+=grp(num); i+=1+num.length; continue; }
+    if(d==='g'){ var j=repl.indexOf('>',i); if(repl[i+2]!=='<'||j<0) throw new Error('missing < in \\g'); o+=grp(repl.slice(i+3,j)); i=j+1; continue; }
+    var E={n:'\n',t:'\t',r:'\r','\\':'\\'};
+    if(d in E){ o+=E[d]; i+=2; continue; }
+    if(/[a-zA-Z]/.test(d)) throw new Error('bad escape \\'+d);
+    o+='\\'+d; i+=2;
+  }
+  return o;
+}
+function sub(R, repl, text, count){
+  var ms=iter(R, text), o='', last=0, n=0;
+  for(var k=0;k<ms.length;k++){ if(count && n>=count) break; o+=text.slice(last, ms[k].s)+expand(repl, ms[k], R); last=ms[k].e; n++; }
+  return [o+text.slice(last), n];
+}
+function split(R, text, maxsplit){
+  var ms=iter(R, text), out=[], last=0, n=0;
+  for(var k=0;k<ms.length;k++){ if(maxsplit && n>=maxsplit) break;
+    out.push(text.slice(last, ms[k].s)); for(var j=1;j<=R.ng;j++) out.push(ms[k].g[j]?ms[k].g[j].v:null); last=ms[k].e; n++; }
+  out.push(text.slice(last)); return out;
+}
+window.PYRE={convert:convert, compile:compile, iter:iter, search:search, match:match, fullmatch:fullmatch, fa:fa, sub:sub, split:split, pyList:pyList, pyStr:pyStr, mrepr:mrepr};
+
+/* ================= regex tester ================= */
+(function(){
+if(!el('rxpat')) return;
+var PRE=[
+ ['email', '\\w+@\\w+\\.\\w+', 'Hello, my email is student@kbtu.kz', 'search', ''],
+ ['dates', '\\d\\d\\.\\d\\d\\.\\d{4}', 'Written on 19.01.2018, updated on 01.09.2024', 'findall', ''],
+ ['named groups', '(?P<day>\\d{2})\\.(?P<month>\\d{2})\\.(?P<year>\\d{4})', 'Written on 19.01.2018, updated on 01.09.2024', 'finditer', ''],
+ ['phones', '\\+7-\\d{3}-\\d{3}-\\d{2}-\\d{2}', 'Phone: +7-777-123-45-67, backup: +7-701-987-65-43', 'findall', ''],
+ ['phones, groups', '(\\+7|8)-?(\\d{3})-?(\\d{3})-?(\\d{2})-?(\\d{2})', 'Phone: +7-777-123-45-67, backup: 8-701-987-65-43', 'findall', ''],
+ ['greedy <.+>', '<.+>', '<b>bold</b> and <i>italic</i>', 'findall', ''],
+ ['lazy <.+?>', '<.+?>', '<b>bold</b> and <i>italic</i>', 'findall', ''],
+ ['whole word', '\\bcat\\b', 'cat concatenate scatter cat', 'findall', ''],
+ ['capitals', '\\b[A-Z][a-z]*\\b', 'Alice went to Almaty. she met Bob and carol there.', 'findall', ''],
+ ['emails, re.I', '[a-z0-9_.]+@[a-z]+\\.[a-z]{2,4}', 'asd@gmail.com\nAsd2213@mail.ru\nasd3_asd@gmail.com\nbobur.mukhsimbaev@kbtu.kz', 'findall', 'i'],
+ ['^ with re.M', '^\\w+', 'first line\nsecond line\nthird line', 'findall', 'm'],
+ ['. with re.S', '<div>(.+?)</div>', '<div>\n  Hello\n</div>', 'search', 's'],
+ ['decimals?', '\\d+\\.\\d+', '20.02.2021  14:56:10\nPopulation: 18.81 million.', 'findall', ''],
+ ['sub', '[Cc]at', 'I love cats. Cats are great. My cat is named Whiskers.', 'sub', ''],
+ ['split', '\\W+', 'Where, please tell me, my glasses??!', 'split', ''],
+ ['swap with \\2 \\1', '(\\w+)@(\\w+)', 'student@kbtu admin@site', 'sub', '', '\\2 at \\1']
+];
+var fn='findall';
+PRE.forEach(function(p,i){ var b=document.createElement('button'); b.textContent=p[0]; b.setAttribute('data-i',i); el('rxpre').appendChild(b); });
+function F(){ return {i:el('rxi').checked, m:el('rxm').checked, s:el('rxs').checked}; }
+function setFn(f){ fn=f; each('#rxfn button',function(b){ b.classList.toggle('on', b.getAttribute('data-f')===f); });
+  el('rxsubrow').style.display=(f==='sub'||f==='split')?'':'none';
+  el('rxrepl').style.display=el('rxrepl').previousSibling.style.display=(f==='sub')?'':'none';
+  el('rxcntlab').textContent=f==='split'?'maxsplit':'count'; }
+function load(i){ var p=PRE[i]; el('rxpat').value=p[1]; el('rxtext').value=p[2]; setFn(p[3]);
+  el('rxi').checked=p[4].indexOf('i')>=0; el('rxm').checked=p[4].indexOf('m')>=0; el('rxs').checked=p[4].indexOf('s')>=0;
+  if(p[3]==='sub') el('rxrepl').value=p[5]||'dog'; el('rxcnt').value=0; draw(); }
+var HUE=['var(--accent-soft)','var(--prime-soft)'];
+function paint(text, ms){
+  var h='', last=0;
+  ms.forEach(function(m,k){
+    h+=esc(text.slice(last,m.s));
+    if(m.e===m.s) h+='<span title="empty match at '+m.s+'" style="border-left:2px solid var(--mark);margin:0 1px"></span>';
+    else h+='<span style="background:'+HUE[k%2]+';border-bottom:2px solid '+(k%2?'var(--prime)':'var(--accent)')+';border-radius:3px;padding:1px 0">'+esc(text.slice(m.s,m.e)).replace(/\n/g,'↵\n')+'</span>';
+    last=m.e;
+  });
+  return h+esc(text.slice(last));
+}
+function flagsPy(f){ var a=[]; if(f.i) a.push('re.I'); if(f.m) a.push('re.M'); if(f.s) a.push('re.S'); return a.join(' | '); }
+function rawRepr(p){ var bs=/(\\+)$/.exec(p), odd=bs&&bs[1].length%2===1;
+  if(!odd && p.indexOf('"')<0 && p.indexOf('\n')<0) return 'r"'+p+'"';
+  if(!odd && p.indexOf("'")<0 && p.indexOf('\n')<0) return "r'"+p+"'";
+  return pyStr(p); }
+function pyCode(){
+  var pat=el('rxpat').value, text=el('rxtext').value, f=F(), fl=flagsPy(f), cnt=+el('rxcnt').value||0;
+  var c='import re\n\npattern = '+rawRepr(pat)+'\ntext = '+pyStr(text)+'\n\n';
+  var a='pattern, text'+(fl?', '+fl:'');
+  if(fn==='findall') c+='print(re.findall('+a+'))\n';
+  else if(fn==='search'||fn==='match'||fn==='fullmatch') c+='m = re.'+fn+'('+a+')\nprint(m)\nif m:\n    print(m.groups())\n';
+  else if(fn==='finditer') c+='for m in re.finditer('+a+'):\n    print(m.span(), m.group(), m.groups())\n';
+  else if(fn==='sub') c+='print(re.sub(pattern, '+rawRepr(el('rxrepl').value)+', text'+(cnt?', count='+cnt:'')+(fl?', flags='+fl:'')+'))\n';
+  else c+='print(re.split(pattern, text'+(cnt?', maxsplit='+cnt:'')+(fl?', flags='+fl:'')+'))\n';
+  return c;
+}
+function draw(){
+  var pat=el('rxpat').value, text=el('rxtext').value, R, ms=[], outp='', notes;
+  el('rxtab').innerHTML='';
+  try{ R=compile(pat, F()); }catch(e){ el('rxview').innerHTML=esc(text); el('rxout').textContent='re.error: the pattern does not compile\n(JavaScript says: '+e.message+')'; el('rxlog').textContent=''; return; }
+  var cnt=+el('rxcnt').value||0;
+  try{
+    if(fn==='findall'){ ms=iter(R,text); outp=pyList(fa(R,ms)); }
+    else if(fn==='finditer'){ ms=iter(R,text); outp=ms.map(function(m){ return mrepr(m,text); }).join('\n')||'(no matches — the loop body never runs)'; }
+    else if(fn==='search'||fn==='match'||fn==='fullmatch'){ var m=(fn==='search'?search:fn==='match'?match:fullmatch)(R,text); ms=m?[m]:[];
+      outp=mrepr(m,text); if(m&&R.ng) outp+='\nm.groups() = '+pyVal(m.g.slice(1).map(function(x){ return x?x.v:null; })); }
+    else if(fn==='sub'){ var s=sub(R, el('rxrepl').value, text, cnt); ms=iter(R,text).slice(0, cnt||undefined); outp=pyStr(s[0])+'\n('+s[1]+' replacement'+(s[1]===1?'':'s')+')'; }
+    else { ms=iter(R,text).slice(0, cnt||undefined); outp=pyList(split(R,text,cnt)); }
+  }catch(e){ outp='error: '+e.message; }
+  el('rxview').innerHTML=paint(text, ms)||'<span style="color:var(--ink-3)">empty text</span>';
+  el('rxout').textContent=outp;
+  if(ms.length && fn!=='split'){
+    var t='<table style="border-collapse:collapse;font-family:\'IBM Plex Mono\',monospace;font-size:.82rem;margin-top:10px"><tr>';
+    var hd=['#','span','group(0)']; for(var k=1;k<=R.ng;k++) hd.push('group('+k+')'+(R.names[k-1]?' '+R.names[k-1]:''));
+    hd.forEach(function(x){ t+='<td style="padding:3px 10px;color:var(--ink-3)">'+esc(x)+'</td>'; }); t+='</tr>';
+    ms.slice(0,50).forEach(function(m,i){ t+='<tr><td style="padding:3px 10px;color:var(--ink-3)">'+(i+1)+'</td><td style="padding:3px 10px;border:1px solid var(--line)">('+m.s+', '+m.e+')</td>';
+      for(var k=0;k<=R.ng;k++) t+='<td style="padding:3px 10px;border:1px solid var(--line)">'+(m.g[k]?esc(pyStr(m.g[k].v)):'<span style="color:var(--ink-3)">None</span>')+'</td>';
+      t+='</tr>'; });
+    el('rxtab').innerHTML=t+'</table>'+(ms.length>50?'<div class="log">… '+(ms.length-50)+' more</div>':'');
+  }
+  notes=R.notes.slice();
+  el('rxlog').textContent=(ms.length+' match'+(ms.length===1?'':'es')+(R.ng?', '+R.ng+' group'+(R.ng>1?'s':''):''))+
+    (notes.length?'\ntranslated for JavaScript: '+notes.join('; '):'');
+}
+each('#rxpre button',function(b){ b.addEventListener('click',function(){ load(+b.getAttribute('data-i')); }); });
+each('#rxfn button',function(b){ b.addEventListener('click',function(){ setFn(b.getAttribute('data-f')); draw(); }); });
+['rxpat','rxtext','rxrepl','rxcnt'].forEach(function(id){ on(id,'input',draw); });
+['rxi','rxm','rxs'].forEach(function(id){ on(id,'change',draw); });
+on('rxpy','click',function(){
+  var box=document.querySelector('#rxpyblock .pyrun'); if(!box) return;
+  var ta=box.querySelector('.pr-ta'), ed=box.querySelector('.pr-edit');
+  if(ta.hidden && ed) ed.click();
+  ta.value=pyCode(); ta.dispatchEvent(new Event('input'));
+  var run=box.querySelector('.pr-run'); if(run.textContent.indexOf('Stop')<0) run.click();
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+});
+load(1);
+})();
+
+/* ================= match / search / fullmatch ================= */
+(function(){
+if(!el('mfpat')) return;
+var PRE=[
+ ['\\d{4}', '2026\n26\nYear 2026\n2026!\n12345'],
+ ['Hello', 'Hello, World!\nSay Hello\nHello'],
+ ['[a-z]+', 'hello\nHello\nhello world'],
+ ['\\d\\d\\D\\d\\d', '12-12\nТ. 12-12\n12-12-12']
+];
+PRE.forEach(function(p,i){ var b=document.createElement('button'); b.className='mono'; b.textContent='r"'+p[0]+'"'; b.setAttribute('data-i',i); el('mfpre').appendChild(b); });
+function cell(m, s){
+  if(!m) return '<td style="color:var(--mark)">None</td>';
+  return '<td style="background:var(--prime-soft);color:var(--prime)" class="mono">'+esc(pyStr(s.slice(m.s,m.e)))+' <span style="opacity:.7">('+m.s+', '+m.e+')</span></td>';
+}
+function draw(){
+  var R, rows='';
+  try{ R=compile(el('mfpat').value, {}); }catch(e){ el('mfrows').innerHTML=''; el('mflog').textContent='The pattern does not compile: '+e.message; return; }
+  el('mftext').value.split('\n').forEach(function(s){
+    rows+='<tr><td class="mono">'+esc(pyStr(s))+'</td>'+cell(match(R,s),s)+cell(search(R,s),s)+cell(fullmatch(R,s),s)+'</tr>'; });
+  el('mfrows').innerHTML=rows; el('mflog').textContent='';
+}
+function load(i){ el('mfpat').value=PRE[i][0]; el('mftext').value=PRE[i][1]; draw(); }
+each('#mfpre button',function(b){ b.addEventListener('click',function(){ load(+b.getAttribute('data-i')); }); });
+on('mfpat','input',draw); on('mftext','input',draw);
+load(0);
+})();
+
+/* ================= greedy / lazy step by step ================= */
+(function(){
+if(!el('glcells')) return;
+var mode='g', S=[], at=0, timer=null;
+function build(){
+  var t=el('gltext').value, n=t.length, pos=0, steps=0, found=[], cur;
+  S=[{s:-1,k:0,test:-1,ok:null,found:[],steps:0,msg:'Pattern '+(mode==='g'?'<.+>':mode==='l'?'<.+?>':'<[^>]+>')+' — press Step. findall tries every start position from left to right.'}];
+  function push(o,msg){ o.found=found.slice(); o.steps=steps; o.msg=msg; S.push(o); }
+  while(pos<n && S.length<600){
+    var s=t.indexOf('<',pos);
+    if(s<0){ steps++; push({s:-1,k:0,test:-1,ok:null},'No more "<" from position '+pos+': findall is done.'); break; }
+    if(s>pos){ steps+=s-pos; }
+    steps++;
+    var ok=false, k, rest=n-(s+1);
+    if(mode==='g' || mode==='c'){
+      if(mode==='g') k=rest; else { k=0; while(s+1+k<n && t[s+1+k]!=='>') k++; }
+      steps+=k;
+      push({s:s,k:k,test:-1,ok:null},'"<" at position '+s+'. '+(mode==='g'?'.+ is greedy: it takes everything to the end — '+k+' characters.':'[^>]+ takes characters up to the next ">" — '+k+'.'));
+      while(k>=1){
+        var e=s+1+k; steps++;
+        if(e<n && t[e]==='>'){ ok=true; push({s:s,k:k,test:e,ok:true},'Is position '+e+' a ">"? Yes — match '+t.slice(s,e+1)); found.push([s,e+1]); pos=e+1; break; }
+        push({s:s,k:k,test:e,ok:false},(e>=n?'The text is over — no ">" after it.':'Position '+e+' is "'+t[e]+'", not ">".')+' Give one character back.');
+        k--;
+      }
+    } else {
+      for(k=1;s+1+k<=n;k++){
+        var e2=s+1+k; steps+=2;
+        if(e2<n && t[e2]==='>'){ ok=true; push({s:s,k:k,test:e2,ok:true},'.+? has '+k+' character'+(k>1?'s':'')+'; position '+e2+' is ">" — match '+t.slice(s,e2+1)); found.push([s,e2+1]); pos=e2+1; break; }
+        push({s:s,k:k,test:e2,ok:false},'.+? is lazy: it has '+k+' character'+(k>1?'s':'')+'. Is position '+e2+' a ">"? '+(e2>=n?'The text is over.':'No, "'+t[e2]+'" — take one more.'));
+      }
+    }
+    if(!ok){ push({s:s,k:0,test:-1,ok:false},'No match can start at '+s+'; try from '+(s+1)+'.'); pos=s+1; }
+  }
+  var last=S[S.length-1];
+  if(last.msg.indexOf('done')<0) push({s:-1,k:0,test:-1,ok:null},'The end of the text: findall is done. '+found.length+' match'+(found.length===1?'':'es')+' in '+steps+' engine steps.');
+}
+function draw(){
+  var s=S[at], t=el('gltext').value, h='', inF={};
+  s.found.forEach(function(f){ for(var i=f[0];i<f[1];i++) inF[i]=1; });
+  for(var i=0;i<t.length;i++){
+    var cls='cell';
+    if(inF[i]) cls+=' ok';
+    if(s.s>=0 && i===s.s) cls+=' on';
+    if(s.s>=0 && i>s.s && i<=s.s+s.k) cls+=' on';
+    var st=(i===s.test)?(s.ok?'outline:3px solid var(--prime);':'outline:3px solid var(--mark);'):'';
+    h+='<div class="'+cls+'" style="'+st+'"><span class="ix">'+i+'</span>'+(t[i]===' '?'␣':esc(t[i]))+'</div>';
+  }
+  if(s.test>=t.length) h+='<div class="cell" style="outline:3px solid var(--mark);opacity:.6"><span class="ix">'+t.length+'</span>end</div>';
+  el('glcells').innerHTML=h;
+  el('glsteps').textContent=s.steps; el('glfound').textContent=s.found.length;
+  el('gllist').textContent='['+s.found.map(function(f){ return "'"+t.slice(f[0],f[1])+"'"; }).join(', ')+']';
+  el('gllog').textContent='Step '+(at+1)+' / '+S.length+'\n'+s.msg;
+}
+function stop(){ if(timer){ clearInterval(timer); timer=null; } el('glplay').textContent='▶ Play'; }
+function go(i){ at=Math.max(0,Math.min(S.length-1,i)); draw(); if(at===S.length-1) stop(); }
+on('glstep','click',function(){ stop(); go(at+1); });
+on('glback','click',function(){ stop(); go(at-1); });
+on('glreset','click',function(){ stop(); go(0); });
+on('glplay','click',function(){ if(timer){ stop(); return; } if(at===S.length-1) go(0); el('glplay').textContent='❚❚ Pause'; timer=setInterval(function(){ go(at+1); },500); });
+each('#glpat button',function(b){ b.addEventListener('click',function(){ each('#glpat button',function(x){ x.classList.remove('on'); }); b.classList.add('on'); mode=b.getAttribute('data-p'); stop(); build(); go(0); }); });
+on('gltext','input',function(){ stop(); build(); go(0); });
+build(); go(0);
+})();
+})();
+
+</script>
+</body></html>

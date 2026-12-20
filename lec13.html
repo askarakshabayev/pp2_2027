@@ -1,0 +1,1962 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snake</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<link rel="stylesheet" href="assets/notes.css?v=20261220155126">
+<link rel="stylesheet" href="assets/present.css?v=20261220155126">
+<link rel="stylesheet" href="assets/py.css?v=20261220155126">
+</head><body>
+<div class="wrap">
+
+<header class="masthead">
+  <div class="eyebrow">PP2 2027 · KBTU · Lecture 13</div>
+  <h1>Snake — <em>building a game</em></h1>
+  <p class="dek">Snake, built in five steps: a naive pixel version, the move to a grid, classes in separate files with walls and levels from text files, game states, and a score manager that remembers the high score on disk.</p>
+  <div class="facts"><span class="fact">Length <b>~100 min</b></span><span class="fact">Beats <b>7</b></span><span class="fact">Live demos <b>3</b></span><span class="fact">Runnable examples <b>Python in the browser</b></span></div>
+</header>
+
+<div class="cols">
+
+<nav class="rail" aria-label="Running order">
+  <div class="rail-h">Running order</div>
+  <div class="part">I · The plan</div>
+  <ol>
+    <li><a href="#b1"><span class="n">01</span><span>Architecture</span><span class="t">8′</span></a></li>
+  </ol>
+  <div class="part">II · Pixels to grid</div>
+  <ol>
+    <li><a href="#b2"><span class="n">02</span><span>01_pixel.py</span><span class="t">15′</span></a></li>
+    <li><a href="#b3"><span class="n">03</span><span>02_grid.py</span><span class="t">15′</span></a></li>
+  </ol>
+  <div class="part">III · Objects and levels</div>
+  <ol>
+    <li><a href="#b4"><span class="n">04</span><span>03_oop/</span><span class="t">20′</span></a></li>
+  </ol>
+  <div class="part">IV · States and score</div>
+  <ol>
+    <li><a href="#b5"><span class="n">05</span><span>04_states.py</span><span class="t">17′</span></a></li>
+    <li><a href="#b6"><span class="n">06</span><span>05_snake.py</span><span class="t">15′</span></a></li>
+  </ol>
+  <div class="part">V · Wrap-up</div>
+  <ol>
+    <li><a href="#b7"><span class="n">07</span><span>Run it yourself</span><span class="t">10′</span></a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="beat" id="b1">
+  <div class="beat-head">
+    <div class="beat-n">01</div>
+    <div>
+      <h2>Snake game architecture</h2>
+      <div class="sub"><span>8 min</span> <span>board</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Every frame does the same four things</h4><pre class="out">┌────────────┐   ┌────────────┐   ┌────────────────┐   ┌──────────┐
+│  1. INPUT  │ → │ 2. UPDATE  │ → │ 3. COLLISIONS  │ → │ 4. DRAW  │
+└────────────┘   └────────────┘   └────────────────┘   └──────────┘
+ keyboard          snake.move()    snake vs wall         background
+ events            food timer      snake vs self         food
+                                   snake vs food         snake</pre><p style="margin-top:12px">This is the game loop of lecture 11, with names for its parts. Every file in this lecture keeps the same loop and only changes what happens inside each box.</p></div>
+    <div class="card pad board"><h4>Five files, one new idea each</h4><div class="tw"><table><thead><tr><th>File</th><th>What it adds</th><th>New responsibility</th></tr></thead><tbody><tr><td class="k"><span class="mono">01_pixel.py</span></td><td><code>Snake</code>, <code>Food</code></td><td>body, direction, movement, growth; where to eat</td></tr><tr><td class="k"><span class="mono">02_grid.py</span></td><td>the <strong>grid</strong></td><td>everything snaps to cells, collisions become <code>==</code></td></tr><tr><td class="k"><span class="mono">03_oop/</span></td><td><code>GameObject</code>, <code>Wall</code>, levels</td><td>one shared <code>draw()</code>; obstacles loaded from text files</td></tr><tr><td class="k"><span class="mono">04_states.py</span></td><td><code>State</code></td><td><code>MENU</code> / <code>PLAYING</code> / <code>PAUSED</code> / <code>GAME_OVER</code></td></tr><tr><td class="k"><span class="mono">05_snake.py</span></td><td><code>ScoreManager</code></td><td>current score, high score, saving it to disk</td></tr></tbody></table></div><p style="margin-top:12px">The rule behind the whole lecture: every new responsibility gets <strong>its own class</strong>, and the main loop stays short — it only tells the objects what to do.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b2">
+  <div class="beat-head">
+    <div class="beat-n">02</div>
+    <div>
+      <h2>01_pixel.py — a naive pixel snake</h2>
+      <div class="sub"><span>15 min</span> <span>demo: pixels vs cells</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>The goal</h4><p>Get something on the screen that moves and grows. The snake moves 5 pixels per frame, the food is a 10 × 10 rectangle, and eating is a range check. This is deliberately the "wrong" way — the next file fixes it. Play with both versions first; the code of each follows.</p></div>
+    <div class="card pad demo"><h4>Demo · pixels against cells</h4><div class="ctl"><button class="pri" id="snpplay">▶ Play</button><button id="snpzone" class="on">hit zone: shown</button><button id="snpqueue">grid input: as in 02_grid.py</button><button id="snptrick">↑ then ← in one tick</button><button id="snpreset">Reset</button></div><div id="snpwrap" tabindex="0" style="outline:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:6px 0 10px;border-radius:10px"><div><div class="out-lbl" style="margin-top:0">01_pixel.py · 5 px per frame, 30 frames/s</div><canvas id="snpcv1" width="600" height="600" style="width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line)"></canvas><div class="mono" id="snpr1" style="font-size:.8rem;color:var(--ink-3);margin-top:6px;white-space:pre-line"></div></div><div><div class="out-lbl" style="margin-top:0">02_grid.py · 1 cell per tick, 10 ticks/s</div><canvas id="snpcv2" width="600" height="600" style="width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line)"></canvas><div class="mono" id="snpr2" style="font-size:.8rem;color:var(--ink-3);margin-top:6px;white-space:pre-line"></div></div></div><div class="ctl" id="snppad"><button data-k="left" style="min-width:40px">←</button><button data-k="up" style="min-width:40px">↑</button><button data-k="down" style="min-width:40px">↓</button><button data-k="right" style="min-width:40px">→</button></div><div class="log" id="snplog" style="white-space:pre-line;min-height:2.8em"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Click the pictures (or press Play), then steer both snakes with the arrow keys or WASD; they pause when you click elsewhere. Left: the head is a circle moving 5 px a frame; the dashed square is every head position that <code>eat()</code> accepts — it is centred on the food's <em>corner</em>, not on the food. Right: everything is a cell, so "head on food" is plain <code>==</code>. The ↑ then ← button turns the right snake twice before its next move — with the original input code that sends it into its own neck.</p></div>
+    <div class="card pad board"><h4>Setup and the snake</h4><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+
+pygame.init()
+WIDTH, HEIGHT = 600, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"01 - Pixel Snake"</span>)
+clock = pygame.time.Clock()</pre><p style="margin-top:12px">The same boilerplate as in lecture 11. The snake is a list of <code>[x, y]</code> points; <code>elements[0]</code> is the head. <code>dx</code>, <code>dy</code> are pixels per frame, <code>grow</code> is a flag set when the snake eats.</p><div style="margin-top:12px"></div><pre><span class="k">class</span> Snake:
+    <span class="k">def</span> __init__(self, x, y):
+        self.elements = [[x, y]]
+        self.radius = 10
+        self.dx = 5
+        self.dy = 0
+        self.grow = <span class="k">False</span>
+
+    <span class="k">def</span> draw(self):
+        <span class="k">for</span> element <span class="k">in</span> self.elements:
+            pygame.draw.circle(screen, (0, 200, 0), element, self.radius)</pre><p style="margin-top:12px"><code>pygame.draw.circle(surface, color, center, radius)</code> draws one segment.</p></div>
+    <div class="card pad board"><h4>The movement trick</h4><pre>    <span class="k">def</span> move(self):
+        <span class="k">if</span> self.grow:
+            self.elements.append([0, 0])
+            self.grow = <span class="k">False</span>
+        <span class="k">for</span> i <span class="k">in</span> range(len(self.elements) - 1, 0, -1):
+            self.elements[i][0] = self.elements[i - 1][0]
+            self.elements[i][1] = self.elements[i - 1][1]
+        self.elements[0][0] += self.dx
+        self.elements[0][1] += self.dy</pre><p style="margin-top:12px">This loop is the heart of the snake. If <code>grow</code> is set, a dummy segment is added at the tail; then the body is walked <strong>from tail to head</strong>, each segment taking the place of the one in front of it; finally the head moves by <code>(dx, dy)</code>. The same three lines, on grid cells:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># the body from 02_grid.py: [col, row] cells, head first</span>
+body = [[5, 15], [4, 15], [3, 15]]
+dx, dy = 1, 0
+
+<span class="k">def</span> move(body):
+    <span class="k">for</span> i <span class="k">in</span> range(len(body) - 1, 0, -1):   <span class="c"># tail to head</span>
+        body[i][0] = body[i - 1][0]
+        body[i][1] = body[i - 1][1]
+    body[0][0] += dx
+    body[0][1] += dy
+
+<span class="k">for</span> step <span class="k">in</span> range(3):
+    move(body)
+    print(body)</pre><textarea class="pr-ta" spellcheck="false" hidden># the body from 02_grid.py: [col, row] cells, head first
+body = [[5, 15], [4, 15], [3, 15]]
+dx, dy = 1, 0
+
+def move(body):
+    for i in range(len(body) - 1, 0, -1):   # tail to head
+        body[i][0] = body[i - 1][0]
+        body[i][1] = body[i - 1][1]
+    body[0][0] += dx
+    body[0][1] += dy
+
+for step in range(3):
+    move(body)
+    print(body)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[[6, 15], [5, 15], [4, 15]]
+[[7, 15], [6, 15], [5, 15]]
+[[8, 15], [7, 15], [6, 15]]</pre></div></div><p style="margin-top:12px">Walking head to tail would overwrite the positions that are still needed:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">body = [[5, 15], [4, 15], [3, 15]]
+
+<span class="k">for</span> i <span class="k">in</span> range(1, len(body)):     <span class="c"># head to tail — the wrong direction</span>
+    body[i][0] = body[i - 1][0]
+    body[i][1] = body[i - 1][1]
+body[0][0] += 1
+
+print(body)    <span class="c"># every segment got the head's old cell</span></pre><textarea class="pr-ta" spellcheck="false" hidden>body = [[5, 15], [4, 15], [3, 15]]
+
+for i in range(1, len(body)):     # head to tail — the wrong direction
+    body[i][0] = body[i - 1][0]
+    body[i][1] = body[i - 1][1]
+body[0][0] += 1
+
+print(body)    # every segment got the head's old cell
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[[6, 15], [5, 15], [5, 15]]</pre></div></div><p style="margin-top:12px">The dummy <code>[0, 0]</code> never shows up on screen: the loop overwrites it in the same <code>move()</code>, before anything is drawn.</p></div>
+    <div class="card pad board"><h4>Eating with a sloppy range check</h4><pre>    <span class="k">def</span> eat(self, fx, fy):
+        x, y = self.elements[0]
+        <span class="k">return</span> fx - 10 &lt;= x &lt;= fx + 10 <span class="k">and</span> fy - 10 &lt;= y &lt;= fy + 10</pre><p style="margin-top:12px">The head jumps 5 px at a time and the food sits anywhere, so <code>==</code> would almost never be true — the check accepts any head <em>near</em> the food. But <code>(fx, fy)</code> is the food's top-left corner, so the accepted square is centred on the corner:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> eat(x, y, fx, fy):            <span class="c"># from 01_pixel.py</span>
+    <span class="k">return</span> fx - 10 &lt;= x &lt;= fx + 10 <span class="k">and</span> fy - 10 &lt;= y &lt;= fy + 10
+
+fx, fy = 300, 300                 <span class="c"># the food rect covers x 300..310 and y 300..310</span>
+<span class="k">for</span> x <span class="k">in</span> (285, 290, 300, 310, 315):
+    print(<span class="s">"head centre at x ="</span>, x, <span class="s">"-&gt;"</span>, eat(x, 300, fx, fy))</pre><textarea class="pr-ta" spellcheck="false" hidden>def eat(x, y, fx, fy):            # from 01_pixel.py
+    return fx - 10 &lt;= x &lt;= fx + 10 and fy - 10 &lt;= y &lt;= fy + 10
+
+fx, fy = 300, 300                 # the food rect covers x 300..310 and y 300..310
+for x in (285, 290, 300, 310, 315):
+    print("head centre at x =", x, "-&gt;", eat(x, 300, fx, fy))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">head centre at x = 285 -&gt; False
+head centre at x = 290 -&gt; True
+head centre at x = 300 -&gt; True
+head centre at x = 310 -&gt; True
+head centre at x = 315 -&gt; False</pre></div><p class="pr-note">A head 5 px to the right of the food rect does not count, a head that only touches its left edge does.</p></div></div>
+    <div class="card pad board"><h4>Food and the main loop</h4><pre><span class="k">class</span> Food:
+    <span class="k">def</span> __init__(self):
+        self.gen()
+
+    <span class="k">def</span> gen(self):
+        self.x = random.randint(20, WIDTH - 20)
+        self.y = random.randint(20, HEIGHT - 20)
+
+    <span class="k">def</span> draw(self):
+        pygame.draw.rect(screen, (220, 60, 60), (self.x, self.y, 10, 10))</pre><p style="margin-top:12px"><code>gen()</code> is separate from <code>__init__</code>, so the same object can respawn.</p><div style="margin-top:12px"></div><pre>snake = Snake(100, 100)
+food = Food()
+running = <span class="k">True</span>
+
+<span class="k">while</span> running:
+    clock.tick(30)
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_RIGHT <span class="k">and</span> snake.dx != -5:
+                snake.dx, snake.dy = 5, 0
+            <span class="k">if</span> event.key == pygame.K_LEFT <span class="k">and</span> snake.dx != 5:
+                snake.dx, snake.dy = -5, 0
+            <span class="k">if</span> event.key == pygame.K_UP <span class="k">and</span> snake.dy != 5:
+                snake.dx, snake.dy = 0, -5
+            <span class="k">if</span> event.key == pygame.K_DOWN <span class="k">and</span> snake.dy != -5:
+                snake.dx, snake.dy = 0, 5
+
+    <span class="k">if</span> snake.eat(food.x, food.y):
+        snake.grow = <span class="k">True</span>
+        food.gen()
+
+    snake.move()
+
+    screen.fill((0, 0, 0))
+    snake.draw()
+    food.draw()
+    pygame.display.flip()
+
+pygame.quit()</pre><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><strong><code>dx != -5</code> guards</strong>: without them LEFT while moving RIGHT would turn the snake into its own neck.</li><li><strong>Eat before moving</strong>: the check uses the head as it is drawn now.</li></ul></div>
+    <div class="card pad board"><h4>Why this file is a dead end</h4><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li>Food collisions are a range check instead of equality — and an uneven one.</li><li>Self-collision and walls have the same problem: the 5-px segments overlap each other, and nothing else lives on the snake's 5-px steps.</li><li>There is no board, only a 600 × 600 soup of pixels.</li></ul><p style="margin-top:12px">The fix is to stop thinking in pixels. Next: the grid.</p><div style="margin-top:12px"></div><details class="code"><summary>01_pixel.py — the whole file<span class="lines">80 lines</span></summary><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+
+pygame.init()
+WIDTH, HEIGHT = 600, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"01 - Pixel Snake"</span>)
+clock = pygame.time.Clock()
+
+
+<span class="k">class</span> Snake:
+    <span class="k">def</span> __init__(self, x, y):
+        self.elements = [[x, y]]
+        self.radius = 10
+        self.dx = 5
+        self.dy = 0
+        self.grow = <span class="k">False</span>
+
+    <span class="k">def</span> draw(self):
+        <span class="k">for</span> element <span class="k">in</span> self.elements:
+            pygame.draw.circle(screen, (0, 200, 0), element, self.radius)
+
+    <span class="k">def</span> move(self):
+        <span class="k">if</span> self.grow:
+            self.elements.append([0, 0])
+            self.grow = <span class="k">False</span>
+        <span class="k">for</span> i <span class="k">in</span> range(len(self.elements) - 1, 0, -1):
+            self.elements[i][0] = self.elements[i - 1][0]
+            self.elements[i][1] = self.elements[i - 1][1]
+        self.elements[0][0] += self.dx
+        self.elements[0][1] += self.dy
+
+    <span class="k">def</span> eat(self, fx, fy):
+        x, y = self.elements[0]
+        <span class="k">return</span> fx - 10 &lt;= x &lt;= fx + 10 <span class="k">and</span> fy - 10 &lt;= y &lt;= fy + 10
+
+
+<span class="k">class</span> Food:
+    <span class="k">def</span> __init__(self):
+        self.gen()
+
+    <span class="k">def</span> gen(self):
+        self.x = random.randint(20, WIDTH - 20)
+        self.y = random.randint(20, HEIGHT - 20)
+
+    <span class="k">def</span> draw(self):
+        pygame.draw.rect(screen, (220, 60, 60), (self.x, self.y, 10, 10))
+
+
+snake = Snake(100, 100)
+food = Food()
+running = <span class="k">True</span>
+
+<span class="k">while</span> running:
+    clock.tick(30)
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_RIGHT <span class="k">and</span> snake.dx != -5:
+                snake.dx, snake.dy = 5, 0
+            <span class="k">if</span> event.key == pygame.K_LEFT <span class="k">and</span> snake.dx != 5:
+                snake.dx, snake.dy = -5, 0
+            <span class="k">if</span> event.key == pygame.K_UP <span class="k">and</span> snake.dy != 5:
+                snake.dx, snake.dy = 0, -5
+            <span class="k">if</span> event.key == pygame.K_DOWN <span class="k">and</span> snake.dy != -5:
+                snake.dx, snake.dy = 0, 5
+
+    <span class="k">if</span> snake.eat(food.x, food.y):
+        snake.grow = <span class="k">True</span>
+        food.gen()
+
+    snake.move()
+
+    screen.fill((0, 0, 0))
+    snake.draw()
+    food.draw()
+    pygame.display.flip()
+
+pygame.quit()</pre></details></div>
+  </div>
+</section>
+
+<section class="beat" id="b3">
+  <div class="beat-head">
+    <div class="beat-n">03</div>
+    <div>
+      <h2>02_grid.py — grid logic</h2>
+      <div class="sub"><span>15 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Cells instead of pixels</h4><pre>pygame.init()
+TILE = 20
+COLS, ROWS = 30, 30
+WIDTH, HEIGHT = COLS * TILE, ROWS * TILE
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"02 - Grid Snake"</span>)
+clock = pygame.time.Clock()</pre><p style="margin-top:12px"><code>TILE</code> is the size of one cell in pixels and the window is <code>COLS × ROWS</code> cells. <code>[5, 15]</code> is now a cell address, not a pixel. The one conversion to remember: cell <code>(c, r)</code> is the rectangle <code>(c * TILE, r * TILE, TILE, TILE)</code>.</p><div style="margin-top:12px"></div><pre><span class="k">def</span> draw_background():
+    colors = [(30, 30, 30), (40, 40, 40)]
+    <span class="k">for</span> r <span class="k">in</span> range(ROWS):
+        <span class="k">for</span> c <span class="k">in</span> range(COLS):
+            pygame.draw.rect(
+                screen, colors[(r + c) % 2],
+                pygame.Rect(c * TILE, r * TILE, TILE, TILE),
+            )</pre><p style="margin-top:12px"><code>(r + c) % 2</code> alternates two colours — a chessboard, so the cells are visible.</p></div>
+    <div class="card pad board"><h4>The snake in cell space</h4><pre><span class="k">class</span> Snake:
+    <span class="k">def</span> __init__(self):
+        self.body = [[5, 15]]
+        self.dx, self.dy = 1, 0
+        self.grow = <span class="k">False</span>
+
+    <span class="k">def</span> move(self):
+        <span class="k">if</span> self.grow:
+            self.body.append(list(self.body[-1]))
+            self.grow = <span class="k">False</span>
+        <span class="k">for</span> i <span class="k">in</span> range(len(self.body) - 1, 0, -1):
+            self.body[i][0] = self.body[i - 1][0]
+            self.body[i][1] = self.body[i - 1][1]
+        self.body[0][0] += self.dx
+        self.body[0][1] += self.dy</pre><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><code>body</code> stores <code>[col, row]</code>; <code>dx</code>, <code>dy</code> are ±1 cell, not ±5 px.</li><li>The new tail is a copy of the last cell, <code>list(self.body[-1])</code>. The <code>list(…)</code> matters — without it two entries are the <em>same</em> list object:</li></ul><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">body = [[5, 15], [4, 15]]
+body.append(body[-1])             <span class="c"># no list(...) — the same list object twice</span>
+print(body[1] <span class="k">is</span> body[2])
+
+<span class="k">for</span> step <span class="k">in</span> range(3):
+    <span class="k">for</span> i <span class="k">in</span> range(len(body) - 1, 0, -1):
+        body[i][0] = body[i - 1][0]
+        body[i][1] = body[i - 1][1]
+    body[0][0] += 1
+    print(body)                   <span class="c"># the last two always match: the snake never looks longer</span></pre><textarea class="pr-ta" spellcheck="false" hidden>body = [[5, 15], [4, 15]]
+body.append(body[-1])             # no list(...) — the same list object twice
+print(body[1] is body[2])
+
+for step in range(3):
+    for i in range(len(body) - 1, 0, -1):
+        body[i][0] = body[i - 1][0]
+        body[i][1] = body[i - 1][1]
+    body[0][0] += 1
+    print(body)                   # the last two always match: the snake never looks longer
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">True
+[[6, 15], [5, 15], [5, 15]]
+[[7, 15], [6, 15], [6, 15]]
+[[8, 15], [7, 15], [7, 15]]</pre></div></div></div>
+    <div class="card pad board"><h4>Real collisions</h4><pre>    <span class="k">def</span> head(self):
+        <span class="k">return</span> self.body[0]
+
+    <span class="k">def</span> hits_self(self):
+        <span class="k">return</span> self.body[0] <span class="k">in</span> self.body[1:]
+
+    <span class="k">def</span> hits_wall(self):
+        c, r = self.body[0]
+        <span class="k">return</span> c &lt; 0 <span class="k">or</span> c &gt;= COLS <span class="k">or</span> r &lt; 0 <span class="k">or</span> r &gt;= ROWS</pre><p style="margin-top:12px"><code>self.body[0] in self.body[1:]</code> compares lists by value — exactly what the pixel version could not do. That is the win of the grid.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">COLS, ROWS = 30, 30
+
+<span class="k">def</span> hits_self(body):              <span class="c"># from 02_grid.py, as plain functions</span>
+    <span class="k">return</span> body[0] <span class="k">in</span> body[1:]
+
+<span class="k">def</span> hits_wall(body):
+    c, r = body[0]
+    <span class="k">return</span> c &lt; 0 <span class="k">or</span> c &gt;= COLS <span class="k">or</span> r &lt; 0 <span class="k">or</span> r &gt;= ROWS
+
+print(hits_self([[4, 5], [4, 6], [5, 6], [5, 5], [4, 5]]))   <span class="c"># the head came back onto its tail</span>
+print(hits_self([[4, 5], [4, 6], [5, 6]]))
+print(hits_wall([[29, 10]]), hits_wall([[30, 10]]), hits_wall([[0, -1]]))
+print([4, 5] == [4, 5], [4, 5] <span class="k">in</span> [[1, 1], [4, 5]])</pre><textarea class="pr-ta" spellcheck="false" hidden>COLS, ROWS = 30, 30
+
+def hits_self(body):              # from 02_grid.py, as plain functions
+    return body[0] in body[1:]
+
+def hits_wall(body):
+    c, r = body[0]
+    return c &lt; 0 or c &gt;= COLS or r &lt; 0 or r &gt;= ROWS
+
+print(hits_self([[4, 5], [4, 6], [5, 6], [5, 5], [4, 5]]))   # the head came back onto its tail
+print(hits_self([[4, 5], [4, 6], [5, 6]]))
+print(hits_wall([[29, 10]]), hits_wall([[30, 10]]), hits_wall([[0, -1]]))
+print([4, 5] == [4, 5], [4, 5] in [[1, 1], [4, 5]])
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">True
+False
+False True True
+True True</pre></div></div></div>
+    <div class="card pad board"><h4>Food in a free cell, and the loop</h4><pre><span class="k">class</span> Food:
+    <span class="k">def</span> __init__(self):
+        self.c, self.r = 15, 15
+
+    <span class="k">def</span> respawn(self, blocked):
+        <span class="k">while</span> <span class="k">True</span>:
+            self.c = random.randint(0, COLS - 1)
+            self.r = random.randint(0, ROWS - 1)
+            <span class="k">if</span> [self.c, self.r] <span class="k">not</span> <span class="k">in</span> blocked:
+                <span class="k">return</span>
+
+    <span class="k">def</span> draw(self):
+        pygame.draw.rect(
+            screen, (220, 60, 60),
+            pygame.Rect(self.c * TILE, self.r * TILE, TILE, TILE),
+        )</pre><p style="margin-top:12px"><code>respawn(blocked)</code> keeps rolling until it hits a cell that is not in the body, so food never appears inside the snake.</p><div style="margin-top:12px"></div><pre>snake = Snake()
+food = Food()
+running = <span class="k">True</span>
+
+<span class="k">while</span> running:
+    clock.tick(10)
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_RIGHT <span class="k">and</span> snake.dx != -1:
+                snake.dx, snake.dy = 1, 0
+            <span class="k">if</span> event.key == pygame.K_LEFT <span class="k">and</span> snake.dx != 1:
+                snake.dx, snake.dy = -1, 0
+            <span class="k">if</span> event.key == pygame.K_UP <span class="k">and</span> snake.dy != 1:
+                snake.dx, snake.dy = 0, -1
+            <span class="k">if</span> event.key == pygame.K_DOWN <span class="k">and</span> snake.dy != -1:
+                snake.dx, snake.dy = 0, 1
+
+    snake.move()
+
+    <span class="k">if</span> snake.hits_wall() <span class="k">or</span> snake.hits_self():
+        running = <span class="k">False</span>
+
+    <span class="k">if</span> snake.head() == [food.c, food.r]:
+        snake.grow = <span class="k">True</span>
+        food.respawn(snake.body)
+
+    draw_background()
+    snake.draw()
+    food.draw()
+    pygame.display.flip()
+
+pygame.quit()</pre><p style="margin-top:12px"><code>clock.tick(10)</code> — 10 moves per second. The pixel version did 30 × 5 = 150 px/s, this one 10 × 20 = 200 px/s, yet it is easier to control: one key press is one discrete turn. Game over is a wall or yourself.</p></div>
+    <div class="card pad board"><h4>Two turns in one tick</h4><p>The guard <code>dx != -1</code> compares with the <em>current</em> direction. Press ↑ and ← quickly, both before the next move, and the second key passes the guard:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># the KEYDOWN branch of 02_grid.py, for two keys that arrive in the same frame</span>
+dx, dy = 1, 0                     <span class="c"># moving right</span>
+body = [[10, 15], [9, 15], [8, 15]]
+
+<span class="k">for</span> key <span class="k">in</span> [<span class="s">"UP"</span>, <span class="s">"LEFT"</span>]:        <span class="c"># pressed quickly, before the next move</span>
+    <span class="k">if</span> key == <span class="s">"RIGHT"</span> <span class="k">and</span> dx != -1: dx, dy = 1, 0
+    <span class="k">if</span> key == <span class="s">"LEFT"</span> <span class="k">and</span> dx != 1:   dx, dy = -1, 0
+    <span class="k">if</span> key == <span class="s">"UP"</span> <span class="k">and</span> dy != 1:     dx, dy = 0, -1
+    <span class="k">if</span> key == <span class="s">"DOWN"</span> <span class="k">and</span> dy != -1:  dx, dy = 0, 1
+
+print(<span class="s">"direction:"</span>, dx, dy)
+head = [body[0][0] + dx, body[0][1] + dy]
+print(<span class="s">"next head:"</span>, head, <span class="s">"- on the neck?"</span>, head == body[1])</pre><textarea class="pr-ta" spellcheck="false" hidden># the KEYDOWN branch of 02_grid.py, for two keys that arrive in the same frame
+dx, dy = 1, 0                     # moving right
+body = [[10, 15], [9, 15], [8, 15]]
+
+for key in ["UP", "LEFT"]:        # pressed quickly, before the next move
+    if key == "RIGHT" and dx != -1: dx, dy = 1, 0
+    if key == "LEFT" and dx != 1:   dx, dy = -1, 0
+    if key == "UP" and dy != 1:     dx, dy = 0, -1
+    if key == "DOWN" and dy != -1:  dx, dy = 0, 1
+
+print("direction:", dx, dy)
+head = [body[0][0] + dx, body[0][1] + dy]
+print("next head:", head, "- on the neck?", head == body[1])
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">direction: -1 0
+next head: [9, 15] - on the neck? True</pre></div></div><p style="margin-top:12px">That is the snake turning into its own neck — the same bug in <span class="mono">02</span>, <span class="mono">03_oop</span>, <span class="mono">04</span> and <span class="mono">05</span>. The cure is to let key presses only <em>queue</em> turns and to take one per move (the demo above switches between both):</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">KEYS = {<span class="s">"RIGHT"</span>: (1, 0), <span class="s">"LEFT"</span>: (-1, 0), <span class="s">"UP"</span>: (0, -1), <span class="s">"DOWN"</span>: (0, 1)}
+
+d = (1, 0)                        <span class="c"># moving right</span>
+queue = []
+<span class="k">for</span> key <span class="k">in</span> [<span class="s">"UP"</span>, <span class="s">"LEFT"</span>]:        <span class="c"># events only remember the turns...</span>
+    queue.append(KEYS[key])
+
+<span class="k">for</span> tick <span class="k">in</span> range(2):             <span class="c"># ...each move uses at most one of them</span>
+    <span class="k">if</span> queue:
+        nd = queue.pop(0)
+        <span class="k">if</span> nd != (-d[0], -d[1]):  <span class="c"># never straight back</span>
+            d = nd
+    print(<span class="s">"tick"</span>, tick + 1, <span class="s">"direction"</span>, d)</pre><textarea class="pr-ta" spellcheck="false" hidden>KEYS = {"RIGHT": (1, 0), "LEFT": (-1, 0), "UP": (0, -1), "DOWN": (0, 1)}
+
+d = (1, 0)                        # moving right
+queue = []
+for key in ["UP", "LEFT"]:        # events only remember the turns...
+    queue.append(KEYS[key])
+
+for tick in range(2):             # ...each move uses at most one of them
+    if queue:
+        nd = queue.pop(0)
+        if nd != (-d[0], -d[1]):  # never straight back
+            d = nd
+    print("tick", tick + 1, "direction", d)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">tick 1 direction (0, -1)
+tick 2 direction (-1, 0)</pre></div></div><div style="margin-top:12px"></div><details class="code"><summary>02_grid.py — the whole file<span class="lines">108 lines</span></summary><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+
+pygame.init()
+TILE = 20
+COLS, ROWS = 30, 30
+WIDTH, HEIGHT = COLS * TILE, ROWS * TILE
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"02 - Grid Snake"</span>)
+clock = pygame.time.Clock()
+
+
+<span class="k">def</span> draw_background():
+    colors = [(30, 30, 30), (40, 40, 40)]
+    <span class="k">for</span> r <span class="k">in</span> range(ROWS):
+        <span class="k">for</span> c <span class="k">in</span> range(COLS):
+            pygame.draw.rect(
+                screen, colors[(r + c) % 2],
+                pygame.Rect(c * TILE, r * TILE, TILE, TILE),
+            )
+
+
+<span class="k">class</span> Snake:
+    <span class="k">def</span> __init__(self):
+        self.body = [[5, 15]]
+        self.dx, self.dy = 1, 0
+        self.grow = <span class="k">False</span>
+
+    <span class="k">def</span> move(self):
+        <span class="k">if</span> self.grow:
+            self.body.append(list(self.body[-1]))
+            self.grow = <span class="k">False</span>
+        <span class="k">for</span> i <span class="k">in</span> range(len(self.body) - 1, 0, -1):
+            self.body[i][0] = self.body[i - 1][0]
+            self.body[i][1] = self.body[i - 1][1]
+        self.body[0][0] += self.dx
+        self.body[0][1] += self.dy
+
+    <span class="k">def</span> head(self):
+        <span class="k">return</span> self.body[0]
+
+    <span class="k">def</span> hits_self(self):
+        <span class="k">return</span> self.body[0] <span class="k">in</span> self.body[1:]
+
+    <span class="k">def</span> hits_wall(self):
+        c, r = self.body[0]
+        <span class="k">return</span> c &lt; 0 <span class="k">or</span> c &gt;= COLS <span class="k">or</span> r &lt; 0 <span class="k">or</span> r &gt;= ROWS
+
+    <span class="k">def</span> draw(self):
+        <span class="k">for</span> c, r <span class="k">in</span> self.body:
+            pygame.draw.rect(
+                screen, (0, 200, 0),
+                pygame.Rect(c * TILE, r * TILE, TILE, TILE),
+            )
+
+
+<span class="k">class</span> Food:
+    <span class="k">def</span> __init__(self):
+        self.c, self.r = 15, 15
+
+    <span class="k">def</span> respawn(self, blocked):
+        <span class="k">while</span> <span class="k">True</span>:
+            self.c = random.randint(0, COLS - 1)
+            self.r = random.randint(0, ROWS - 1)
+            <span class="k">if</span> [self.c, self.r] <span class="k">not</span> <span class="k">in</span> blocked:
+                <span class="k">return</span>
+
+    <span class="k">def</span> draw(self):
+        pygame.draw.rect(
+            screen, (220, 60, 60),
+            pygame.Rect(self.c * TILE, self.r * TILE, TILE, TILE),
+        )
+
+
+snake = Snake()
+food = Food()
+running = <span class="k">True</span>
+
+<span class="k">while</span> running:
+    clock.tick(10)
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_RIGHT <span class="k">and</span> snake.dx != -1:
+                snake.dx, snake.dy = 1, 0
+            <span class="k">if</span> event.key == pygame.K_LEFT <span class="k">and</span> snake.dx != 1:
+                snake.dx, snake.dy = -1, 0
+            <span class="k">if</span> event.key == pygame.K_UP <span class="k">and</span> snake.dy != 1:
+                snake.dx, snake.dy = 0, -1
+            <span class="k">if</span> event.key == pygame.K_DOWN <span class="k">and</span> snake.dy != -1:
+                snake.dx, snake.dy = 0, 1
+
+    snake.move()
+
+    <span class="k">if</span> snake.hits_wall() <span class="k">or</span> snake.hits_self():
+        running = <span class="k">False</span>
+
+    <span class="k">if</span> snake.head() == [food.c, food.r]:
+        snake.grow = <span class="k">True</span>
+        food.respawn(snake.body)
+
+    draw_background()
+    snake.draw()
+    food.draw()
+    pygame.display.flip()
+
+pygame.quit()</pre></details></div>
+  </div>
+</section>
+
+<section class="beat" id="b4">
+  <div class="beat-head">
+    <div class="beat-n">04</div>
+    <div>
+      <h2>03_oop/ — files, classes, walls and levels</h2>
+      <div class="sub"><span>20 min</span> <span>demo: the game</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>The goal and the layout</h4><p>One base class for everything that is drawn as cells, one file per concept, and walls loaded from text files. This is where the project starts to look like real code.</p><pre class="out">03_oop/
+├── game_object.py   Point, GameObject
+├── snake.py         Snake(GameObject)
+├── food.py          Food(GameObject)
+├── wall.py          Wall(GameObject)
+├── main.py          the loop
+└── levels/
+    ├── level0.txt
+    ├── level1.txt
+    └── level2.txt</pre></div>
+    <div class="card pad demo"><h4>Demo · the finished game — walls, levels, score, high score</h4><div class="ctl"><div class="seg" id="sngl"><button data-l="0" class="on">start on level0.txt</button><button data-l="1">level1.txt</button><button data-l="2">level2.txt</button></div><button id="snghs">Delete the high score</button></div><div class="readout" style="margin-top:0;margin-bottom:10px"><div class="stat"><div class="lab">state</div><div class="val" id="sngst" style="font-size:1rem">menu</div></div><div class="stat"><div class="lab">level · length · speed</div><div class="val" id="sngln" style="font-size:1rem">—</div></div><div class="stat good"><div class="lab">score · high</div><div class="val" id="sngsc" style="font-size:1rem">—</div></div><div class="stat"><div class="lab">highscore.txt</div><div class="val mono" id="sngfile" style="font-size:1rem">—</div></div></div><canvas id="sngcv" tabindex="0" width="600" height="640" style="width:100%;max-width:520px;height:auto;display:block;margin:0 auto;border-radius:8px;border:1px solid var(--line);outline:none"></canvas><div class="ctl" style="justify-content:center;margin-top:8px"><button data-k="left" style="min-width:40px">←</button><button data-k="up" style="min-width:40px">↑</button><button data-k="down" style="min-width:40px">↓</button><button data-k="right" style="min-width:40px">→</button><button data-k="enter">Enter</button><button data-k="space">Space</button></div><div class="log" id="snglog" style="white-space:pre-line;min-height:2.8em"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">The rules are those of the course files: walls come from the same three level files and the level changes on every third food (03_oop); score, gold food worth 5, one speed step every fifth food and the HUD strip come from 05_snake.py. The page keeps the high score in your browser instead of <span class="mono">highscore.txt</span> — it survives a reload the way the file survives closing the program. Two things differ from the files and are explained below: turns are queued, and food is placed after the walls of a new level.</p></div>
+    <div class="card pad board"><h4>game_object.py — Point and GameObject</h4><pre><span class="k">import</span> pygame
+
+
+<span class="k">class</span> Point:
+    <span class="k">def</span> __init__(self, c, r):
+        self.c = c
+        self.r = r
+
+    <span class="k">def</span> __eq__(self, other):
+        <span class="k">return</span> isinstance(other, Point) <span class="k">and</span> self.c == other.c <span class="k">and</span> self.r == other.r
+
+    <span class="k">def</span> __hash__(self):
+        <span class="k">return</span> hash((self.c, self.r))
+
+    <span class="k">def</span> copy(self):
+        <span class="k">return</span> Point(self.c, self.r)
+
+
+<span class="k">class</span> GameObject:
+    <span class="k">def</span> __init__(self, points, color, tile):
+        self.points = points
+        self.color = color
+        self.tile = tile
+
+    <span class="k">def</span> draw(self, screen):
+        <span class="k">for</span> p <span class="k">in</span> self.points:
+            rect = pygame.Rect(p.c * self.tile, p.r * self.tile, self.tile, self.tile)
+            pygame.draw.rect(screen, self.color, rect)
+            pygame.draw.rect(screen, (0, 0, 0), rect, 1)</pre><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><strong><code>Point</code></strong> replaces <code>[c, r]</code>. <code>__eq__</code> makes <code>head == food.points[0]</code> compare cells; <code>__hash__</code> lets points go into a <code>set</code>.</li><li><strong><code>GameObject</code></strong> owns <code>points</code>, <code>color</code>, <code>tile</code> and the one <code>draw()</code> — a filled cell with a black border. Snake, Food and Wall all draw through it.</li></ul><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">class</span> Point:
+    <span class="k">def</span> __init__(self, c, r):
+        self.c = c
+        self.r = r
+
+    <span class="k">def</span> __eq__(self, other):
+        <span class="k">return</span> isinstance(other, Point) <span class="k">and</span> self.c == other.c <span class="k">and</span> self.r == other.r
+
+    <span class="k">def</span> __hash__(self):
+        <span class="k">return</span> hash((self.c, self.r))
+
+    <span class="k">def</span> copy(self):
+        <span class="k">return</span> Point(self.c, self.r)
+
+
+a, b = Point(3, 4), Point(3, 4)
+print(a == b, a <span class="k">is</span> b)
+print(Point(3, 4) <span class="k">in</span> [Point(1, 1), Point(3, 4)])
+print(len({Point(3, 4), Point(3, 4), Point(5, 5)}))</pre><textarea class="pr-ta" spellcheck="false" hidden>class Point:
+    def __init__(self, c, r):
+        self.c = c
+        self.r = r
+
+    def __eq__(self, other):
+        return isinstance(other, Point) and self.c == other.c and self.r == other.r
+
+    def __hash__(self):
+        return hash((self.c, self.r))
+
+    def copy(self):
+        return Point(self.c, self.r)
+
+
+a, b = Point(3, 4), Point(3, 4)
+print(a == b, a is b)
+print(Point(3, 4) in [Point(1, 1), Point(3, 4)])
+print(len({Point(3, 4), Point(3, 4), Point(5, 5)}))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">True False
+True
+2</pre></div></div><p style="margin-top:12px">Without <code>__eq__</code>, <code>==</code> asks "is it the same object?":</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">class</span> Bare:                       <span class="c"># Point without __eq__</span>
+    <span class="k">def</span> __init__(self, c, r):
+        self.c, self.r = c, r
+
+print(Bare(3, 4) == Bare(3, 4))   <span class="c"># compares identity: two objects, so False</span>
+print(Bare(3, 4) <span class="k">in</span> [Bare(3, 4)])</pre><textarea class="pr-ta" spellcheck="false" hidden>class Bare:                       # Point without __eq__
+    def __init__(self, c, r):
+        self.c, self.r = c, r
+
+print(Bare(3, 4) == Bare(3, 4))   # compares identity: two objects, so False
+print(Bare(3, 4) in [Bare(3, 4)])
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">False
+False</pre></div></div></div>
+    <div class="card pad board"><h4>snake.py and food.py</h4><pre><span class="k">import</span> pygame
+
+<span class="k">from</span> game_object <span class="k">import</span> GameObject, Point
+
+
+<span class="k">class</span> Snake(GameObject):
+    <span class="k">def</span> __init__(self, tile):
+        super().__init__([Point(5, 15)], (0, 200, 0), tile)
+        self.dx = 1
+        self.dy = 0
+        self.grow = <span class="k">False</span>
+
+    <span class="k">def</span> head(self):
+        <span class="k">return</span> self.points[0]
+
+    <span class="k">def</span> move(self):
+        <span class="k">if</span> self.grow:
+            self.points.append(self.points[-1].copy())
+            self.grow = <span class="k">False</span>
+        <span class="k">for</span> i <span class="k">in</span> range(len(self.points) - 1, 0, -1):
+            self.points[i].c = self.points[i - 1].c
+            self.points[i].r = self.points[i - 1].r
+        self.points[0].c += self.dx
+        self.points[0].r += self.dy
+
+    <span class="k">def</span> hits_self(self):
+        <span class="k">return</span> self.points[0] <span class="k">in</span> self.points[1:]
+
+    <span class="k">def</span> process_input(self, events):
+        <span class="k">for</span> event <span class="k">in</span> events:
+            <span class="k">if</span> event.type != pygame.KEYDOWN:
+                <span class="k">continue</span>
+            <span class="k">if</span> event.key == pygame.K_RIGHT <span class="k">and</span> self.dx != -1:
+                self.dx, self.dy = 1, 0
+            <span class="k">elif</span> event.key == pygame.K_LEFT <span class="k">and</span> self.dx != 1:
+                self.dx, self.dy = -1, 0
+            <span class="k">elif</span> event.key == pygame.K_UP <span class="k">and</span> self.dy != 1:
+                self.dx, self.dy = 0, -1
+            <span class="k">elif</span> event.key == pygame.K_DOWN <span class="k">and</span> self.dy != -1:
+                self.dx, self.dy = 0, 1</pre><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><code>Snake</code> <em>is a</em> <code>GameObject</code>: it inherits <code>draw()</code> and never writes its own.</li><li><code>body</code> became the inherited <code>points</code>, and <code>[c, r]</code> became <code>Point(c, r)</code>.</li><li><code>process_input(events)</code> lives on the snake: <span class="mono">main</span> passes the events and does not know which keys mean what.</li></ul><div style="margin-top:12px"></div><pre><span class="k">import</span> random
+
+<span class="k">from</span> game_object <span class="k">import</span> GameObject, Point
+
+
+<span class="k">class</span> Food(GameObject):
+    <span class="k">def</span> __init__(self, tile, cols, rows):
+        super().__init__([Point(15, 15)], (220, 60, 60), tile)
+        self.cols = cols
+        self.rows = rows
+
+    <span class="k">def</span> can_eat(self, head):
+        <span class="k">return</span> head == self.points[0]
+
+    <span class="k">def</span> respawn(self, blocked):
+        <span class="k">while</span> <span class="k">True</span>:
+            p = Point(
+                random.randint(0, self.cols - 1),
+                random.randint(0, self.rows - 1),
+            )
+            <span class="k">if</span> p <span class="k">not</span> <span class="k">in</span> blocked:
+                self.points = [p]
+                <span class="k">return</span></pre><p style="margin-top:12px"><code>food.can_eat(snake.head())</code> reads like a sentence: the food decides whether it was eaten, <span class="mono">main</span> never looks at coordinates.</p></div>
+    <div class="card pad board"><h4>wall.py and the level files</h4><pre><span class="k">from</span> game_object <span class="k">import</span> GameObject, Point
+
+
+<span class="k">class</span> Wall(GameObject):
+    <span class="k">def</span> __init__(self, tile):
+        super().__init__([], (60, 60, 200), tile)
+        self.level = 0
+        self.load()
+
+    <span class="k">def</span> load(self):
+        self.points = []
+        <span class="k">with</span> open(<span class="s">f"levels/level{self.level}.txt"</span>) <span class="k">as</span> f:
+            <span class="k">for</span> r, line <span class="k">in</span> enumerate(f):
+                <span class="k">for</span> c, ch <span class="k">in</span> enumerate(line.rstrip(<span class="s">"\n"</span>)):
+                    <span class="k">if</span> ch == <span class="s">"#"</span>:
+                        self.points.append(Point(c, r))
+
+    <span class="k">def</span> next_level(self):
+        self.level = (self.level + 1) % 3
+        self.load()
+
+    <span class="k">def</span> hits(self, point):
+        <span class="k">return</span> point <span class="k">in</span> self.points</pre><p style="margin-top:12px"><code>load()</code> reads the file line by line (rows) and character by character (columns) and makes a <code>Point</code> for every <code>#</code>; any other character is empty. <code>next_level()</code> cycles level0 → level1 → level2 → level0. A level is designed in a text editor, without touching code.</p><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:12px"><div style="flex:1 1 280px;min-width:0"><pre>..............................
+..............................
+..............................
+..............................
+..............................
+..............................
+..............................
+..............................
+..............................
+..............................
+..............................
+..........##########..........
+..........#........#..........
+..........#........#..........
+..........#........#..........
+..........#........#..........
+..........#........#..........
+..........#........#..........
+..........##########..........
+..............................
+..............................
+..............................
+..............................
+..............................
+..............................
+..............................
+..............................
+..............................
+..............................
+..............................</pre></div><div style="flex:1 1 280px;min-width:0"><pre>..............................
+..............................
+..###........................#
+..###........................#
+..###.........................
+..............................
+..............................
+..............................
+..............................
+.............######...........
+.............######...........
+.............######...........
+..............................
+..............................
+..............................
+...........###.....###........
+...........###.....###........
+...........###.....###........
+..............................
+..............................
+..............................
+..............#######.........
+..............#######.........
+..............#######.........
+..............................
+..............................
+#........................###..
+#........................###..
+.........................###..
+..............................</pre></div></div><p style="margin-top:12px">Left: <span class="mono">level1.txt</span>, a box in the middle. Right: <span class="mono">level2.txt</span>, scattered blocks. <span class="mono">level0.txt</span> is 30 lines of dots. The same loop, on the real files:</p><div class="pyrun" data-files="{&quot;level0.txt&quot;: &quot;..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n&quot;, &quot;level1.txt&quot;: &quot;..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..........##########..........\n..........#........#..........\n..........#........#..........\n..........#........#..........\n..........#........#..........\n..........#........#..........\n..........#........#..........\n..........##########..........\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n&quot;, &quot;level2.txt&quot;: &quot;..............................\n..............................\n..###........................#\n..###........................#\n..###.........................\n..............................\n..............................\n..............................\n..............................\n.............######...........\n.............######...........\n.............######...........\n..............................\n..............................\n..............................\n...........###.....###........\n...........###.....###........\n...........###.....###........\n..............................\n..............................\n..............................\n..............#######.........\n..............#######.........\n..............#######.........\n..............................\n..............................\n#........................###..\n#........................###..\n.........................###..\n..............................\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> load(path):                   <span class="c"># the loop from Wall.load() in 03_oop/wall.py</span>
+    points = []
+    <span class="k">with</span> open(path) <span class="k">as</span> f:
+        <span class="k">for</span> r, line <span class="k">in</span> enumerate(f):
+            <span class="k">for</span> c, ch <span class="k">in</span> enumerate(line.rstrip(<span class="s">"\n"</span>)):
+                <span class="k">if</span> ch == <span class="s">"#"</span>:
+                    points.append((c, r))
+    <span class="k">return</span> points
+
+<span class="k">for</span> level <span class="k">in</span> range(3):
+    walls = load(<span class="s">f"level{level}.txt"</span>)
+    print(<span class="s">f"level{level}.txt:"</span>, len(walls), <span class="s">"wall cells, first:"</span>, walls[:3])
+
+box = load(<span class="s">"level1.txt"</span>)
+print((10, 15) <span class="k">in</span> box, (15, 15) <span class="k">in</span> box)   <span class="c"># the box edge, and its empty inside</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def load(path):                   # the loop from Wall.load() in 03_oop/wall.py
+    points = []
+    with open(path) as f:
+        for r, line in enumerate(f):
+            for c, ch in enumerate(line.rstrip("\n")):
+                if ch == "#":
+                    points.append((c, r))
+    return points
+
+for level in range(3):
+    walls = load(f"level{level}.txt")
+    print(f"level{level}.txt:", len(walls), "wall cells, first:", walls[:3])
+
+box = load("level1.txt")
+print((10, 15) in box, (15, 15) in box)   # the box edge, and its empty inside
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">level0.txt: 0 wall cells, first: []
+level1.txt: 32 wall cells, first: [(10, 11), (11, 11), (12, 11)]
+level2.txt: 79 wall cells, first: [(2, 2), (3, 2), (4, 2)]
+True False</pre></div></div></div>
+    <div class="card pad board"><h4>main.py ties it together</h4><pre><span class="k">import</span> pygame
+
+<span class="k">from</span> food <span class="k">import</span> Food
+<span class="k">from</span> snake <span class="k">import</span> Snake
+<span class="k">from</span> wall <span class="k">import</span> Wall
+
+TILE = 20
+COLS, ROWS = 30, 30
+WIDTH, HEIGHT = COLS * TILE, ROWS * TILE
+
+
+<span class="k">def</span> draw_background(screen):
+    colors = [(30, 30, 30), (40, 40, 40)]
+    <span class="k">for</span> r <span class="k">in</span> range(ROWS):
+        <span class="k">for</span> c <span class="k">in</span> range(COLS):
+            pygame.draw.rect(
+                screen, colors[(r + c) % 2],
+                pygame.Rect(c * TILE, r * TILE, TILE, TILE),
+            )
+
+
+<span class="k">def</span> main():
+    pygame.init()
+    screen = pygame.display.set_mode((WIDTH, HEIGHT))
+    pygame.display.set_caption(<span class="s">"03 - OOP Snake with Walls"</span>)
+    clock = pygame.time.Clock()
+
+    snake = Snake(TILE)
+    food = Food(TILE, COLS, ROWS)
+    wall = Wall(TILE)
+
+    running = <span class="k">True</span>
+    <span class="k">while</span> running:
+        events = []
+        <span class="k">for</span> e <span class="k">in</span> pygame.event.get():
+            <span class="k">if</span> e.type == pygame.QUIT:
+                running = <span class="k">False</span>
+            <span class="k">else</span>:
+                events.append(e)
+
+        snake.process_input(events)
+        snake.move()
+
+        head = snake.head()
+        out_of_bounds = head.c &lt; 0 <span class="k">or</span> head.c &gt;= COLS <span class="k">or</span> head.r &lt; 0 <span class="k">or</span> head.r &gt;= ROWS
+        <span class="k">if</span> out_of_bounds <span class="k">or</span> snake.hits_self() <span class="k">or</span> wall.hits(head):
+            running = <span class="k">False</span>
+
+        <span class="k">if</span> food.can_eat(head):
+            snake.grow = <span class="k">True</span>
+            food.respawn(snake.points + wall.points)
+            <span class="k">if</span> len(snake.points) % 3 == 0:
+                wall.next_level()
+
+        draw_background(screen)
+        wall.draw(screen)
+        snake.draw(screen)
+        food.draw(screen)
+        pygame.display.flip()
+        clock.tick(8)
+
+    pygame.quit()
+
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    main()</pre><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li>input is the snake's job (<code>snake.process_input</code>), drawing is each object's job (<code>wall.draw</code>, <code>snake.draw</code>, <code>food.draw</code>);</li><li>food avoids both the snake and the walls: <code>snake.points + wall.points</code>;</li><li>every third food the level changes — <code>len(snake.points)</code> is read before the new segment is added, so it is 3, 6, 9… on the 3rd, 6th, 9th food.</li></ul><p style="margin-top:12px"><span class="mono">wall.py</span> opens <code>levels/level0.txt</code> relative to the current folder, so run it from inside <span class="mono">03_oop</span>:</p><div style="margin-top:8px"></div><pre><span class="k">cd</span> week12/snake/03_oop
+<span class="k">python</span> main.py</pre><p style="margin-top:12px">Started from another folder it stops at once:</p><pre class="out">FileNotFoundError: [Errno 2] No such file or directory: 'levels/level0.txt'</pre></div>
+    <div class="card pad board"><h4>One order to swap</h4><p>In <span class="mono">main.py</span> the food is placed first, avoiding the <em>old</em> walls, and only then the level changes. The new walls can cover the food — then eating it means hitting a wall. Change the level first, then place the food:</p><div style="margin-top:8px"></div><pre>        <span class="k">if</span> food.can_eat(head):
+            snake.grow = <span class="k">True</span>
+            <span class="k">if</span> len(snake.points) % 3 == 0:
+                wall.next_level()                          <span class="c"># first the new walls...</span>
+            food.respawn(snake.points + wall.points)       <span class="c"># ...then food that avoids them</span></pre><p style="margin-top:12px">The demo above does it in this order. A new level can also appear under the body of the snake; only the head is checked, so that is harmless.</p></div>
+    <div class="card pad board"><h4>Why this matters</h4><p><span class="mono">01_pixel.py</span> is 80 lines in one file. <span class="mono">03_oop</span> is 181 lines in five files — longer, but every file is short and every class has one job. A new kind of object — poison, moving walls, portals — is one more subclass of <code>GameObject</code>.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b5">
+  <div class="beat-head">
+    <div class="beat-n">05</div>
+    <div>
+      <h2>04_states.py — game states</h2>
+      <div class="sub"><span>17 min</span> <span>demo: state machine</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>A title screen, a pause, a game over</h4><p>The snake always exists, but it may only move while the game is being played. Before that there is a menu, there is a pause, and after a crash a game-over screen. The clean way to say this is a <strong>state machine</strong>: a variable that holds one of four states, and a rule for each key in each state.</p></div>
+    <div class="card pad demo"><h4>Demo · the state machine of 04_states.py</h4><svg id="snssvg" viewBox="0 0 640 270" style="width:100%;max-width:680px;height:auto;display:block;margin:0 auto 8px"></svg><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;align-items:start"><canvas id="snscv" tabindex="0" width="600" height="600" style="width:100%;max-width:360px;height:auto;display:block;margin:0 auto;border-radius:8px;border:1px solid var(--line);outline:none"></canvas><div><div id="snstab"></div><div class="ctl" style="margin-top:8px"><button data-k="left" style="min-width:40px">←</button><button data-k="up" style="min-width:40px">↑</button><button data-k="down" style="min-width:40px">↓</button><button data-k="right" style="min-width:40px">→</button><button data-k="enter">Enter</button><button data-k="space">Space</button></div></div></div><div class="log" id="snslog" style="white-space:pre-line;min-height:2.8em;margin-top:10px"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Click the board and play: the current state is filled, the transition that just happened is green. The table says what the loop does in each state. The snake object always exists — only <code>PLAYING</code> moves it. The extra "focus lost" transition under PAUSED is this page's own rule (the game cannot see your keys while you click elsewhere); the pygame program has no such edge.</p></div>
+    <div class="card pad board"><h4>The states, and a snake that can start again</h4><pre><span class="k">class</span> State:
+    MENU = <span class="s">"menu"</span>
+    PLAYING = <span class="s">"playing"</span>
+    PAUSED = <span class="s">"paused"</span>
+    GAME_OVER = <span class="s">"game_over"</span></pre><p style="margin-top:12px">A class with four constants is enough as an "enum"; the values are plain strings.</p><div style="margin-top:12px"></div><pre><span class="k">class</span> Snake:
+    <span class="k">def</span> __init__(self):
+        self.reset()
+
+    <span class="k">def</span> reset(self):
+        self.body = [[15, 15]]
+        self.dx, self.dy = 1, 0
+        self.grow = <span class="k">False</span></pre><p style="margin-top:12px">The start position moved into <code>reset()</code>: after GAME_OVER the same object starts a new game. <code>move()</code>, <code>head()</code>, <code>hits_self()</code>, <code>hits_wall()</code>, <code>draw()</code>, <code>Food</code> and <code>draw_background()</code> are as in <span class="mono">02_grid.py</span>. A helper for centred text:</p><div style="margin-top:12px"></div><pre><span class="k">def</span> draw_center(text, font, y, color=(255, 255, 255)):
+    surf = font.render(text, <span class="k">True</span>, color)
+    rect = surf.get_rect(center=(WIDTH // 2, y))
+    screen.blit(surf, rect)</pre><p style="margin-top:12px"><code>font.render</code> makes a surface, <code>get_rect(center=…)</code> places it — no pixel arithmetic for every menu line.</p></div>
+    <div class="card pad board"><h4>The state-aware event loop</h4><pre>state = State.MENU
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> state == State.MENU <span class="k">and</span> event.key == pygame.K_RETURN:
+                state = State.PLAYING
+            <span class="k">elif</span> state == State.PLAYING:
+                <span class="k">if</span> event.key == pygame.K_SPACE:
+                    state = State.PAUSED
+                <span class="k">elif</span> event.key == pygame.K_RIGHT <span class="k">and</span> snake.dx != -1:
+                    snake.dx, snake.dy = 1, 0
+                <span class="k">elif</span> event.key == pygame.K_LEFT <span class="k">and</span> snake.dx != 1:
+                    snake.dx, snake.dy = -1, 0
+                <span class="k">elif</span> event.key == pygame.K_UP <span class="k">and</span> snake.dy != 1:
+                    snake.dx, snake.dy = 0, -1
+                <span class="k">elif</span> event.key == pygame.K_DOWN <span class="k">and</span> snake.dy != -1:
+                    snake.dx, snake.dy = 0, 1
+            <span class="k">elif</span> state == State.PAUSED <span class="k">and</span> event.key == pygame.K_SPACE:
+                state = State.PLAYING
+            <span class="k">elif</span> state == State.GAME_OVER <span class="k">and</span> event.key == pygame.K_RETURN:
+                snake.reset()
+                food.respawn(snake.body)
+                state = State.PLAYING</pre><p style="margin-top:12px">Read it as sentences: in MENU, ENTER goes to PLAYING. In PLAYING, SPACE pauses and the arrows turn. In PAUSED, SPACE resumes. In GAME_OVER, ENTER resets and plays again. The whole machine is this one block.</p></div>
+    <div class="card pad board"><h4>Update only in PLAYING, draw the right overlay</h4><pre>    <span class="k">if</span> state == State.PLAYING:
+        snake.move()
+        <span class="k">if</span> snake.hits_wall() <span class="k">or</span> snake.hits_self():
+            state = State.GAME_OVER
+        <span class="k">elif</span> snake.head() == [food.c, food.r]:
+            snake.grow = <span class="k">True</span>
+            food.respawn(snake.body)</pre><p style="margin-top:12px">Keys are read in every state, but the snake moves only in PLAYING — in PAUSED the world is frozen.</p><div style="margin-top:12px"></div><pre>    draw_background()
+    food.draw()
+    snake.draw()
+
+    <span class="k">if</span> state == State.MENU:
+        draw_center(<span class="s">"SNAKE"</span>, font_big, HEIGHT // 2 - 40)
+        draw_center(<span class="s">"Press ENTER to play"</span>, font_small, HEIGHT // 2 + 20)
+    <span class="k">elif</span> state == State.PAUSED:
+        draw_center(<span class="s">"PAUSED"</span>, font_big, HEIGHT // 2 - 20)
+        draw_center(<span class="s">"Press SPACE to resume"</span>, font_small, HEIGHT // 2 + 30)
+    <span class="k">elif</span> state == State.GAME_OVER:
+        draw_center(<span class="s">"GAME OVER"</span>, font_big, HEIGHT // 2 - 40)
+        draw_center(<span class="s">f"Length: {len(snake.body)}"</span>, font_small, HEIGHT // 2 + 20)
+        draw_center(<span class="s">"Press ENTER to restart"</span>, font_small, HEIGHT // 2 + 50)
+
+    pygame.display.flip()
+    clock.tick(10)
+
+pygame.quit()</pre><p style="margin-top:12px">The world is always drawn first; the text of MENU, PAUSED or GAME_OVER goes on top. PLAYING adds nothing.</p><p style="margin-top:12px"><strong>Test:</strong> start → title → ENTER → play → SPACE (frozen, "PAUSED") → SPACE → crash → GAME OVER → ENTER → a fresh game.</p><div style="margin-top:12px"></div><details class="code"><summary>04_states.py — the whole file<span class="lines">149 lines</span></summary><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+
+pygame.init()
+TILE = 20
+COLS, ROWS = 30, 30
+WIDTH, HEIGHT = COLS * TILE, ROWS * TILE
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"04 - Game States"</span>)
+clock = pygame.time.Clock()
+font_big = pygame.font.SysFont(<span class="s">"Verdana"</span>, 48)
+font_small = pygame.font.SysFont(<span class="s">"Verdana"</span>, 20)
+
+
+<span class="k">class</span> State:
+    MENU = <span class="s">"menu"</span>
+    PLAYING = <span class="s">"playing"</span>
+    PAUSED = <span class="s">"paused"</span>
+    GAME_OVER = <span class="s">"game_over"</span>
+
+
+<span class="k">class</span> Snake:
+    <span class="k">def</span> __init__(self):
+        self.reset()
+
+    <span class="k">def</span> reset(self):
+        self.body = [[15, 15]]
+        self.dx, self.dy = 1, 0
+        self.grow = <span class="k">False</span>
+
+    <span class="k">def</span> move(self):
+        <span class="k">if</span> self.grow:
+            self.body.append(list(self.body[-1]))
+            self.grow = <span class="k">False</span>
+        <span class="k">for</span> i <span class="k">in</span> range(len(self.body) - 1, 0, -1):
+            self.body[i][0] = self.body[i - 1][0]
+            self.body[i][1] = self.body[i - 1][1]
+        self.body[0][0] += self.dx
+        self.body[0][1] += self.dy
+
+    <span class="k">def</span> head(self):
+        <span class="k">return</span> self.body[0]
+
+    <span class="k">def</span> hits_self(self):
+        <span class="k">return</span> self.body[0] <span class="k">in</span> self.body[1:]
+
+    <span class="k">def</span> hits_wall(self):
+        c, r = self.body[0]
+        <span class="k">return</span> c &lt; 0 <span class="k">or</span> c &gt;= COLS <span class="k">or</span> r &lt; 0 <span class="k">or</span> r &gt;= ROWS
+
+    <span class="k">def</span> draw(self):
+        <span class="k">for</span> c, r <span class="k">in</span> self.body:
+            pygame.draw.rect(
+                screen, (0, 200, 0),
+                pygame.Rect(c * TILE, r * TILE, TILE, TILE),
+            )
+
+
+<span class="k">class</span> Food:
+    <span class="k">def</span> __init__(self):
+        self.c, self.r = 10, 10
+
+    <span class="k">def</span> respawn(self, blocked):
+        <span class="k">while</span> <span class="k">True</span>:
+            self.c = random.randint(0, COLS - 1)
+            self.r = random.randint(0, ROWS - 1)
+            <span class="k">if</span> [self.c, self.r] <span class="k">not</span> <span class="k">in</span> blocked:
+                <span class="k">return</span>
+
+    <span class="k">def</span> draw(self):
+        pygame.draw.rect(
+            screen, (220, 60, 60),
+            pygame.Rect(self.c * TILE, self.r * TILE, TILE, TILE),
+        )
+
+
+<span class="k">def</span> draw_background():
+    colors = [(30, 30, 30), (40, 40, 40)]
+    <span class="k">for</span> r <span class="k">in</span> range(ROWS):
+        <span class="k">for</span> c <span class="k">in</span> range(COLS):
+            pygame.draw.rect(
+                screen, colors[(r + c) % 2],
+                pygame.Rect(c * TILE, r * TILE, TILE, TILE),
+            )
+
+
+<span class="k">def</span> draw_center(text, font, y, color=(255, 255, 255)):
+    surf = font.render(text, <span class="k">True</span>, color)
+    rect = surf.get_rect(center=(WIDTH // 2, y))
+    screen.blit(surf, rect)
+
+
+snake = Snake()
+food = Food()
+state = State.MENU
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> state == State.MENU <span class="k">and</span> event.key == pygame.K_RETURN:
+                state = State.PLAYING
+            <span class="k">elif</span> state == State.PLAYING:
+                <span class="k">if</span> event.key == pygame.K_SPACE:
+                    state = State.PAUSED
+                <span class="k">elif</span> event.key == pygame.K_RIGHT <span class="k">and</span> snake.dx != -1:
+                    snake.dx, snake.dy = 1, 0
+                <span class="k">elif</span> event.key == pygame.K_LEFT <span class="k">and</span> snake.dx != 1:
+                    snake.dx, snake.dy = -1, 0
+                <span class="k">elif</span> event.key == pygame.K_UP <span class="k">and</span> snake.dy != 1:
+                    snake.dx, snake.dy = 0, -1
+                <span class="k">elif</span> event.key == pygame.K_DOWN <span class="k">and</span> snake.dy != -1:
+                    snake.dx, snake.dy = 0, 1
+            <span class="k">elif</span> state == State.PAUSED <span class="k">and</span> event.key == pygame.K_SPACE:
+                state = State.PLAYING
+            <span class="k">elif</span> state == State.GAME_OVER <span class="k">and</span> event.key == pygame.K_RETURN:
+                snake.reset()
+                food.respawn(snake.body)
+                state = State.PLAYING
+
+    <span class="k">if</span> state == State.PLAYING:
+        snake.move()
+        <span class="k">if</span> snake.hits_wall() <span class="k">or</span> snake.hits_self():
+            state = State.GAME_OVER
+        <span class="k">elif</span> snake.head() == [food.c, food.r]:
+            snake.grow = <span class="k">True</span>
+            food.respawn(snake.body)
+
+    draw_background()
+    food.draw()
+    snake.draw()
+
+    <span class="k">if</span> state == State.MENU:
+        draw_center(<span class="s">"SNAKE"</span>, font_big, HEIGHT // 2 - 40)
+        draw_center(<span class="s">"Press ENTER to play"</span>, font_small, HEIGHT // 2 + 20)
+    <span class="k">elif</span> state == State.PAUSED:
+        draw_center(<span class="s">"PAUSED"</span>, font_big, HEIGHT // 2 - 20)
+        draw_center(<span class="s">"Press SPACE to resume"</span>, font_small, HEIGHT // 2 + 30)
+    <span class="k">elif</span> state == State.GAME_OVER:
+        draw_center(<span class="s">"GAME OVER"</span>, font_big, HEIGHT // 2 - 40)
+        draw_center(<span class="s">f"Length: {len(snake.body)}"</span>, font_small, HEIGHT // 2 + 20)
+        draw_center(<span class="s">"Press ENTER to restart"</span>, font_small, HEIGHT // 2 + 50)
+
+    pygame.display.flip()
+    clock.tick(10)
+
+pygame.quit()</pre></details></div>
+  </div>
+</section>
+
+<section class="beat" id="b6">
+  <div class="beat-head">
+    <div class="beat-n">06</div>
+    <div>
+      <h2>05_snake.py — score manager and high score</h2>
+      <div class="sub"><span>15 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>The goal</h4><p>A score that grows when you eat, a high score that survives closing the program, a strip at the top for both, and some difficulty: a speed-up every five foods and gold food worth 5. Everything from <span class="mono">04_states.py</span> stays; one class is new. Try it in the game demo in beat 4 — its HUD is this file's.</p><div style="margin-top:8px"></div><pre>TILE = 20
+COLS, ROWS = 30, 30
+WIDTH, HEIGHT = COLS * TILE, ROWS * TILE + 40  <span class="c"># +40 HUD strip on top</span>
+GRID_TOP = 40</pre><p style="margin-top:12px">The window is 40 px taller and the grid is moved down by <code>GRID_TOP</code>: every <code>y = r * TILE</code> becomes <code>y = GRID_TOP + r * TILE</code>.</p></div>
+    <div class="card pad board"><h4>ScoreManager</h4><pre><span class="k">class</span> ScoreManager:
+    <span class="k">def</span> __init__(self, path=HIGHSCORE_FILE):
+        self.path = path
+        self.current = 0
+        self.high = self._load()
+
+    <span class="k">def</span> _load(self):
+        <span class="k">if</span> <span class="k">not</span> os.path.exists(self.path):
+            <span class="k">return</span> 0
+        <span class="k">try</span>:
+            <span class="k">with</span> open(self.path) <span class="k">as</span> f:
+                <span class="k">return</span> int(f.read().strip() <span class="k">or</span> 0)
+        <span class="k">except</span> ValueError:
+            <span class="k">return</span> 0
+
+    <span class="k">def</span> _save(self):
+        <span class="k">with</span> open(self.path, <span class="s">"w"</span>) <span class="k">as</span> f:
+            f.write(str(self.high))
+
+    <span class="k">def</span> add(self, points):
+        self.current += points
+        <span class="k">if</span> self.current &gt; self.high:
+            self.high = self.current
+            self._save()
+
+    <span class="k">def</span> reset(self):
+        self.current = 0</pre><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><code>current</code> — this game; <code>high</code> — the best ever, read from disk when the object is created.</li><li><code>_load()</code> returns 0 when the file is missing or holds garbage — a first run, or someone edited the file.</li><li><code>_save()</code> runs only when the record is beaten and writes one integer.</li><li><code>reset()</code> clears <code>current</code> and keeps <code>high</code>.</li><li>The underscore in <code>_load</code> / <code>_save</code> means "internal": the rest of the program uses <code>add</code>, <code>reset</code>, <code>current</code>, <code>high</code>.</li></ul><div class="pyrun" data-files="{&quot;highscore.txt&quot;: &quot;5&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+
+HIGHSCORE_FILE = <span class="s">"highscore.txt"</span>
+
+
+<span class="k">class</span> ScoreManager:
+    <span class="k">def</span> __init__(self, path=HIGHSCORE_FILE):
+        self.path = path
+        self.current = 0
+        self.high = self._load()
+
+    <span class="k">def</span> _load(self):
+        <span class="k">if</span> <span class="k">not</span> os.path.exists(self.path):
+            <span class="k">return</span> 0
+        <span class="k">try</span>:
+            <span class="k">with</span> open(self.path) <span class="k">as</span> f:
+                <span class="k">return</span> int(f.read().strip() <span class="k">or</span> 0)
+        <span class="k">except</span> ValueError:
+            <span class="k">return</span> 0
+
+    <span class="k">def</span> _save(self):
+        <span class="k">with</span> open(self.path, <span class="s">"w"</span>) <span class="k">as</span> f:
+            f.write(str(self.high))
+
+    <span class="k">def</span> add(self, points):
+        self.current += points
+        <span class="k">if</span> self.current &gt; self.high:
+            self.high = self.current
+            self._save()
+
+    <span class="k">def</span> reset(self):
+        self.current = 0
+
+
+score = ScoreManager()
+print(<span class="s">"loaded high:"</span>, score.high)
+<span class="k">for</span> points <span class="k">in</span> [1, 1, 5, 1]:       <span class="c"># four foods, one of them gold</span>
+    score.add(points)
+print(<span class="s">"current:"</span>, score.current, <span class="s">"high:"</span>, score.high)
+print(<span class="s">"highscore.txt now holds:"</span>, open(HIGHSCORE_FILE).read())
+
+again = ScoreManager()            <span class="c"># as if the program was closed and opened again</span>
+print(<span class="s">"after a restart:"</span>, again.current, again.high)</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+
+HIGHSCORE_FILE = "highscore.txt"
+
+
+class ScoreManager:
+    def __init__(self, path=HIGHSCORE_FILE):
+        self.path = path
+        self.current = 0
+        self.high = self._load()
+
+    def _load(self):
+        if not os.path.exists(self.path):
+            return 0
+        try:
+            with open(self.path) as f:
+                return int(f.read().strip() or 0)
+        except ValueError:
+            return 0
+
+    def _save(self):
+        with open(self.path, "w") as f:
+            f.write(str(self.high))
+
+    def add(self, points):
+        self.current += points
+        if self.current &gt; self.high:
+            self.high = self.current
+            self._save()
+
+    def reset(self):
+        self.current = 0
+
+
+score = ScoreManager()
+print("loaded high:", score.high)
+for points in [1, 1, 5, 1]:       # four foods, one of them gold
+    score.add(points)
+print("current:", score.current, "high:", score.high)
+print("highscore.txt now holds:", open(HIGHSCORE_FILE).read())
+
+again = ScoreManager()            # as if the program was closed and opened again
+print("after a restart:", again.current, again.high)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">loaded high: 5
+current: 8 high: 8
+highscore.txt now holds: 8
+after a restart: 0 8</pre></div><p class="pr-note">The page starts with a <span class="mono">highscore.txt</span> holding 5 (the one in the repository holds 23). Run it again: the file keeps the new record.</p></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+
+HIGHSCORE_FILE = <span class="s">"highscore.txt"</span>
+
+
+<span class="k">class</span> ScoreManager:
+    <span class="k">def</span> __init__(self, path=HIGHSCORE_FILE):
+        self.path = path
+        self.current = 0
+        self.high = self._load()
+
+    <span class="k">def</span> _load(self):
+        <span class="k">if</span> <span class="k">not</span> os.path.exists(self.path):
+            <span class="k">return</span> 0
+        <span class="k">try</span>:
+            <span class="k">with</span> open(self.path) <span class="k">as</span> f:
+                <span class="k">return</span> int(f.read().strip() <span class="k">or</span> 0)
+        <span class="k">except</span> ValueError:
+            <span class="k">return</span> 0
+
+    <span class="k">def</span> _save(self):
+        <span class="k">with</span> open(self.path, <span class="s">"w"</span>) <span class="k">as</span> f:
+            f.write(str(self.high))
+
+    <span class="k">def</span> add(self, points):
+        self.current += points
+        <span class="k">if</span> self.current &gt; self.high:
+            self.high = self.current
+            self._save()
+
+    <span class="k">def</span> reset(self):
+        self.current = 0
+
+
+<span class="k">for</span> text <span class="k">in</span> [<span class="s">"42"</span>, <span class="s">""</span>, <span class="s">"abc"</span>]:
+    <span class="k">with</span> open(<span class="s">"hs_test.txt"</span>, <span class="s">"w"</span>) <span class="k">as</span> f:
+        f.write(text)
+    print(repr(text), <span class="s">"-&gt;"</span>, ScoreManager(<span class="s">"hs_test.txt"</span>).high)
+os.remove(<span class="s">"hs_test.txt"</span>)
+print(<span class="s">"no file -&gt;"</span>, ScoreManager(<span class="s">"no_such_file.txt"</span>).high)</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+
+HIGHSCORE_FILE = "highscore.txt"
+
+
+class ScoreManager:
+    def __init__(self, path=HIGHSCORE_FILE):
+        self.path = path
+        self.current = 0
+        self.high = self._load()
+
+    def _load(self):
+        if not os.path.exists(self.path):
+            return 0
+        try:
+            with open(self.path) as f:
+                return int(f.read().strip() or 0)
+        except ValueError:
+            return 0
+
+    def _save(self):
+        with open(self.path, "w") as f:
+            f.write(str(self.high))
+
+    def add(self, points):
+        self.current += points
+        if self.current &gt; self.high:
+            self.high = self.current
+            self._save()
+
+    def reset(self):
+        self.current = 0
+
+
+for text in ["42", "", "abc"]:
+    with open("hs_test.txt", "w") as f:
+        f.write(text)
+    print(repr(text), "-&gt;", ScoreManager("hs_test.txt").high)
+os.remove("hs_test.txt")
+print("no file -&gt;", ScoreManager("no_such_file.txt").high)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">'42' -&gt; 42
+'' -&gt; 0
+'abc' -&gt; 0
+no file -&gt; 0</pre></div></div></div>
+    <div class="card pad board"><h4>Gold food and the speed ramp</h4><pre><span class="k">class</span> Food:
+    <span class="k">def</span> __init__(self):
+        self.c, self.r = 10, 10
+        self.points = 1
+
+    <span class="k">def</span> respawn(self, blocked, length):
+        <span class="k">while</span> <span class="k">True</span>:
+            self.c = random.randint(0, COLS - 1)
+            self.r = random.randint(0, ROWS - 1)
+            <span class="k">if</span> [self.c, self.r] <span class="k">not</span> <span class="k">in</span> blocked:
+                <span class="k">break</span>
+        <span class="c"># occasional bonus food — worth 5 points</span>
+        self.points = 5 <span class="k">if</span> random.random() &lt; 0.2 <span class="k">else</span> 1</pre><p style="margin-top:12px">One spawn in five is gold and worth 5. The food carries its own <code>points</code>, so the score only hears <code>score.add(food.points)</code> — no <code>if</code> in the loop. The <code>length</code> argument is passed but never used.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> random
+
+COLS, ROWS = 30, 30
+
+
+<span class="k">class</span> Food:
+    <span class="k">def</span> __init__(self):
+        self.c, self.r = 10, 10
+        self.points = 1
+
+    <span class="k">def</span> respawn(self, blocked, length):
+        <span class="k">while</span> <span class="k">True</span>:
+            self.c = random.randint(0, COLS - 1)
+            self.r = random.randint(0, ROWS - 1)
+            <span class="k">if</span> [self.c, self.r] <span class="k">not</span> <span class="k">in</span> blocked:
+                <span class="k">break</span>
+        <span class="c"># occasional bonus food — worth 5 points</span>
+        self.points = 5 <span class="k">if</span> random.random() &lt; 0.2 <span class="k">else</span> 1
+
+
+random.seed(1)
+food = Food()
+full = [[c, r] <span class="k">for</span> c <span class="k">in</span> range(COLS) <span class="k">for</span> r <span class="k">in</span> range(ROWS) <span class="k">if</span> (c, r) != (7, 7)]
+food.respawn(full, len(full))     <span class="c"># every cell but one is taken</span>
+print(<span class="s">"the only free cell:"</span>, food.c, food.r)
+
+gold = 0
+<span class="k">for</span> _ <span class="k">in</span> range(1000):
+    food.respawn([[15, 15]], 1)
+    gold += food.points == 5
+print(<span class="s">"gold food in 1000 spawns:"</span>, gold)</pre><textarea class="pr-ta" spellcheck="false" hidden>import random
+
+COLS, ROWS = 30, 30
+
+
+class Food:
+    def __init__(self):
+        self.c, self.r = 10, 10
+        self.points = 1
+
+    def respawn(self, blocked, length):
+        while True:
+            self.c = random.randint(0, COLS - 1)
+            self.r = random.randint(0, ROWS - 1)
+            if [self.c, self.r] not in blocked:
+                break
+        # occasional bonus food — worth 5 points
+        self.points = 5 if random.random() &lt; 0.2 else 1
+
+
+random.seed(1)
+food = Food()
+full = [[c, r] for c in range(COLS) for r in range(ROWS) if (c, r) != (7, 7)]
+food.respawn(full, len(full))     # every cell but one is taken
+print("the only free cell:", food.c, food.r)
+
+gold = 0
+for _ in range(1000):
+    food.respawn([[15, 15]], 1)
+    gold += food.points == 5
+print("gold food in 1000 spawns:", gold)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">the only free cell: 7 7
+gold food in 1000 spawns: 181</pre></div></div><div style="margin-top:12px"></div><pre>    <span class="k">def</span> reset(self):
+        self.body = [[15, 15]]
+        self.dx, self.dy = 1, 0
+        self.grow = <span class="k">False</span>
+        self.speed = 8</pre><p style="margin-top:12px"><code>speed</code> is the frame rate: the loop ends with <code>clock.tick(snake.speed)</code>.</p></div>
+    <div class="card pad board"><h4>HUD and wiring</h4><pre><span class="k">def</span> draw_hud(score):
+    s = font_small.render(<span class="s">f"Score: {score.current}"</span>, <span class="k">True</span>, (255, 255, 255))
+    h = font_small.render(<span class="s">f"High:  {score.high}"</span>, <span class="k">True</span>, (255, 215, 0))
+    screen.blit(s, (10, 8))
+    screen.blit(h, (WIDTH - h.get_width() - 10, 8))</pre><p style="margin-top:12px">Score on the left, high score on the right; <code>h.get_width()</code> right-aligns without guessing pixels.</p><div style="margin-top:12px"></div><pre>        <span class="k">elif</span> snake.head() == [food.c, food.r]:
+            snake.grow = <span class="k">True</span>
+            score.add(food.points)
+            <span class="k">if</span> len(snake.body) % 5 == 0:
+                snake.speed += 1
+            food.respawn(snake.body, len(snake.body))</pre><p style="margin-top:12px">As with the levels, <code>len(snake.body)</code> is taken before the new segment appears, so the speed goes up on the 5th, 10th, 15th food. On restart <code>score.reset()</code> joins <code>snake.reset()</code>; the GAME_OVER screen shows the score and the high score.</p><div style="margin-top:12px"></div><details class="code"><summary>05_snake.py — the whole file<span class="lines">203 lines</span></summary><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+<span class="k">import</span> os
+
+pygame.init()
+TILE = 20
+COLS, ROWS = 30, 30
+WIDTH, HEIGHT = COLS * TILE, ROWS * TILE + 40  <span class="c"># +40 HUD strip on top</span>
+GRID_TOP = 40
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"05 - Snake with Score Manager"</span>)
+clock = pygame.time.Clock()
+font_big = pygame.font.SysFont(<span class="s">"Verdana"</span>, 48)
+font_small = pygame.font.SysFont(<span class="s">"Verdana"</span>, 20)
+
+HIGHSCORE_FILE = <span class="s">"highscore.txt"</span>
+
+
+<span class="k">class</span> State:
+    MENU = <span class="s">"menu"</span>
+    PLAYING = <span class="s">"playing"</span>
+    PAUSED = <span class="s">"paused"</span>
+    GAME_OVER = <span class="s">"game_over"</span>
+
+
+<span class="k">class</span> ScoreManager:
+    <span class="k">def</span> __init__(self, path=HIGHSCORE_FILE):
+        self.path = path
+        self.current = 0
+        self.high = self._load()
+
+    <span class="k">def</span> _load(self):
+        <span class="k">if</span> <span class="k">not</span> os.path.exists(self.path):
+            <span class="k">return</span> 0
+        <span class="k">try</span>:
+            <span class="k">with</span> open(self.path) <span class="k">as</span> f:
+                <span class="k">return</span> int(f.read().strip() <span class="k">or</span> 0)
+        <span class="k">except</span> ValueError:
+            <span class="k">return</span> 0
+
+    <span class="k">def</span> _save(self):
+        <span class="k">with</span> open(self.path, <span class="s">"w"</span>) <span class="k">as</span> f:
+            f.write(str(self.high))
+
+    <span class="k">def</span> add(self, points):
+        self.current += points
+        <span class="k">if</span> self.current &gt; self.high:
+            self.high = self.current
+            self._save()
+
+    <span class="k">def</span> reset(self):
+        self.current = 0
+
+
+<span class="k">class</span> Snake:
+    <span class="k">def</span> __init__(self):
+        self.reset()
+
+    <span class="k">def</span> reset(self):
+        self.body = [[15, 15]]
+        self.dx, self.dy = 1, 0
+        self.grow = <span class="k">False</span>
+        self.speed = 8
+
+    <span class="k">def</span> move(self):
+        <span class="k">if</span> self.grow:
+            self.body.append(list(self.body[-1]))
+            self.grow = <span class="k">False</span>
+        <span class="k">for</span> i <span class="k">in</span> range(len(self.body) - 1, 0, -1):
+            self.body[i][0] = self.body[i - 1][0]
+            self.body[i][1] = self.body[i - 1][1]
+        self.body[0][0] += self.dx
+        self.body[0][1] += self.dy
+
+    <span class="k">def</span> head(self):
+        <span class="k">return</span> self.body[0]
+
+    <span class="k">def</span> hits_self(self):
+        <span class="k">return</span> self.body[0] <span class="k">in</span> self.body[1:]
+
+    <span class="k">def</span> hits_wall(self):
+        c, r = self.body[0]
+        <span class="k">return</span> c &lt; 0 <span class="k">or</span> c &gt;= COLS <span class="k">or</span> r &lt; 0 <span class="k">or</span> r &gt;= ROWS
+
+    <span class="k">def</span> draw(self):
+        <span class="k">for</span> i, (c, r) <span class="k">in</span> enumerate(self.body):
+            color = (0, 220, 0) <span class="k">if</span> i == 0 <span class="k">else</span> (0, 170, 0)
+            pygame.draw.rect(
+                screen, color,
+                pygame.Rect(c * TILE, GRID_TOP + r * TILE, TILE, TILE),
+            )
+
+
+<span class="k">class</span> Food:
+    <span class="k">def</span> __init__(self):
+        self.c, self.r = 10, 10
+        self.points = 1
+
+    <span class="k">def</span> respawn(self, blocked, length):
+        <span class="k">while</span> <span class="k">True</span>:
+            self.c = random.randint(0, COLS - 1)
+            self.r = random.randint(0, ROWS - 1)
+            <span class="k">if</span> [self.c, self.r] <span class="k">not</span> <span class="k">in</span> blocked:
+                <span class="k">break</span>
+        <span class="c"># occasional bonus food — worth 5 points</span>
+        self.points = 5 <span class="k">if</span> random.random() &lt; 0.2 <span class="k">else</span> 1
+
+    <span class="k">def</span> draw(self):
+        color = (255, 215, 0) <span class="k">if</span> self.points == 5 <span class="k">else</span> (220, 60, 60)
+        pygame.draw.rect(
+            screen, color,
+            pygame.Rect(self.c * TILE, GRID_TOP + self.r * TILE, TILE, TILE),
+        )
+
+
+<span class="k">def</span> draw_background():
+    pygame.draw.rect(screen, (20, 20, 20), pygame.Rect(0, 0, WIDTH, GRID_TOP))
+    colors = [(30, 30, 30), (40, 40, 40)]
+    <span class="k">for</span> r <span class="k">in</span> range(ROWS):
+        <span class="k">for</span> c <span class="k">in</span> range(COLS):
+            pygame.draw.rect(
+                screen, colors[(r + c) % 2],
+                pygame.Rect(c * TILE, GRID_TOP + r * TILE, TILE, TILE),
+            )
+
+
+<span class="k">def</span> draw_hud(score):
+    s = font_small.render(<span class="s">f"Score: {score.current}"</span>, <span class="k">True</span>, (255, 255, 255))
+    h = font_small.render(<span class="s">f"High:  {score.high}"</span>, <span class="k">True</span>, (255, 215, 0))
+    screen.blit(s, (10, 8))
+    screen.blit(h, (WIDTH - h.get_width() - 10, 8))
+
+
+<span class="k">def</span> draw_center(text, font, y, color=(255, 255, 255)):
+    surf = font.render(text, <span class="k">True</span>, color)
+    rect = surf.get_rect(center=(WIDTH // 2, y))
+    screen.blit(surf, rect)
+
+
+snake = Snake()
+food = Food()
+score = ScoreManager()
+state = State.MENU
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> state == State.MENU <span class="k">and</span> event.key == pygame.K_RETURN:
+                state = State.PLAYING
+            <span class="k">elif</span> state == State.PLAYING:
+                <span class="k">if</span> event.key == pygame.K_SPACE:
+                    state = State.PAUSED
+                <span class="k">elif</span> event.key == pygame.K_RIGHT <span class="k">and</span> snake.dx != -1:
+                    snake.dx, snake.dy = 1, 0
+                <span class="k">elif</span> event.key == pygame.K_LEFT <span class="k">and</span> snake.dx != 1:
+                    snake.dx, snake.dy = -1, 0
+                <span class="k">elif</span> event.key == pygame.K_UP <span class="k">and</span> snake.dy != 1:
+                    snake.dx, snake.dy = 0, -1
+                <span class="k">elif</span> event.key == pygame.K_DOWN <span class="k">and</span> snake.dy != -1:
+                    snake.dx, snake.dy = 0, 1
+            <span class="k">elif</span> state == State.PAUSED <span class="k">and</span> event.key == pygame.K_SPACE:
+                state = State.PLAYING
+            <span class="k">elif</span> state == State.GAME_OVER <span class="k">and</span> event.key == pygame.K_RETURN:
+                snake.reset()
+                score.reset()
+                food.respawn(snake.body, len(snake.body))
+                state = State.PLAYING
+
+    <span class="k">if</span> state == State.PLAYING:
+        snake.move()
+        <span class="k">if</span> snake.hits_wall() <span class="k">or</span> snake.hits_self():
+            state = State.GAME_OVER
+        <span class="k">elif</span> snake.head() == [food.c, food.r]:
+            snake.grow = <span class="k">True</span>
+            score.add(food.points)
+            <span class="k">if</span> len(snake.body) % 5 == 0:
+                snake.speed += 1
+            food.respawn(snake.body, len(snake.body))
+
+    draw_background()
+    food.draw()
+    snake.draw()
+    draw_hud(score)
+
+    <span class="k">if</span> state == State.MENU:
+        draw_center(<span class="s">"SNAKE"</span>, font_big, HEIGHT // 2 - 40)
+        draw_center(<span class="s">"Press ENTER to play"</span>, font_small, HEIGHT // 2 + 20)
+    <span class="k">elif</span> state == State.PAUSED:
+        draw_center(<span class="s">"PAUSED"</span>, font_big, HEIGHT // 2 - 20)
+        draw_center(<span class="s">"Press SPACE to resume"</span>, font_small, HEIGHT // 2 + 30)
+    <span class="k">elif</span> state == State.GAME_OVER:
+        draw_center(<span class="s">"GAME OVER"</span>, font_big, HEIGHT // 2 - 60)
+        draw_center(<span class="s">f"Score: {score.current}"</span>, font_small, HEIGHT // 2)
+        draw_center(<span class="s">f"High Score: {score.high}"</span>, font_small, HEIGHT // 2 + 30)
+        draw_center(<span class="s">"Press ENTER to restart"</span>, font_small, HEIGHT // 2 + 70)
+
+    pygame.display.flip()
+    clock.tick(snake.speed)
+
+pygame.quit()</pre></details><p style="margin-top:12px"><strong>Test:</strong> score something, close the game, open it again — the high score is still there. <span class="mono">highscore.txt</span> is opened relative to the current folder too: start the game from another folder and it keeps a separate record there.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b7">
+  <div class="beat-head">
+    <div class="beat-n">07</div>
+    <div>
+      <h2>Run it yourself</h2>
+      <div class="sub"><span>10 min</span> <span>board</span> <span>shell</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Pygame runs on your computer, not on this page</h4><p>The demos here are re-drawn in JavaScript; the Python files need pygame. In the virtual environment from lecture 11:</p><div style="margin-top:8px"></div><pre><span class="k">pip</span> install pygame
+<span class="k">cd</span> week12/snake
+<span class="k">python</span> 01_pixel.py
+<span class="k">python</span> 02_grid.py
+<span class="k">python</span> 04_states.py
+<span class="k">python</span> 05_snake.py
+<span class="k">cd</span> 03_oop
+<span class="k">python</span> main.py</pre><p style="margin-top:12px">Each file is complete on its own; the order is the order of this lecture.</p></div>
+    <div class="card pad board"><h4>What you can do now</h4><div class="tw"><table><thead><tr><th>Skill</th><th>Where</th></tr></thead><tbody><tr><td class="k">a snake as a list of cells, moved tail to head</td><td>01, 02</td></tr><tr><td class="k">collisions by equality on a grid</td><td>02</td></tr><tr><td class="k">a base class with one <code>draw()</code>, objects that handle their own input</td><td>03_oop</td></tr><tr><td class="k"><code>__eq__</code> and <code>__hash__</code> for your own class</td><td>03_oop</td></tr><tr><td class="k">levels as text files</td><td>03_oop</td></tr><tr><td class="k">a state machine for menu, pause and game over</td><td>04</td></tr><tr><td class="k">saving and loading a value between runs</td><td>05</td></tr></tbody></table></div><p style="margin-top:12px">Ideas to try: queue the turns, make the snake wrap around the edges, add a portal or a moving wall as a new <code>GameObject</code>, keep a top-5 table in the file instead of one number.</p></div>
+  </div>
+</section>
+</main>
+</div>
+
+<footer>
+  <span>PP2 2027 · KBTU · Lecture 13 — Snake: Architecture, Grid, States, Score</span>
+  <span><a href="index.html">All lectures</a></span>
+</footer>
+</div>
+
+<button class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">◐</button>
+<script src="assets/notes.js?v=20261220155126"></script>
+<script src="assets/present.js?v=20261220155126"></script>
+<script src="assets/py.js?v=20261220155126"></script>
+<script>
+
+(function(){
+var N=window.NOTES, el=N.el, on=N.on, each=N.each;
+var LEVELS=["..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................", "..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..........##########..........\n..........#........#..........\n..........#........#..........\n..........#........#..........\n..........#........#..........\n..........#........#..........\n..........#........#..........\n..........##########..........\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................\n..............................", "..............................\n..............................\n..###........................#\n..###........................#\n..###.........................\n..............................\n..............................\n..............................\n..............................\n.............######...........\n.............######...........\n.............######...........\n..............................\n..............................\n..............................\n...........###.....###........\n...........###.....###........\n...........###.....###........\n..............................\n..............................\n..............................\n..............#######.........\n..............#######.........\n..............#######.........\n..............................\n..............................\n#........................###..\n#........................###..\n.........................###..\n.............................."];
+function css(n,d){ var v=getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v||d; }
+function COL(){ return {a:css('--surface-2','#f6f8fa'),b:css('--line-soft','#e4e9ef'),snake:css('--prime','#0d6b53'),food:css('--mark','#c0374b'),
+  wall:css('--accent','#2f44c9'),ink:css('--ink','#121a25'),ink3:css('--ink-3','#6c7a8c'),surf:css('--surface','#fff'),gold:'#d49a00',line:css('--line','#d3dae3')}; }
+function prep(cv,W,H){ var w=cv.clientWidth||300, dpr=window.devicePixelRatio||1;
+  var pw=Math.max(1,Math.round(w*dpr)), ph=Math.max(1,Math.round(w*H/W*dpr));
+  if(cv.width!==pw||cv.height!==ph){ cv.width=pw; cv.height=ph; }
+  var c=cv.getContext('2d'); c.setTransform(cv.width/W,0,0,cv.width/W,0,0); return c; }
+var KEYMAP={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',a:'left',d:'right',w:'up',s:'down',A:'left',D:'right',W:'up',S:'down',Enter:'enter',' ':'space'};
+var DIR={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]};
+function pad(sel,fn,target){ each(sel+' [data-k]',function(b){
+  b.addEventListener('pointerdown',function(e){ e.preventDefault(); });
+  b.addEventListener('click',function(){ if(document.activeElement!==target) target.focus({preventScroll:true}); fn(b.getAttribute('data-k')); }); }); }
+function nopd(b){ if(b) b.addEventListener('pointerdown',function(e){ e.preventDefault(); }); }
+function board(c,cols,rows,T,top,K){ for(var r=0;r<rows;r++) for(var q=0;q<cols;q++){ c.fillStyle=(r+q)%2?K.b:K.a; c.fillRect(q*T,top+r*T,T,T); } }
+function overlay(c,W,H,lines,K){
+  c.fillStyle=K.surf; c.globalAlpha=.82; c.fillRect(0,H/2-70,W,140); c.globalAlpha=1;
+  c.textAlign='center'; c.textBaseline='middle';
+  lines.forEach(function(l,i){ c.fillStyle=l[2]||K.ink; c.font=(l[1]?'600 44px ':'22px ')+'"IBM Plex Sans",sans-serif'; c.fillText(l[0],W/2,H/2-40+i*34+(i?14:0)); });
+}
+
+/* ---------- 1. pixels against cells ---------- */
+(function(){
+var wrap=el('snpwrap'); if(!wrap) return;
+var cv1=el('snpcv1'), cv2=el('snpcv2'), playing=false, zone=true, queued=false, raf=null, last=0, acc1=0, acc2=0, flash=0;
+var P, G;
+function rnd(a,b){ return a+Math.floor(Math.random()*(b-a+1)); }
+function resetP(){ P={el:[[100,100]],dx:5,dy:0,grow:false,food:{x:rnd(20,580),y:rnd(20,580)},eaten:0}; }
+function resetG(){ G={body:[[5,15]],dx:1,dy:0,grow:false,food:[15,15],q:[],eaten:0}; }
+function log(t){ el('snplog').textContent=t; }
+function stepP(){
+  var h=P.el[0], f=P.food;
+  if(f.x-10<=h[0]&&h[0]<=f.x+10&&f.y-10<=h[1]&&h[1]<=f.y+10){ P.grow=true; P.eaten++; f.x=rnd(20,580); f.y=rnd(20,580); }
+  if(P.grow){ P.el.push([0,0]); P.grow=false; }
+  for(var i=P.el.length-1;i>0;i--){ P.el[i][0]=P.el[i-1][0]; P.el[i][1]=P.el[i-1][1]; }
+  P.el[0][0]+=P.dx; P.el[0][1]+=P.dy;
+  if(h[0]<-20||h[0]>620||h[1]<-20||h[1]>620){ log('The pixel snake left the window — 01_pixel.py has no walls and would just keep going. The demo puts it back.'); resetP(); }
+}
+function crash(why){ flash=8; log('02_grid.py: '+why+' → running = False, the game ends. The demo starts a new one.'); resetG(); }
+function stepG(){
+  if(queued && G.q.length){ var d=G.q.shift(); if(!(d[0]===-G.dx&&d[1]===-G.dy)){ G.dx=d[0]; G.dy=d[1]; } }
+  if(G.grow){ G.body.push(G.body[G.body.length-1].slice()); G.grow=false; }
+  for(var i=G.body.length-1;i>0;i--){ G.body[i][0]=G.body[i-1][0]; G.body[i][1]=G.body[i-1][1]; }
+  G.body[0][0]+=G.dx; G.body[0][1]+=G.dy;
+  var h=G.body[0];
+  if(h[0]<0||h[0]>=30||h[1]<0||h[1]>=30){ crash('hits_wall() — head at ['+h+']'); return; }
+  for(var j=1;j<G.body.length;j++) if(G.body[j][0]===h[0]&&G.body[j][1]===h[1]){ crash('hits_self() — head ['+h+'] is on its own body'); return; }
+  if(h[0]===G.food[0]&&h[1]===G.food[1]){ G.grow=true; G.eaten++;
+    do{ G.food=[rnd(0,29),rnd(0,29)]; }while(G.body.some(function(b){ return b[0]===G.food[0]&&b[1]===G.food[1]; })); }
+}
+function key(k){
+  if(!DIR[k]) return;
+  var d=DIR[k];
+  /* 01_pixel.py: the guards compare with the current direction */
+  if(k==='right'&&P.dx!==-5){ P.dx=5; P.dy=0; } if(k==='left'&&P.dx!==5){ P.dx=-5; P.dy=0; }
+  if(k==='up'&&P.dy!==5){ P.dx=0; P.dy=-5; } if(k==='down'&&P.dy!==-5){ P.dx=0; P.dy=5; }
+  if(queued){ if(G.q.length<3) G.q.push(d); }
+  else{ if(k==='right'&&G.dx!==-1){ G.dx=1; G.dy=0; } if(k==='left'&&G.dx!==1){ G.dx=-1; G.dy=0; }
+        if(k==='up'&&G.dy!==1){ G.dx=0; G.dy=-1; } if(k==='down'&&G.dy!==-1){ G.dx=0; G.dy=1; } }
+}
+function draw(){
+  var K=COL(), c=prep(cv1,600,600);
+  c.fillStyle=K.a; c.fillRect(0,0,600,600);
+  if(zone){ c.setLineDash([8,6]); c.strokeStyle=K.ink3; c.lineWidth=2; c.strokeRect(P.food.x-10,P.food.y-10,20,20); c.setLineDash([]); }
+  c.fillStyle=K.food; c.fillRect(P.food.x,P.food.y,10,10);
+  c.fillStyle=K.snake; c.globalAlpha=.85;
+  P.el.forEach(function(e){ c.beginPath(); c.arc(e[0],e[1],10,0,7); c.fill(); }); c.globalAlpha=1;
+  var g=prep(cv2,600,600); board(g,30,30,20,0,K);
+  g.fillStyle=K.food; g.fillRect(G.food[0]*20,G.food[1]*20,20,20);
+  G.body.forEach(function(b,i){ g.fillStyle=K.snake; g.globalAlpha=i?.8:1; g.fillRect(b[0]*20,b[1]*20,20,20); g.globalAlpha=1; g.strokeStyle=K.a; g.lineWidth=1; g.strokeRect(b[0]*20+.5,b[1]*20+.5,19,19); });
+  if(flash>0){ g.fillStyle=K.food; g.globalAlpha=flash/16; g.fillRect(0,0,600,600); g.globalAlpha=1; flash--; }
+  if(!playing){ [c,g].forEach(function(x){ x.fillStyle=K.surf; x.globalAlpha=.7; x.fillRect(0,260,600,80); x.globalAlpha=1; x.fillStyle=K.ink; x.textAlign='center'; x.textBaseline='middle'; x.font='26px "IBM Plex Sans",sans-serif'; x.fillText('click to play',300,300); }); }
+  var h=P.el[0];
+  el('snpr1').textContent='head ('+h[0]+', '+h[1]+') · food rect ('+P.food.x+', '+P.food.y+') · eaten '+P.eaten+'\neat() needs |x − '+P.food.x+'| ≤ 10 and |y − '+P.food.y+'| ≤ 10';
+  el('snpr2').textContent='head ['+G.body[0]+'] · food ['+G.food+'] · length '+G.body.length+'\n'+(queued?'queued turns: '+(G.q.length?G.q.map(function(d){ return '['+d+']'; }).join(' '):'none'):'head == [food.c, food.r] — one comparison');
+}
+function frame(t){
+  raf=null; if(!playing){ draw(); return; }
+  var dt=Math.min(250,t-(last||t)); last=t; acc1+=dt; acc2+=dt;
+  while(acc1>=1000/30){ stepP(); acc1-=1000/30; }
+  while(acc2>=100){ stepG(); acc2-=100; }
+  draw(); raf=requestAnimationFrame(frame);
+}
+function play(v){ playing=v; el('snpplay').textContent=v?'❚❚ Pause':'▶ Play'; last=0; if(!raf) raf=requestAnimationFrame(frame); }
+wrap.addEventListener('focus',function(){ play(true); });
+wrap.addEventListener('blur',function(){ play(false); });
+wrap.addEventListener('pointerdown',function(){ wrap.focus({preventScroll:true}); });
+wrap.addEventListener('keydown',function(e){ var k=KEYMAP[e.key]; if(!k) return; e.preventDefault(); key(k); });
+['snpplay','snpzone','snpqueue','snptrick','snpreset'].forEach(function(id){ nopd(el(id)); });
+on('snpplay','click',function(){ if(playing){ wrap.blur(); play(false); } else wrap.focus({preventScroll:true}); });
+on('snpzone','click',function(){ zone=!zone; this.textContent='hit zone: '+(zone?'shown':'hidden'); this.classList.toggle('on',zone); draw(); });
+on('snpqueue','click',function(){ queued=!queued; G.q=[]; this.textContent='grid input: '+(queued?'queued turns':'as in 02_grid.py'); this.classList.toggle('on',queued);
+  log(queued?'Key presses now only queue turns; each tick takes one and ignores a straight reversal.':'Back to the code of 02_grid.py: a key changes dx, dy at once, guarded against the current direction only.'); });
+on('snptrick','click',function(){
+  G.body=[[12,15],[11,15],[10,15],[9,15]]; G.dx=1; G.dy=0; G.q=[]; G.grow=false; acc2=0;
+  key('up'); key('left');
+  log(queued?'Two turns were queued: this tick goes up, the next one left. No crash.':
+    'Pressed ↑ then ← before the next move: ↑ passed (dy != 1), then ← passed too, because dx is now 0. dx, dy = −1, 0 — straight back into the neck on the next tick.');
+  if(document.activeElement!==wrap) wrap.focus({preventScroll:true}); else play(true);
+});
+on('snpreset','click',function(){ resetP(); resetG(); log('Both snakes start again.'); draw(); });
+pad('#snppad',key,wrap);
+window.addEventListener('resize',draw);
+resetP(); resetG(); log('Click the pictures or press Play.'); draw();
+})();
+
+/* ---------- the game engine: 04_states.py, plus walls (03_oop) and score (05) when asked ---------- */
+function makeGame(o){
+  var COLS=30, ROWS=30, T=20, TOP=o.score?40:0, W=COLS*T, H=ROWS*T+TOP;
+  var S={state:'menu'}, raf=null, last=0, acc=0, focused=false;
+  var high=0; if(o.hsKey){ try{ high=parseInt(localStorage.getItem(o.hsKey)||'0',10)||0; }catch(e){} }
+  S.level=o.level||0; S.high=high;
+  function walls(){ var w=[]; if(!o.walls) return w; LEVELS[S.level].split('\n').forEach(function(line,r){ for(var c=0;c<line.length;c++) if(line[c]==='#') w.push([c,r]); }); return w; }
+  function has(list,p){ for(var i=0;i<list.length;i++) if(list[i][0]===p[0]&&list[i][1]===p[1]) return true; return false; }
+  function reset(){ S.body=[o.start.slice()]; S.dx=1; S.dy=0; S.grow=false; S.q=[]; S.speed=o.speed; S.score=0; S.level=o.level||0; S.walls=walls(); }
+  function respawn(){ var b=S.body.concat(S.walls), f;
+    do{ f=[Math.floor(Math.random()*COLS),Math.floor(Math.random()*ROWS)]; }while(has(b,f));
+    S.food=f; S.points=o.score&&Math.random()<0.2?5:1; }
+  function go(to,why){ var from=S.state; S.state=to; if(o.onState) o.onState(from,to,why); emit(); }
+  function emit(){ if(o.onChange) o.onChange(S); draw(); }
+  function tick(){
+    if(S.q.length){ var d=S.q.shift(); if(!(d[0]===-S.dx&&d[1]===-S.dy)){ S.dx=d[0]; S.dy=d[1]; } }
+    if(S.grow){ S.body.push(S.body[S.body.length-1].slice()); S.grow=false; }
+    for(var i=S.body.length-1;i>0;i--){ S.body[i][0]=S.body[i-1][0]; S.body[i][1]=S.body[i-1][1]; }
+    S.body[0][0]+=S.dx; S.body[0][1]+=S.dy;
+    var h=S.body[0];
+    var why=(h[0]<0||h[0]>=COLS||h[1]<0||h[1]>=ROWS)?'hits_wall() — off the board':(has(S.body.slice(1),h)?'hits_self()':(has(S.walls,h)?'wall.hits(head) — a wall from level'+S.level+'.txt':''));
+    if(why){ go('game_over',why); return; }
+    if(h[0]===S.food[0]&&h[1]===S.food[1]){
+      S.grow=true; var len=S.body.length, msg='ate '+(S.points===5?'gold food, +5':'food, +1');
+      if(o.score){ S.score+=S.points; if(S.score>S.high){ S.high=S.score; if(o.hsKey){ try{ localStorage.setItem(o.hsKey,String(S.high)); }catch(e){} } } }
+      if(o.score && len%5===0){ S.speed++; msg+=' · len(snake.body) = '+len+', speed '+S.speed; }
+      if(o.walls && len%3===0){ S.level=(S.level+1)%3; S.walls=walls(); msg+=' · len(snake.points) = '+len+' → next_level(): level'+S.level+'.txt'; }
+      respawn(); if(o.onEat) o.onEat(msg);
+    }
+  }
+  function key(k){
+    if(S.state==='menu'&&k==='enter') go('playing','ENTER');
+    else if(S.state==='playing'){ if(k==='space') go('paused','SPACE'); else if(DIR[k]&&S.q.length<3){ S.q.push(DIR[k]); } }
+    else if(S.state==='paused'&&k==='space') go('playing','SPACE');
+    else if(S.state==='game_over'&&k==='enter'){ reset(); respawn(); go('playing','ENTER · reset()'); }
+  }
+  function draw(){
+    var K=COL(), c=prep(o.cv,W,H);
+    if(TOP){ c.fillStyle=K.surf; c.fillRect(0,0,W,TOP); c.fillStyle=K.ink; c.font='20px "IBM Plex Mono",monospace'; c.textBaseline='middle';
+      c.textAlign='left'; c.fillText('Score: '+S.score,10,TOP/2); c.textAlign='right'; c.fillStyle=K.gold; c.fillText('High:  '+S.high,W-10,TOP/2); }
+    board(c,COLS,ROWS,T,TOP,K);
+    S.walls.forEach(function(p){ c.fillStyle=K.wall; c.fillRect(p[0]*T,TOP+p[1]*T,T,T); c.strokeStyle=K.a; c.strokeRect(p[0]*T+.5,TOP+p[1]*T+.5,T-1,T-1); });
+    c.fillStyle=S.points===5?K.gold:K.food; c.fillRect(S.food[0]*T,TOP+S.food[1]*T,T,T);
+    S.body.forEach(function(b,i){ c.fillStyle=K.snake; c.globalAlpha=i?.78:1; c.fillRect(b[0]*T,TOP+b[1]*T,T,T); c.globalAlpha=1; c.strokeStyle=K.a; c.lineWidth=1; c.strokeRect(b[0]*T+.5,TOP+b[1]*T+.5,T-1,T-1); });
+    var mid=TOP+ROWS*T;
+    if(S.state==='menu') overlay(c,W,mid+TOP,[['SNAKE',1],['Press ENTER to play'],[focused?'':'(click the board first)',0,K.ink3]],K);
+    else if(S.state==='paused') overlay(c,W,mid+TOP,[['PAUSED',1],['Press SPACE to resume'],[focused?'':'(click the board to continue)',0,K.ink3]],K);
+    else if(S.state==='game_over') overlay(c,W,mid+TOP,o.score?[['GAME OVER',1],['Score: '+S.score+'   High Score: '+S.high],['Press ENTER to restart']]:[['GAME OVER',1],['Length: '+S.body.length],['Press ENTER to restart']],K);
+  }
+  function frame(t){
+    raf=null; if(S.state!=='playing'){ last=0; return; }
+    var dt=Math.min(250,t-(last||t)); last=t; acc+=dt;
+    while(acc>=1000/S.speed && S.state==='playing'){ acc-=1000/S.speed; tick(); }
+    emit(); if(S.state==='playing') raf=requestAnimationFrame(frame);
+  }
+  var _go=go; go=function(to,why){ _go(to,why); if(to==='playing'){ acc=0; last=0; if(!raf) raf=requestAnimationFrame(frame); } };
+  o.cv.addEventListener('keydown',function(e){ var k=KEYMAP[e.key]; if(!k) return; e.preventDefault(); key(k); });
+  o.cv.addEventListener('focus',function(){ focused=true; draw(); });
+  o.cv.addEventListener('blur',function(){ focused=false; if(S.state==='playing') go('paused','focus lost'); else draw(); });
+  o.cv.addEventListener('pointerdown',function(){ o.cv.focus({preventScroll:true}); });
+  window.addEventListener('resize',draw);
+  reset(); S.food=o.food.slice(); S.points=1; emit();
+  return {key:key, S:S, restart:function(level){ o.level=level; reset(); S.food=o.food.slice(); S.points=1; var f=S.state; S.state='menu'; if(o.onState&&f!=='menu') o.onState(f,'menu','new start'); emit(); },
+    clearHigh:function(){ S.high=0; try{ localStorage.removeItem(o.hsKey); }catch(e){} emit(); }, draw:draw};
+}
+
+/* ---------- 2. the game ---------- */
+(function(){
+var cv=el('sngcv'); if(!cv) return;
+var lg=function(t){ el('snglog').textContent=t; };
+var g=makeGame({cv:cv, walls:true, score:true, hsKey:'pp2-snake-high', start:[5,15], food:[10,10], speed:8, level:0,
+  onChange:function(S){
+    el('sngst').textContent=S.state;
+    el('sngln').textContent='level'+S.level+' · '+S.body.length+' · '+S.speed+'/s';
+    el('sngsc').textContent=S.score+' · '+S.high;
+    el('sngfile').textContent=S.high?String(S.high):'(no file)';
+  },
+  onState:function(from,to,why){ lg(from.toUpperCase()+' → '+to.toUpperCase()+'  ('+why+')'+(to==='game_over'&&g&&g.S.score>=g.S.high&&g.S.score>0?'\nNew high score — saved, like _save() writing highscore.txt.':'')); },
+  onEat:function(m){ lg(m); }});
+pad('#'+'sngcv ~ .ctl',g.key,cv);
+each('#sngl button',function(b){ nopd(b); b.addEventListener('click',function(){
+  each('#sngl button',function(x){ x.classList.remove('on'); }); b.classList.add('on');
+  g.restart(parseInt(b.getAttribute('data-l'),10)); lg('Starting on level'+b.getAttribute('data-l')+'.txt. Click the board, then ENTER.'); }); });
+nopd(el('snghs')); on('snghs','click',function(){ g.clearHigh(); lg('The high score is gone — like deleting highscore.txt: _load() will return 0.'); });
+lg('Click the board, then ENTER. Arrows or WASD turn, SPACE pauses.');
+})();
+
+/* ---------- 3. the state machine ---------- */
+(function(){
+var cv=el('snscv'); if(!cv) return;
+var NODES={menu:[10,110,110,50,'MENU'],playing:[200,110,130,50,'PLAYING'],paused:[480,12,140,50,'PAUSED'],game_over:[480,208,140,50,'GAME_OVER']};
+var EDGES=[['menu','playing','ENTER',0],['playing','paused','SPACE',-8],['paused','playing','SPACE',-10],['playing','game_over','hits wall / self',-12],['game_over','playing','ENTER · reset()',-12]];
+var ROWS=[['menu','ENTER → PLAYING','no','SNAKE · Press ENTER to play'],['playing','SPACE → PAUSED, arrows turn','yes, every tick','nothing extra'],
+  ['paused','SPACE → PLAYING','no — frozen','PAUSED · Press SPACE to resume'],['game_over','ENTER → reset(), PLAYING','no','GAME OVER · Length · Press ENTER']];
+var cur='menu', lastE=-1, lostF=false;
+function centre(n){ var b=NODES[n]; return [b[0]+b[2]/2,b[1]+b[3]/2]; }
+function clip(n,x,y,dx,dy){ var b=NODES[n], hw=b[2]/2, hh=b[3]/2, t=Math.min(Math.abs(hw/(dx||1e-9)),Math.abs(hh/(dy||1e-9))); return [x+dx*t,y+dy*t]; }
+function svg(){
+  var K=COL(), h='';
+  EDGES.forEach(function(e,i){
+    var a=centre(e[0]), b=centre(e[1]), dx=b[0]-a[0], dy=b[1]-a[1], L=Math.sqrt(dx*dx+dy*dy), ux=dx/L, uy=dy/L, nx=-uy*e[3], ny=ux*e[3];
+    var p=clip(e[0],a[0]+nx,a[1]+ny,ux,uy), q=clip(e[1],b[0]+nx,b[1]+ny,-ux,-uy), hot=i===lastE;
+    var col=hot?'var(--prime)':'var(--ink-3)', w=hot?3.5:1.6, ex=q[0]-ux*10, ey=q[1]-uy*10;
+    h+='<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+ex+'" y2="'+ey+'" style="stroke:'+col+'" stroke-width="'+w+'"'+(e[4]?' stroke-dasharray="5 4"':'')+'/>';
+    h+='<polygon points="'+q[0]+','+q[1]+' '+(ex-uy*5)+','+(ey+ux*5)+' '+(ex+uy*5)+','+(ey-ux*5)+'" style="fill:'+col+'"/>';
+    var lx=e[3]?nx/Math.abs(e[3])*(e[4]?12:22):0, ly=e[3]?ny/Math.abs(e[3])*(e[4]?12:22):0, tt=e[4]?0.2:0.5, mx=p[0]+(q[0]-p[0])*tt+lx-(e[4]?8:0), my=p[1]+(q[1]-p[1])*tt+ly+4-(e[3]===0?10:0);
+    h+='<text x="'+mx+'" y="'+my+'" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11.5" style="fill:'+(hot?'var(--prime)':'var(--ink-2)')+';font-weight:'+(hot?700:500)+'">'+e[2]+'</text>';
+  });
+  Object.keys(NODES).forEach(function(n){ var b=NODES[n], on_=n===cur;
+    h+='<rect x="'+b[0]+'" y="'+b[1]+'" width="'+b[2]+'" height="'+b[3]+'" rx="10" style="fill:'+(on_?'var(--accent)':'var(--surface-2)')+';stroke:'+(on_?'var(--accent)':'var(--line)')+'" stroke-width="2"/>';
+    h+='<text x="'+(b[0]+b[2]/2)+'" y="'+(b[1]+b[3]/2+5)+'" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="14" style="fill:'+(on_?'#fff':'var(--ink)')+';font-weight:600">'+b[4]+'</text>';
+  });
+  h+='<text x="550" y="80" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" style="fill:'+(lostF?'var(--prime)':'var(--ink-3)')+';font-weight:'+(lostF?700:400)+'">also: focus lost (page only)</text>';
+  el('snssvg').innerHTML=h;
+  var t='<div class="tw"><table><thead><tr><th>state</th><th>keys</th><th>snake moves?</th><th>drawn on top</th></tr></thead><tbody>';
+  ROWS.forEach(function(r){ var on_=r[0]===cur, st=on_?' style="background:var(--accent-soft);color:var(--accent-ink);font-weight:600"':'';
+    t+='<tr><td class="k mono"'+st+'>'+r[0].toUpperCase()+'</td><td'+st+'>'+r[1]+'</td><td'+st+'>'+r[2]+'</td><td'+st+'>'+r[3]+'</td></tr>'; });
+  el('snstab').innerHTML=t+'</tbody></table></div>';
+}
+var g=makeGame({cv:cv, walls:false, score:false, start:[15,15], food:[10,10], speed:10,
+  onState:function(from,to,why){
+    cur=to; lastE=-1; lostF=why==='focus lost';
+    EDGES.forEach(function(e,i){ if(!lostF&&e[0]===from&&e[1]===to) lastE=i; });
+    el('snslog').textContent='state = State.'+to.toUpperCase()+'   (was '+from.toUpperCase()+', because: '+why+')'+(to==='game_over'?'\nThe world is still drawn; GAME OVER goes on top.':'');
+    svg();
+  }});
+pad('#'+'snstab ~ .ctl',g.key,cv);
+el('snslog').textContent='state = State.MENU — click the board and press ENTER.';
+svg();
+})();
+})();
+
+</script>
+</body></html>

@@ -1,0 +1,1524 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pygame II</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<link rel="stylesheet" href="assets/notes.css?v=20261220155126">
+<link rel="stylesheet" href="assets/present.css?v=20261220155126">
+<link rel="stylesheet" href="assets/py.css?v=20261220155126">
+</head><body>
+<div class="wrap">
+
+<header class="masthead">
+  <div class="eyebrow">PP2 2027 · KBTU · Lecture 12</div>
+  <h1>Pygame II — <em>mouse, sprites, collisions</em></h1>
+  <p class="dek">Reading the mouse and building a small paint program, then sprites and groups, collisions, timer events and <code>kill()</code> — and all of it together in a racing game.</p>
+  <div class="facts"><span class="fact">Length <b>~100 min</b></span><span class="fact">Beats <b>8</b></span><span class="fact">Live demos <b>5</b></span><span class="fact">Programs <b>10 · week11/</b></span></div>
+</header>
+
+<div class="cols">
+
+<nav class="rail" aria-label="Running order">
+  <div class="rail-h">Running order</div>
+  <div class="part">I · Mouse and paint</div>
+  <ol>
+    <li><a href="#b1"><span class="n">01</span><span>Mouse events</span><span class="t">14′</span></a></li>
+    <li><a href="#b2"><span class="n">02</span><span>Freehand drawing</span><span class="t">11′</span></a></li>
+    <li><a href="#b3"><span class="n">03</span><span>Rectangles, base_layer</span><span class="t">16′</span></a></li>
+  </ol>
+  <div class="part">II · Sprites</div>
+  <ol>
+    <li><a href="#b4"><span class="n">04</span><span>Sprite and Group</span><span class="t">12′</span></a></li>
+    <li><a href="#b5"><span class="n">05</span><span>Player, enemy, collisions</span><span class="t">17′</span></a></li>
+    <li><a href="#b6"><span class="n">06</span><span>USEREVENT and kill()</span><span class="t">12′</span></a></li>
+  </ol>
+  <div class="part">III · Racer</div>
+  <ol>
+    <li><a href="#b7"><span class="n">07</span><span>racer.py</span><span class="t">14′</span></a></li>
+    <li><a href="#b8"><span class="n">08</span><span>Summary</span><span class="t">4′</span></a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="beat" id="b1">
+  <div class="beat-head">
+    <div class="beat-n">01</div>
+    <div>
+      <h2>Mouse events — <span class="mono">paint/01.py</span></h2>
+      <div class="sub"><span>14 min</span> <span>demo: mouse</span> <span>pygame</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Ten programs, each built on the previous one</h4><p>Every example is built piece by piece: copy a step, read what it does, add the next one on top. By the end of a section you have the whole file.</p><div style="margin-top:10px"></div><div class="tw"><table><thead><tr><th>File</th><th>What it adds</th></tr></thead><tbody><tr><td class="k"><span class="mono">paint/01.py</span></td><td>mouse events, printed to the console</td></tr><tr><td class="k"><span class="mono">paint/02.py</span></td><td>freehand drawing with lines</td></tr><tr><td class="k"><span class="mono">paint/03.py</span></td><td>a rectangle tool — and a trail bug</td></tr><tr><td class="k"><span class="mono">paint/04.py</span></td><td>rubber-band preview with <code>base_layer</code></td></tr><tr><td class="k"><span class="mono">01.py</span></td><td>one sprite</td></tr><tr><td class="k"><span class="mono">02.py</span></td><td>a group of sprites — falling stars</td></tr><tr><td class="k"><span class="mono">03.py</span></td><td>a player and an enemy</td></tr><tr><td class="k"><span class="mono">04.py</span></td><td>collisions and a score</td></tr><tr><td class="k"><span class="mono">05.py</span></td><td>a <code>USEREVENT</code> timer and <code>sprite.kill()</code></td></tr><tr><td class="k"><span class="mono">racer.py</span></td><td>the final game</td></tr></tbody></table></div><div style="margin-top:10px"></div><p>Pygame opens its own window, so these programs do not run on this page — the demos above imitate them. On your computer: <code>pip install pygame</code> (inside your virtual environment), then <code>python3 paint/01.py</code>. The files are in <span class="mono">week11/</span> of the course repository.</p></div>
+    <div class="card pad board"><h4>Three mouse events</h4><div class="tw"><table><thead><tr><th>Event</th><th>When</th><th>Attributes</th></tr></thead><tbody><tr><td class="k"><code>MOUSEBUTTONDOWN</code></td><td>a button is pressed</td><td><code>pos</code>, <code>button</code>: 1 left, 2 middle, 3 right</td></tr><tr><td class="k"><code>MOUSEMOTION</code></td><td>the mouse moved over the window</td><td><code>pos</code>, <code>rel</code> (the move since last time), <code>buttons</code> (which are held)</td></tr><tr><td class="k"><code>MOUSEBUTTONUP</code></td><td>a button is released</td><td><code>pos</code>, <code>button</code></td></tr></tbody></table></div><p style="margin-top:12px">DOWN and UP together give the pattern "is the user dragging right now?": a flag set on DOWN and cleared on UP.</p></div>
+    <div class="card pad demo"><h4>Demo · the events pygame would hand you</h4><div class="ctl"><div class="seg" id="msview"><button data-v="ev" class=on>raw events</button><button data-v="con">console of paint/01.py</button></div><button id="msclear">Clear log</button></div><div class="readout" style="margin-top:0;margin-bottom:10px"><div class="stat"><div class="lab">event.pos</div><div class="val" id="mspos" style="font-size:1.05rem">—</div></div><div class="stat good"><div class="lab">LMBpressed</div><div class="val" id="mslmb" style="font-size:1.05rem">—</div></div><div class="stat"><div class="lab">THICKNESS</div><div class="val" id="msth" style="font-size:1.05rem">—</div></div><div class="stat"><div class="lab">MOUSEMOTION events</div><div class="val" id="msn" style="font-size:1.05rem">—</div></div></div><canvas id="mscv" width="640" height="300" tabindex="0" aria-label="mouse events area" style="width:100%;max-width:640px;height:auto;display:block;margin:0 auto 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);touch-action:none;outline:none;cursor:crosshair"></canvas><pre class="out" id="mslog" style="height:190px;overflow:auto;margin-top:4px"></pre><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Move, click and drag over the box — left, middle and right buttons, and the wheel. Click it first, then <kbd>+</kbd> / <kbd>-</kbd> change THICKNESS as in paint/01.py. Coordinates are in window pixels, (0, 0) is the top-left corner, y grows <em>down</em>. <code>event.rel</code> is the move since the previous MOUSEMOTION, <code>event.buttons</code> says which buttons are held during the move. Note how many MOUSEMOTION events one quick swipe produces — and how far apart their positions are.</p></div>
+    <div class="card pad board"><h4>Building paint/01.py</h4><p><strong>Goal:</strong> understand mouse events. We do NOT draw anything yet — we just print events to the console.</p><p style="margin-top:16px"><strong>Step 1 — window boilerplate</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"01 - Mouse Events"</span>)
+clock = pygame.time.Clock()</pre><div style="margin-top:10px"></div><p>We initialize Pygame, open an 800×600 window, and create a <code>Clock</code> that will cap the frame rate.</p><p style="margin-top:16px"><strong>Step 2 — main loop with QUIT</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre><div style="margin-top:10px"></div><p>The <code>for event in pygame.event.get()</code> loop is how Pygame hands us input. <code>pygame.QUIT</code> fires when the user closes the window. <code>clock.tick(60)</code> keeps the game at 60 FPS.</p><p style="margin-top:10px">Run the file now — you should get an empty window that closes cleanly.</p><p style="margin-top:16px"><strong>Step 3 — detect left mouse button down</strong></p><div style="margin-top:4px"></div><p>Add two state variables <strong>before</strong> the loop:</p><div style="margin-top:10px"></div><pre>LMBpressed = <span class="k">False</span>
+THICKNESS = 5</pre><div style="margin-top:10px"></div><p>And inside the event loop, right after the <code>QUIT</code> check:</p><div style="margin-top:10px"></div><pre>        <span class="k">if</span> event.type == pygame.MOUSEBUTTONDOWN <span class="k">and</span> event.button == 1:
+            print(<span class="s">"LMB pressed!"</span>)
+            LMBpressed = <span class="k">True</span></pre><div style="margin-top:10px"></div><p><code>event.button == 1</code> means the left mouse button. <code>LMBpressed</code> will later tell us "keep drawing while the button is held".</p><p style="margin-top:16px"><strong>Step 4 — mouse motion</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>        <span class="k">if</span> event.type == pygame.MOUSEMOTION:
+            print(<span class="s">f"pos: {event.pos}  LMB: {LMBpressed}"</span>)</pre><div style="margin-top:10px"></div><p><code>MOUSEMOTION</code> fires whenever the mouse moves over the window. <code>event.pos</code> is a <code>(x, y)</code> tuple with the current position.</p><p style="margin-top:16px"><strong>Step 5 — left mouse button up</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>        <span class="k">if</span> event.type == pygame.MOUSEBUTTONUP <span class="k">and</span> event.button == 1:
+            print(<span class="s">"LMB released!"</span>)
+            LMBpressed = <span class="k">False</span></pre><div style="margin-top:10px"></div><p>Release resets our flag. Together <code>DOWN</code> + <code>UP</code> give us the "is the user dragging right now?" pattern.</p><p style="margin-top:16px"><strong>Step 6 — change thickness with <code>+</code> / <code>-</code></strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_EQUALS:
+                THICKNESS += 1
+                print(<span class="s">f"thickness: {THICKNESS}"</span>)
+            <span class="k">if</span> event.key == pygame.K_MINUS:
+                THICKNESS = max(1, THICKNESS - 1)
+                print(<span class="s">f"thickness: {THICKNESS}"</span>)</pre><div style="margin-top:10px"></div><p><code>K_EQUALS</code> is the <code>=</code>/<code>+</code> key. <code>max(1, …)</code> prevents the thickness from going below 1.</p><p style="margin-top:10px"><strong>Test:</strong> click, move, release — watch the console output.</p><div style="margin-top:10px"></div><details class="code"><summary>the whole file — week11/paint/01.py<span class="lines">46 lines</span></summary><pre><span class="k">import</span> pygame
+
+<span class="c"># Mouse events:</span>
+<span class="c">#   MOUSEBUTTONDOWN  — button pressed  (event.button: 1=LMB, 2=MMB, 3=RMB)</span>
+<span class="c">#   MOUSEMOTION      — mouse moved     (event.pos, event.rel)</span>
+<span class="c">#   MOUSEBUTTONUP    — button released (event.button)</span>
+
+pygame.init()
+
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"01 - Mouse Events"</span>)
+clock = pygame.time.Clock()
+
+LMBpressed = <span class="k">False</span>
+THICKNESS = 5
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+        <span class="k">if</span> event.type == pygame.MOUSEBUTTONDOWN <span class="k">and</span> event.button == 1:
+            print(<span class="s">"LMB pressed!"</span>)
+            LMBpressed = <span class="k">True</span>
+
+        <span class="k">if</span> event.type == pygame.MOUSEMOTION:
+            print(<span class="s">f"pos: {event.pos}  LMB: {LMBpressed}"</span>)
+
+        <span class="k">if</span> event.type == pygame.MOUSEBUTTONUP <span class="k">and</span> event.button == 1:
+            print(<span class="s">"LMB released!"</span>)
+            LMBpressed = <span class="k">False</span>
+
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_EQUALS:
+                THICKNESS += 1
+                print(<span class="s">f"thickness: {THICKNESS}"</span>)
+            <span class="k">if</span> event.key == pygame.K_MINUS:
+                THICKNESS = max(1, THICKNESS - 1)
+                print(<span class="s">f"thickness: {THICKNESS}"</span>)
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre></details></div>
+  </div>
+</section>
+
+<section class="beat" id="b2">
+  <div class="beat-head">
+    <div class="beat-n">02</div>
+    <div>
+      <h2>Freehand drawing — <span class="mono">paint/02.py</span></h2>
+      <div class="sub"><span>11 min</span> <span>demo: paint</span> <span>pygame</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>The idea</h4><p><strong>Goal:</strong> actually draw on the screen while LMB is held. If we drew "dots" at the current mouse position, fast movement would leave gaps, because <code>MOUSEMOTION</code> does not fire on every pixel. Fix: draw a <strong>line</strong> from the previous position to the current one every frame.</p><p style="margin-top:12px">Two pairs of coordinates do the work: <code>prev</code> — where the mouse was in the previous frame, <code>curr</code> — where it is now. Events only update <code>curr</code>; the drawing happens once per frame, outside the event loop.</p></div>
+    <div class="card pad demo"><h4>Demo · dots or lines</h4><div class="ctl"><div class="seg" id="frmode"><button data-v="dot">a dot at each MOUSEMOTION</button><button data-v="line" class=on>a line prev → curr every frame (02.py)</button></div><label style="display:inline-flex;gap:6px;align-items:center;font-size:.85rem"><input type="checkbox" id="frsync" checked>on press: prev = curr = event.pos</label><button id="frclear">C — clear</button></div><div class="readout" style="margin-top:0;margin-bottom:10px"><div class="stat"><div class="lab">THICKNESS</div><div class="val" id="frth" style="font-size:1.05rem">—</div></div><div class="stat"><div class="lab">motion events in the last stroke</div><div class="val" id="frev" style="font-size:1.05rem">—</div></div><div class="stat"><div class="lab">frames in the last stroke</div><div class="val" id="frfr" style="font-size:1.05rem">—</div></div></div><canvas id="frcv" width="640" height="300" tabindex="0" aria-label="freehand canvas" style="width:100%;max-width:640px;height:auto;display:block;margin:0 auto 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);touch-action:none;outline:none;cursor:crosshair"></canvas><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Scribble fast. With dots the stroke breaks into beads: the mouse jumps many pixels between two MOUSEMOTION events. With lines each frame joins the previous position to the current one, so there are no gaps. Untick the box and start a new stroke: the first segment then starts from wherever the previous stroke ended — that is why 02.py sets both <code>prev</code> and <code>curr</code> on MOUSEBUTTONDOWN.</p></div>
+    <div class="card pad board"><h4>Building paint/02.py</h4><p style="margin-top:16px"><strong>Step 1 — setup + state</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">import</span> pygame
+
+pygame.init()
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"02 - Freehand Lines"</span>)
+clock = pygame.time.Clock()
+
+LMBpressed = <span class="k">False</span>
+THICKNESS = 5
+
+currX = currY = 0
+prevX = prevY = 0</pre><div style="margin-top:10px"></div><p>Two pairs of coordinates: <code>prev*</code> (where we were last frame) and <code>curr*</code> (where we are now).</p><p style="margin-top:16px"><strong>Step 2 — main loop skeleton</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre><div style="margin-top:10px"></div><p style="margin-top:16px"><strong>Step 3 — on press, sync <code>prev</code> and <code>curr</code></strong></p><div style="margin-top:4px"></div><p>Inside the event loop:</p><div style="margin-top:10px"></div><pre>        <span class="k">if</span> event.type == pygame.MOUSEBUTTONDOWN <span class="k">and</span> event.button == 1:
+            LMBpressed = <span class="k">True</span>
+            prevX, prevY = event.pos
+            currX, currY = event.pos</pre><div style="margin-top:10px"></div><p>If we skipped this, the first line of a stroke would be drawn from <code>(0, 0)</code> to the current position.</p><p style="margin-top:16px"><strong>Step 4 — track motion</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>        <span class="k">if</span> event.type == pygame.MOUSEMOTION:
+            <span class="k">if</span> LMBpressed:
+                currX, currY = event.pos
+
+        <span class="k">if</span> event.type == pygame.MOUSEBUTTONUP <span class="k">and</span> event.button == 1:
+            LMBpressed = <span class="k">False</span></pre><div style="margin-top:10px"></div><p>We don't draw inside the event — we only update <code>curr*</code>.</p><p style="margin-top:16px"><strong>Step 5 — draw the line every frame</strong></p><div style="margin-top:4px"></div><p><strong>Outside</strong> the event loop, before <code>pygame.display.flip()</code>:</p><div style="margin-top:10px"></div><pre>    <span class="k">if</span> LMBpressed:
+        pygame.draw.line(screen, <span class="s">"red"</span>, (prevX, prevY), (currX, currY), THICKNESS)
+
+    prevX, prevY = currX, currY</pre><div style="margin-top:10px"></div><p>Every frame we draw a short line segment and then shift <code>prev ← curr</code> for the next frame. Because <code>screen</code> is never cleared, segments accumulate into a continuous stroke.</p><p style="margin-top:16px"><strong>Step 6 — thickness and clear key</strong></p><div style="margin-top:4px"></div><p>Add to <code>KEYDOWN</code>:</p><div style="margin-top:10px"></div><pre>        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_EQUALS:
+                THICKNESS += 1
+            <span class="k">if</span> event.key == pygame.K_MINUS:
+                THICKNESS = max(1, THICKNESS - 1)
+            <span class="k">if</span> event.key == pygame.K_c:
+                screen.fill(<span class="s">"black"</span>)</pre><div style="margin-top:10px"></div><p>Press <code>C</code> to wipe the canvas.</p><p style="margin-top:10px"><strong>Test:</strong> draw fast scribbles. No gaps.</p><div style="margin-top:10px"></div><details class="code"><summary>the whole file — week11/paint/02.py<span class="lines">56 lines</span></summary><pre><span class="k">import</span> pygame
+
+<span class="c"># Freehand drawing using smooth lines.</span>
+<span class="c"># Problem with dots (rect): gaps appear when mouse moves fast.</span>
+<span class="c"># Solution: draw a LINE from (prevX, prevY) to (currX, currY) every frame.</span>
+
+pygame.init()
+
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"02 - Freehand Lines"</span>)
+clock = pygame.time.Clock()
+
+LMBpressed = <span class="k">False</span>
+THICKNESS = 5
+
+currX = currY = 0
+prevX = prevY = 0
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+        <span class="k">if</span> event.type == pygame.MOUSEBUTTONDOWN <span class="k">and</span> event.button == 1:
+            LMBpressed = <span class="k">True</span>
+            <span class="c"># on first press, prev = curr to avoid line from (0,0)</span>
+            prevX, prevY = event.pos
+            currX, currY = event.pos
+
+        <span class="k">if</span> event.type == pygame.MOUSEMOTION:
+            <span class="k">if</span> LMBpressed:
+                currX, currY = event.pos   <span class="c"># update current position</span>
+
+        <span class="k">if</span> event.type == pygame.MOUSEBUTTONUP <span class="k">and</span> event.button == 1:
+            LMBpressed = <span class="k">False</span>
+
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_EQUALS:
+                THICKNESS += 1
+            <span class="k">if</span> event.key == pygame.K_MINUS:
+                THICKNESS = max(1, THICKNESS - 1)
+            <span class="k">if</span> event.key == pygame.K_c:
+                screen.fill(<span class="s">"black"</span>)
+
+    <span class="k">if</span> LMBpressed:
+        pygame.draw.line(screen, <span class="s">"red"</span>, (prevX, prevY), (currX, currY), THICKNESS)
+
+    <span class="c"># save current as previous for next frame</span>
+    prevX, prevY = currX, currY
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre></details></div>
+  </div>
+</section>
+
+<section class="beat" id="b3">
+  <div class="beat-head">
+    <div class="beat-n">03</div>
+    <div>
+      <h2>The rectangle tool and the rubber band — <span class="mono">paint/03.py</span>, <span class="mono">04.py</span></h2>
+      <div class="sub"><span>16 min</span> <span>demo: rectangle</span> <span>pygame</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Two problems</h4><p><strong>Goal:</strong> click and drag to draw a rectangle. We'll hit a problem: <code>pygame.Rect(x, y, w, h)</code> doesn't render correctly when <code>w</code> or <code>h</code> is negative. If you drag up or left, nothing appears. We fix that with a helper.</p><div style="margin-top:4px"></div><p><strong>Goal:</strong> kill the trail bug. We can't just <code>screen.fill("black")</code> before each preview — that would wipe finished shapes too. Instead we keep <strong>two</strong> surfaces.</p><p style="margin-top:12px">A screen is just pixels: whatever you drew stays there until something paints over it. 04.py keeps a second Surface, <code>base_layer</code>, with only the finished shapes, and rebuilds the screen from it before every preview.</p></div>
+    <div class="card pad demo"><h4>Demo · rectangle tool, with and without <code>base_layer</code></h4><div class="ctl"><div class="seg" id="rcmode"><button data-v="03" class=on>03.py — draw on screen</button><button data-v="04">04.py — base_layer</button></div><label style="display:inline-flex;gap:6px;align-items:center;font-size:.85rem"><input type="checkbox" id="rccalc" checked>calculate_rect (min / abs)</label><button id="rcclear">C — clear</button><button id="rcscr">clear screen only</button></div><div class="readout" style="margin-top:0;margin-bottom:10px"><div class="stat"><div class="lab">Rect(x, y, w, h)</div><div class="val" id="rcrect" style="font-size:1.05rem">—</div></div><div class="stat"><div class="lab">previews drawn this drag</div><div class="val" id="rcprev" style="font-size:1.05rem">—</div></div><div class="stat good"><div class="lab">committed rectangles</div><div class="val" id="rcdone" style="font-size:1.05rem">—</div></div></div><canvas id="rccv" width="640" height="300" tabindex="0" aria-label="rectangle canvas" style="width:100%;max-width:640px;height:auto;display:block;margin:0 auto 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);touch-action:none;outline:none;cursor:crosshair"></canvas><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Drag to draw. In <strong>03.py</strong> every MOUSEMOTION draws one more preview on the same screen, and nothing ever erases them — the "rainbow" trail. In <strong>04.py</strong> each motion first copies <code>base_layer</code> (only finished shapes) onto the screen, then draws the one current preview. Untick <em>calculate_rect</em> and drag up or to the left: the width or height becomes negative and the rectangle does not appear. In 04.py, <em>clear screen only</em> shows why C must clear both layers — the next motion brings everything back from <code>base_layer</code>.</p></div>
+    <div class="card pad board"><h4>Building paint/03.py</h4><p style="margin-top:16px"><strong>Step 1 — the <code>calculate_rect</code> helper</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">def</span> calculate_rect(x1, y1, x2, y2):
+    <span class="k">return</span> pygame.Rect(
+        min(x1, x2),
+        min(y1, y2),
+        abs(x1 - x2),
+        abs(y1 - y2)
+    )</pre><div style="margin-top:10px"></div><p>Always returns a valid rect regardless of drag direction.</p><p style="margin-top:16px"><strong>Step 2 — setup and state</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">import</span> pygame
+
+pygame.init()
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"03 - Rectangle Tool"</span>)
+clock = pygame.time.Clock()
+
+LMBpressed = <span class="k">False</span>
+THICKNESS = 3
+startX = startY = 0
+currX  = currY  = 0</pre><div style="margin-top:10px"></div><p style="margin-top:16px"><strong>Step 3 — remember where the drag started</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>        <span class="k">if</span> event.type == pygame.MOUSEBUTTONDOWN <span class="k">and</span> event.button == 1:
+            LMBpressed = <span class="k">True</span>
+            startX, startY = event.pos</pre><div style="margin-top:10px"></div><p style="margin-top:16px"><strong>Step 4 — live preview on motion</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>        <span class="k">if</span> event.type == pygame.MOUSEMOTION:
+            <span class="k">if</span> LMBpressed:
+                currX, currY = event.pos
+                pygame.draw.rect(
+                    screen, <span class="s">"red"</span>,
+                    calculate_rect(startX, startY, currX, currY),
+                    THICKNESS
+                )</pre><div style="margin-top:10px"></div><p>A <code>THICKNESS</code> &gt; 0 as the last argument draws the rect outline only.</p><p style="margin-top:16px"><strong>Step 5 — commit on release</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>        <span class="k">if</span> event.type == pygame.MOUSEBUTTONUP <span class="k">and</span> event.button == 1:
+            LMBpressed = <span class="k">False</span>
+            currX, currY = event.pos
+            pygame.draw.rect(
+                screen, <span class="s">"red"</span>,
+                calculate_rect(startX, startY, currX, currY),
+                THICKNESS
+            )</pre><div style="margin-top:10px"></div><p style="margin-top:16px"><strong>Step 6 — thickness / clear</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_EQUALS:
+                THICKNESS += 1
+            <span class="k">if</span> event.key == pygame.K_MINUS:
+                THICKNESS = max(1, THICKNESS - 1)
+            <span class="k">if</span> event.key == pygame.K_c:
+                screen.fill(<span class="s">"black"</span>)</pre><div style="margin-top:10px"></div><p><strong>Test it. You will see a bug:</strong> while dragging, every intermediate preview stays on screen, so you get a "rainbow of rectangles". Step 4 will fix that.</p><div style="margin-top:10px"></div><details class="code"><summary>the whole file — week11/paint/03.py<span class="lines">72 lines</span></summary><pre><span class="k">import</span> pygame
+
+<span class="c"># Rectangle drawing tool.</span>
+<span class="c"># Problem: pygame.Rect(x, y, w, h) requires POSITIVE width and height.</span>
+<span class="c"># If the user drags up or left, w/h become negative → rect doesn't draw.</span>
+<span class="c"># Solution: calculate_rect() always returns a valid rect regardless of drag direction.</span>
+
+pygame.init()
+
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"03 - Rectangle Tool"</span>)
+clock = pygame.time.Clock()
+
+LMBpressed = <span class="k">False</span>
+THICKNESS = 3
+
+startX = startY = 0
+currX  = currY  = 0
+
+
+<span class="k">def</span> calculate_rect(x1, y1, x2, y2):
+    <span class="s">"""Return a valid Rect from any two corner points (handles negative w/h)."""</span>
+    <span class="k">return</span> pygame.Rect(
+        min(x1, x2),
+        min(y1, y2),
+        abs(x1 - x2),
+        abs(y1 - y2)
+    )
+
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+        <span class="k">if</span> event.type == pygame.MOUSEBUTTONDOWN <span class="k">and</span> event.button == 1:
+            LMBpressed = <span class="k">True</span>
+            startX, startY = event.pos
+
+        <span class="k">if</span> event.type == pygame.MOUSEMOTION:
+            <span class="k">if</span> LMBpressed:
+                currX, currY = event.pos
+                <span class="c"># draw preview while dragging (leaves trail — see 04.py for fix)</span>
+                pygame.draw.rect(
+                    screen, <span class="s">"red"</span>,
+                    calculate_rect(startX, startY, currX, currY),
+                    THICKNESS
+                )
+
+        <span class="k">if</span> event.type == pygame.MOUSEBUTTONUP <span class="k">and</span> event.button == 1:
+            LMBpressed = <span class="k">False</span>
+            currX, currY = event.pos
+            pygame.draw.rect(
+                screen, <span class="s">"red"</span>,
+                calculate_rect(startX, startY, currX, currY),
+                THICKNESS
+            )
+
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_EQUALS:
+                THICKNESS += 1
+            <span class="k">if</span> event.key == pygame.K_MINUS:
+                THICKNESS = max(1, THICKNESS - 1)
+            <span class="k">if</span> event.key == pygame.K_c:
+                screen.fill(<span class="s">"black"</span>)
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre></details></div>
+    <div class="card pad board"><h4>Building paint/04.py</h4><p style="margin-top:16px"><strong>Step 1 — a second surface</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>screen     = pygame.display.set_mode((WIDTH, HEIGHT))
+base_layer = pygame.Surface((WIDTH, HEIGHT))   <span class="c"># starts black</span></pre><div style="margin-top:10px"></div><p><code>base_layer</code> holds only the <strong>committed</strong> drawings. <code>screen</code> is what the user sees, including the live preview.</p><p style="margin-top:16px"><strong>Step 2 — restore + preview on motion</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>        <span class="k">if</span> event.type == pygame.MOUSEMOTION:
+            <span class="k">if</span> LMBpressed:
+                currX, currY = event.pos
+                screen.blit(base_layer, (0, 0))
+                pygame.draw.rect(
+                    screen, <span class="s">"red"</span>,
+                    calculate_rect(startX, startY, currX, currY),
+                    THICKNESS
+                )</pre><div style="margin-top:10px"></div><p>Order matters: <strong>first</strong> restore the canvas from <code>base_layer</code>, <strong>then</strong> draw the preview on top. That way the old previews vanish but finished shapes stay.</p><p style="margin-top:16px"><strong>Step 3 — commit on release</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>        <span class="k">if</span> event.type == pygame.MOUSEBUTTONUP <span class="k">and</span> event.button == 1:
+            LMBpressed = <span class="k">False</span>
+            currX, currY = event.pos
+            pygame.draw.rect(
+                screen, <span class="s">"red"</span>,
+                calculate_rect(startX, startY, currX, currY),
+                THICKNESS
+            )
+            base_layer.blit(screen, (0, 0))</pre><div style="margin-top:10px"></div><p>After the final rect is drawn on <code>screen</code>, we copy the whole <code>screen</code> back into <code>base_layer</code> — that's the "commit".</p><p style="margin-top:16px"><strong>Step 4 — clear BOTH layers</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>            <span class="k">if</span> event.key == pygame.K_c:
+                screen.fill(<span class="s">"black"</span>)
+                base_layer.fill(<span class="s">"black"</span>)</pre><div style="margin-top:10px"></div><p>If you only clear <code>screen</code>, the next <code>MOUSEMOTION</code> would restore everything back from <code>base_layer</code>.</p><p style="margin-top:10px"><strong>Test:</strong> draw many rectangles. No trail. Existing shapes survive.</p><p style="margin-top:10px;color:var(--ink-3)">Optional: open <code>paint/01_.py</code> for a combined <code>LINE</code>/<code>RECT</code> version, useful as a second look at the same mechanics.</p><div style="margin-top:10px"></div><details class="code"><summary>the whole file — week11/paint/04.py<span class="lines">80 lines</span></summary><pre><span class="k">import</span> pygame
+
+<span class="c"># Rubber-band rectangle preview using a base_layer Surface.</span>
+<span class="c">#</span>
+<span class="c"># Problem in 03.py: every MOUSEMOTION draws a new rect on top of the last one</span>
+<span class="c"># → the screen fills with overlapping rectangles during drag.</span>
+<span class="c">#</span>
+<span class="c"># Bad fix: screen.fill() before each preview → erases everything the user drew.</span>
+<span class="c">#</span>
+<span class="c"># Correct fix: base_layer</span>
+<span class="c">#   - base_layer stores the "committed" canvas (only finished rectangles)</span>
+<span class="c">#   - on MOUSEMOTION: restore screen from base_layer, then draw the current preview</span>
+<span class="c">#   - on MOUSEBUTTONUP: draw the final rect, then save screen → base_layer</span>
+
+pygame.init()
+
+WIDTH, HEIGHT = 800, 600
+screen     = pygame.display.set_mode((WIDTH, HEIGHT))
+base_layer = pygame.Surface((WIDTH, HEIGHT))   <span class="c"># starts black (all zeros)</span>
+pygame.display.set_caption(<span class="s">"04 - Rubber-band Preview (base_layer)"</span>)
+clock = pygame.time.Clock()
+
+LMBpressed = <span class="k">False</span>
+THICKNESS = 3
+
+startX = startY = 0
+currX  = currY  = 0
+
+
+<span class="k">def</span> calculate_rect(x1, y1, x2, y2):
+    <span class="k">return</span> pygame.Rect(min(x1, x2), min(y1, y2), abs(x1 - x2), abs(y1 - y2))
+
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+        <span class="k">if</span> event.type == pygame.MOUSEBUTTONDOWN <span class="k">and</span> event.button == 1:
+            LMBpressed = <span class="k">True</span>
+            startX, startY = event.pos
+
+        <span class="k">if</span> event.type == pygame.MOUSEMOTION:
+            <span class="k">if</span> LMBpressed:
+                currX, currY = event.pos
+                <span class="c"># Step 1: restore the committed canvas</span>
+                screen.blit(base_layer, (0, 0))
+                <span class="c"># Step 2: draw the live preview on top</span>
+                pygame.draw.rect(
+                    screen, <span class="s">"red"</span>,
+                    calculate_rect(startX, startY, currX, currY),
+                    THICKNESS
+                )
+
+        <span class="k">if</span> event.type == pygame.MOUSEBUTTONUP <span class="k">and</span> event.button == 1:
+            LMBpressed = <span class="k">False</span>
+            currX, currY = event.pos
+            <span class="c"># Draw the final rectangle</span>
+            pygame.draw.rect(
+                screen, <span class="s">"red"</span>,
+                calculate_rect(startX, startY, currX, currY),
+                THICKNESS
+            )
+            <span class="c"># Commit: save the current screen into base_layer</span>
+            base_layer.blit(screen, (0, 0))
+
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_EQUALS:
+                THICKNESS += 1
+            <span class="k">if</span> event.key == pygame.K_MINUS:
+                THICKNESS = max(1, THICKNESS - 1)
+            <span class="k">if</span> event.key == pygame.K_c:
+                screen.fill(<span class="s">"black"</span>)
+                base_layer.fill(<span class="s">"black"</span>)   <span class="c"># clear both layers!</span>
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre></details><p style="margin-top:12px">The lecture notes also mention <span class="mono">paint/01_.py</span>, a combined LINE / RECT version. It is not in the repository.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b4">
+  <div class="beat-head">
+    <div class="beat-n">04</div>
+    <div>
+      <h2>A sprite and a group — <span class="mono">01.py</span>, <span class="mono">02.py</span></h2>
+      <div class="sub"><span>12 min</span> <span>pygame</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>What a sprite is</h4><p><strong>Goal:</strong> introduce <code>pygame.sprite.Sprite</code>. A sprite is just an object with two attributes Pygame needs: - <code>self.image</code> — the <code>Surface</code> to draw - <code>self.rect</code> — where to draw it</p><div style="margin-top:10px"></div><div class="tw"><table><thead><tr><th></th><th>What it does</th></tr></thead><tbody><tr><td class="k"><code>super().__init__()</code></td><td>required — registers the sprite so groups can hold it</td></tr><tr><td class="k"><code>self.image</code></td><td>the picture, a Surface</td></tr><tr><td class="k"><code>self.rect</code></td><td>where it is and how big — also what collisions are checked with</td></tr><tr><td class="k"><code>update()</code></td><td>your method: move, check edges; <code>group.update()</code> calls it for every member</td></tr><tr><td class="k"><code>group.draw(screen)</code></td><td>blits every member’s <code>image</code> at its <code>rect</code></td></tr></tbody></table></div><p style="margin-top:12px"><code>pygame.key.get_pressed()</code> is the state of the keyboard <em>right now</em>, every frame — holding a key keeps the sprite moving. A <code>KEYDOWN</code> event comes once per press. <code>rect.move_ip(dx, dy)</code> moves the rect in place.</p></div>
+    <div class="card pad board"><h4>Building 01.py</h4><p style="margin-top:16px"><strong>Step 1 — setup</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">import</span> pygame
+
+pygame.init()
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"01 - Basic Sprite"</span>)
+clock = pygame.time.Clock()</pre><div style="margin-top:10px"></div><p style="margin-top:16px"><strong>Step 2 — the <code>Ball</code> class</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">class</span> Ball(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()                                   <span class="c"># required</span>
+        self.image = pygame.Surface((50, 50))
+        self.image.fill((255, 50, 50))
+        self.rect = self.image.get_rect(center=(WIDTH // 2, HEIGHT // 2))</pre><div style="margin-top:10px"></div><p><code>super().__init__()</code> registers the sprite internally. <code>get_rect(center=…)</code> gives us a rect positioned at the center of the screen.</p><p style="margin-top:16px"><strong>Step 3 — add movement</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>    <span class="k">def</span> update(self):
+        keys = pygame.key.get_pressed()
+        <span class="k">if</span> keys[pygame.K_LEFT]:  self.rect.move_ip(-5, 0)
+        <span class="k">if</span> keys[pygame.K_RIGHT]: self.rect.move_ip(5, 0)
+        <span class="k">if</span> keys[pygame.K_UP]:    self.rect.move_ip(0, -5)
+        <span class="k">if</span> keys[pygame.K_DOWN]:  self.rect.move_ip(0, 5)</pre><div style="margin-top:10px"></div><p><code>move_ip</code> = "move in place" — mutates the existing rect. <code>pygame.key.get_pressed()</code> returns the current keyboard state (unlike <code>KEYDOWN</code>, which only fires once per press).</p><p style="margin-top:16px"><strong>Step 4 — group and main loop</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>ball = Ball()
+all_sprites = pygame.sprite.Group()
+all_sprites.add(ball)
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+    all_sprites.update()
+    screen.fill(<span class="s">"black"</span>)
+    all_sprites.draw(screen)
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre><div style="margin-top:10px"></div><p><code>group.update()</code> calls <code>update()</code> on every sprite. <code>group.draw(screen)</code> blits every sprite's <code>.image</code> at its <code>.rect</code>.</p><p style="margin-top:10px;color:var(--ink-3)"><code>01_.py</code> adds two extra balls — same class, different <code>center</code>. All of them move together because they share the same <code>update</code> logic.</p><div style="margin-top:10px"></div><details class="code"><summary>the whole file — week11/01.py<span class="lines">48 lines</span></summary><pre><span class="k">import</span> pygame
+
+<span class="c"># A Sprite = game object with two required attributes:</span>
+<span class="c">#   .image  — the Surface that gets drawn</span>
+<span class="c">#   .rect   — the position / bounding box on screen</span>
+
+pygame.init()
+
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"01 - Basic Sprite"</span>)
+clock = pygame.time.Clock()
+
+
+<span class="k">class</span> Ball(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()                                      <span class="c"># required</span>
+        self.image = pygame.Surface((50, 50))
+        self.image.fill((255, 50, 50))
+        self.rect = self.image.get_rect(center=(WIDTH // 2, HEIGHT // 2))
+
+    <span class="k">def</span> update(self):
+        keys = pygame.key.get_pressed()
+        <span class="k">if</span> keys[pygame.K_LEFT]:  self.rect.move_ip(-5, 0)
+        <span class="k">if</span> keys[pygame.K_RIGHT]: self.rect.move_ip(5, 0)
+        <span class="k">if</span> keys[pygame.K_UP]:    self.rect.move_ip(0, -5)
+        <span class="k">if</span> keys[pygame.K_DOWN]:  self.rect.move_ip(0, 5)
+
+
+ball = Ball()
+
+all_sprites = pygame.sprite.Group()
+all_sprites.add(ball)
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+    all_sprites.update()        <span class="c"># calls update() on every sprite in the group</span>
+
+    screen.fill(<span class="s">"black"</span>)
+    all_sprites.draw(screen)    <span class="c"># draws every sprite using .image at .rect position</span>
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre></details><p style="margin-top:12px">The notes mention <span class="mono">01_.py</span> with two extra balls; it is not in the repository. To try it, create two more <code>Ball()</code> objects, move their <code>rect.center</code>, and add them to the same group.</p></div>
+    <div class="card pad board"><h4>Building 02.py — sixty stars, one update() call</h4><p><strong>Goal:</strong> use a group to manage many sprites at once.</p><p style="margin-top:16px"><strong>Step 1 — the <code>Star</code> class, init</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+
+pygame.init()
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"02 - Sprite Groups"</span>)
+clock = pygame.time.Clock()
+
+
+<span class="k">class</span> Star(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        size = random.randint(4, 12)
+        self.image = pygame.Surface((size, size))
+        self.image.fill(<span class="s">"white"</span>)
+        self.rect = self.image.get_rect()
+        self.rect.x = random.randint(0, WIDTH)
+        self.rect.y = random.randint(0, HEIGHT)
+        self.speed = random.randint(1, 4)</pre><div style="margin-top:10px"></div><p>Each star gets a random size, random position and random speed.</p><p style="margin-top:16px"><strong>Step 2 — falling <code>update</code></strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>    <span class="k">def</span> update(self):
+        self.rect.y += self.speed
+        <span class="k">if</span> self.rect.top &gt; HEIGHT:
+            self.rect.bottom = 0
+            self.rect.x = random.randint(0, WIDTH)</pre><div style="margin-top:10px"></div><p>When a star drops off the bottom edge, we teleport it above the top edge at a random column → infinite starfield.</p><p style="margin-top:16px"><strong>Step 3 — spawn a bunch and run</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>stars = pygame.sprite.Group()
+<span class="k">for</span> _ <span class="k">in</span> range(60):
+    stars.add(Star())
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+    stars.update()
+    screen.fill(<span class="s">"black"</span>)
+    stars.draw(screen)
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre><div style="margin-top:10px"></div><p>One <code>stars.update()</code> moves all 60 stars. Groups scale the same code to hundreds of sprites.</p><div style="margin-top:10px"></div><details class="code"><summary>the whole file — week11/02.py<span class="lines">50 lines</span></summary><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+
+<span class="c"># Sprite Groups let you manage, update, and draw many sprites at once.</span>
+<span class="c"># group.update() → calls update() on every member</span>
+<span class="c"># group.draw(surface) → blits every member's .image at its .rect</span>
+
+pygame.init()
+
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"02 - Sprite Groups"</span>)
+clock = pygame.time.Clock()
+
+
+<span class="k">class</span> Star(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        size = random.randint(4, 12)
+        self.image = pygame.Surface((size, size))
+        self.image.fill(<span class="s">"white"</span>)
+        self.rect = self.image.get_rect()
+        self.rect.x = random.randint(0, WIDTH)
+        self.rect.y = random.randint(0, HEIGHT)
+        self.speed = random.randint(1, 4)
+
+    <span class="k">def</span> update(self):
+        self.rect.y += self.speed
+        <span class="k">if</span> self.rect.top &gt; HEIGHT:          <span class="c"># wrap: reappear at the top</span>
+            self.rect.bottom = 0
+            self.rect.x = random.randint(0, WIDTH)
+
+
+stars = pygame.sprite.Group()
+<span class="k">for</span> _ <span class="k">in</span> range(60):
+    stars.add(Star())
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+    stars.update()
+    screen.fill(<span class="s">"black"</span>)
+    stars.draw(screen)
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre></details></div>
+  </div>
+</section>
+
+<section class="beat" id="b5">
+  <div class="beat-head">
+    <div class="beat-n">05</div>
+    <div>
+      <h2>Player, enemy and collisions — <span class="mono">03.py</span>, <span class="mono">04.py</span></h2>
+      <div class="sub"><span>17 min</span> <span>demo: collisions</span> <span>pygame</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Three ways to ask "do they touch?"</h4><div class="tw"><table><thead><tr><th>Call</th><th>Returns</th><th>Used for</th></tr></thead><tbody><tr><td class="k"><code>a.rect.colliderect(b.rect)</code></td><td><code>True</code> / <code>False</code></td><td>two rects</td></tr><tr><td class="k"><code>pygame.sprite.spritecollideany(sprite, group)</code></td><td>the first sprite that collides, or <code>None</code></td><td>"did we crash?" — racer.py</td></tr><tr><td class="k"><code>pygame.sprite.spritecollide(sprite, group, dokill)</code></td><td>a list of all colliding sprites</td><td>collecting things — 04.py; with <code>dokill=True</code> they are also removed from <code>group</code></td></tr></tbody></table></div><p style="margin-top:12px">All three compare rectangles only. A round picture inside a square rect collides at its corners too.</p></div>
+    <div class="card pad demo"><h4>Demo · sprites, rects and collisions</h4><div class="ctl"><div class="seg" id="cdctl"><button data-v="keys" class=on>player: arrow keys (03.py)</button><button data-v="mouse">player: follows the mouse (04.py)</button></div></div><div class="ctl"><div class="seg" id="cdrule"><button data-v="any">spritecollideany → crash</button><button data-v="keep" class=on>spritecollide(…, False) → score</button><button data-v="kill">spritecollide(…, True) → score</button></div><label style="display:inline-flex;gap:6px;align-items:center;font-size:.85rem"><input type="checkbox" id="cdrects" checked>show rects</label><button id="cdpause">❚❚ Pause</button><button id="cdreset">Reset</button></div><div class="readout" style="margin-top:0;margin-bottom:10px"><div class="stat good"><div class="lab">score</div><div class="val" id="cdscore" style="font-size:1.05rem">—</div></div><div class="stat"><div class="lab">colliding now</div><div class="val" id="cdhit" style="font-size:1.05rem">—</div></div><div class="stat"><div class="lab">len(block_group)</div><div class="val" id="cdbg" style="font-size:1.05rem">—</div></div><div class="stat"><div class="lab">len(all_sprites)</div><div class="val" id="cdall" style="font-size:1.05rem">—</div></div></div><canvas id="cdcv" width="640" height="320" tabindex="0" aria-label="sprites and collisions" style="width:100%;max-width:640px;height:auto;display:block;margin:0 auto 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);touch-action:none;outline:none;cursor:crosshair"></canvas><div class="log" id="cdlog" style="white-space:pre-line;min-height:2.8em"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Click the box so it receives the keys (<kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>). Every sprite is just a picture (<code>image</code>) drawn at a rectangle (<code>rect</code>); collisions compare only the rects — the outlines you see with <em>show rects</em>. A block whose rect overlaps the player’s is drawn in red. Switch to <em>spritecollide(…, True)</em>: a caught block leaves <code>block_group</code> but is still in <code>all_sprites</code>, so it keeps falling (hollow) and can never be caught again.</p></div>
+    <div class="card pad board"><h4>Building 03.py</h4><p><strong>Goal:</strong> a keyboard-controlled player, plus a falling enemy that respawns.</p><p style="margin-top:16px"><strong>Step 1 — setup</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+
+pygame.init()
+WIDTH, HEIGHT = 400, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"03 - Player and Enemy"</span>)
+clock = pygame.time.Clock()
+FPS = 60</pre><div style="margin-top:10px"></div><p style="margin-top:16px"><strong>Step 2 — <code>Player</code> with arrow keys</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">class</span> Player(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((50, 30))
+        self.image.fill((50, 200, 50))
+        self.rect = self.image.get_rect(center=(WIDTH // 2, HEIGHT - 40))
+        self.speed = 6
+
+    <span class="k">def</span> update(self):
+        keys = pygame.key.get_pressed()
+        <span class="k">if</span> keys[pygame.K_LEFT]:
+            self.rect.move_ip(-self.speed, 0)
+        <span class="k">if</span> keys[pygame.K_RIGHT]:
+            self.rect.move_ip(self.speed, 0)</pre><div style="margin-top:10px"></div><p style="margin-top:16px"><strong>Step 3 — clamp the player</strong></p><div style="margin-top:4px"></div><p>Still inside <code>update</code>:</p><div style="margin-top:10px"></div><pre>        <span class="k">if</span> self.rect.left &lt; 0:
+            self.rect.left = 0
+        <span class="k">if</span> self.rect.right &gt; WIDTH:
+            self.rect.right = WIDTH</pre><div style="margin-top:10px"></div><p>Without this the player can slide off the screen.</p><p style="margin-top:16px"><strong>Step 4 — <code>Enemy</code> with a reset helper</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">class</span> Enemy(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((40, 40))
+        self.image.fill((200, 50, 50))
+        self.rect = self.image.get_rect()
+        self.speed = 5
+        self._reset()
+
+    <span class="k">def</span> _reset(self):
+        self.rect.left = random.randint(0, WIDTH - self.rect.width)
+        self.rect.bottom = 0
+
+    <span class="k">def</span> update(self):
+        self.rect.move_ip(0, self.speed)
+        <span class="k">if</span> self.rect.top &gt; HEIGHT:
+            self._reset()</pre><div style="margin-top:10px"></div><p><code>_reset()</code> puts the enemy just above the top at a random column. The underscore prefix is just convention for "internal helper".</p><p style="margin-top:16px"><strong>Step 5 — main loop</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>player = Player()
+enemy = Enemy()
+
+all_sprites = pygame.sprite.Group()
+all_sprites.add(player)
+all_sprites.add(enemy)
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+    all_sprites.update()
+    screen.fill((30, 30, 30))
+    all_sprites.draw(screen)
+    pygame.display.flip()
+    clock.tick(FPS)
+
+pygame.quit()</pre><div style="margin-top:10px"></div><div style="margin-top:10px"></div><details class="code"><summary>the whole file — week11/03.py<span class="lines">77 lines</span></summary><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+
+<span class="c"># Player controlled with arrow keys.</span>
+<span class="c"># Enemy falls from the top, resets when it goes off screen.</span>
+<span class="c"># move_ip(dx, dy) — moves the rect IN PLACE (no new rect created)</span>
+
+pygame.init()
+
+WIDTH, HEIGHT = 400, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"03 - Player and Enemy"</span>)
+clock = pygame.time.Clock()
+FPS = 60
+
+
+<span class="k">class</span> Player(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((50, 30))
+        self.image.fill((50, 200, 50))
+        self.rect = self.image.get_rect(center=(WIDTH // 2, HEIGHT - 40))
+        self.speed = 6
+
+    <span class="k">def</span> update(self):
+        keys = pygame.key.get_pressed()
+        <span class="k">if</span> keys[pygame.K_LEFT]:
+            self.rect.move_ip(-self.speed, 0)
+        <span class="k">if</span> keys[pygame.K_RIGHT]:
+            self.rect.move_ip(self.speed, 0)
+        <span class="c"># Keep inside screen</span>
+        <span class="k">if</span> self.rect.left &lt; 0:
+            self.rect.left = 0
+        <span class="k">if</span> self.rect.right &gt; WIDTH:
+            self.rect.right = WIDTH
+
+
+<span class="k">class</span> Enemy(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((40, 40))
+        self.image.fill((200, 50, 50))
+        self.rect = self.image.get_rect()
+        self.speed = 5
+        self._reset()
+
+    <span class="k">def</span> _reset(self):
+        self.rect.left = random.randint(0, WIDTH - self.rect.width)
+        self.rect.bottom = 0
+
+    <span class="k">def</span> update(self):
+        self.rect.move_ip(0, self.speed)
+        <span class="k">if</span> self.rect.top &gt; HEIGHT:
+            self._reset()
+
+
+player = Player()
+enemy = Enemy()
+
+all_sprites = pygame.sprite.Group()
+all_sprites.add(player)
+all_sprites.add(enemy)
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+    all_sprites.update()
+
+    screen.fill((30, 30, 30))
+    all_sprites.draw(screen)
+    pygame.display.flip()
+    clock.tick(FPS)
+
+pygame.quit()</pre></details></div>
+    <div class="card pad board"><h4>Building 04.py</h4><p><strong>Goal:</strong> detect when the player touches a block and increase the score.</p><p style="margin-top:16px"><strong>Step 1 — setup + font</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+
+pygame.init()
+WIDTH, HEIGHT = 700, 400
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"04 - Collision Detection"</span>)
+clock = pygame.time.Clock()
+font = pygame.font.SysFont(<span class="s">"Verdana"</span>, 24)</pre><div style="margin-top:10px"></div><p style="margin-top:16px"><strong>Step 2 — <code>Block</code>, falling with reset</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">class</span> Block(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((20, 15))
+        self.image.fill(<span class="s">"black"</span>)
+        self.rect = self.image.get_rect()
+        self.reset_position()
+
+    <span class="k">def</span> reset_position(self):
+        self.rect.y = random.randrange(-300, -20)
+        self.rect.x = random.randrange(WIDTH - 20)
+
+    <span class="k">def</span> update(self):
+        self.rect.y += 3
+        <span class="k">if</span> self.rect.top &gt; HEIGHT:
+            self.reset_position()</pre><div style="margin-top:10px"></div><p style="margin-top:16px"><strong>Step 3 — <code>Player</code> follows the mouse</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">class</span> Player(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((20, 15))
+        self.image.fill(<span class="s">"red"</span>)
+        self.rect = self.image.get_rect()
+
+    <span class="k">def</span> update(self):
+        pos = pygame.mouse.get_pos()
+        self.rect.x = pos[0]
+        self.rect.y = pos[1]</pre><div style="margin-top:10px"></div><p><code>pygame.mouse.get_pos()</code> gives the current cursor position, even without events.</p><p style="margin-top:16px"><strong>Step 4 — groups</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>block_group = pygame.sprite.Group()
+<span class="k">for</span> _ <span class="k">in</span> range(50):
+    b = Block()
+    b.rect.x = random.randrange(WIDTH)
+    b.rect.y = random.randrange(HEIGHT)
+    block_group.add(b)
+
+player = Player()
+all_sprites = pygame.sprite.Group(block_group, player)
+
+score = 0</pre><div style="margin-top:10px"></div><p>Notice a sprite can be in <strong>several groups at once</strong> — <code>player</code> is in <code>all_sprites</code>, blocks are in both <code>block_group</code> and <code>all_sprites</code>.</p><p style="margin-top:16px"><strong>Step 5 — the collision check</strong></p><div style="margin-top:4px"></div><p>Inside the main loop, after <code>all_sprites.update()</code>:</p><div style="margin-top:10px"></div><pre>    hit_list = pygame.sprite.spritecollide(player, block_group, <span class="k">True</span>)
+    <span class="k">for</span> block <span class="k">in</span> hit_list:
+        block.reset_position()
+        score += 1</pre><div style="margin-top:10px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><code>spritecollide(sprite, group, dokill)</code> — returns the list of colliding sprites. <code>dokill=True</code> auto-removes them from the group.</li><li><code>spritecollideany(sprite, group)</code> — returns just the first hit (or <code>None</code>), useful for "did we crash?" checks.</li></ul><p style="margin-top:16px"><strong>Step 6 — score text</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>    screen.fill(<span class="s">"white"</span>)
+    all_sprites.draw(screen)
+
+    score_text = font.render(<span class="s">f"Score: {score}"</span>, <span class="k">True</span>, <span class="s">"black"</span>)
+    screen.blit(score_text, (10, 10))
+
+    pygame.display.flip()
+    clock.tick(60)</pre><div style="margin-top:10px"></div><p><code>font.render(text, antialias, color)</code> returns a Surface you can <code>blit</code> anywhere.</p><div style="margin-top:10px"></div><details class="code"><summary>the whole file — week11/04.py<span class="lines">85 lines</span></summary><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+
+<span class="c"># Collision detection:</span>
+<span class="c">#   spritecollideany(sprite, group) → first colliding sprite or None</span>
+<span class="c">#   spritecollide(sprite, group, dokill) → list of colliding sprites</span>
+<span class="c">#                                          dokill=True removes them from group</span>
+
+pygame.init()
+
+WIDTH, HEIGHT = 700, 400
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"04 - Collision Detection"</span>)
+clock = pygame.time.Clock()
+font = pygame.font.SysFont(<span class="s">"Verdana"</span>, 24)
+
+
+<span class="k">class</span> Block(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((20, 15))
+        self.image.fill(<span class="s">"black"</span>)
+        self.rect = self.image.get_rect()
+        self.reset_position()
+
+    <span class="k">def</span> reset_position(self):
+        self.rect.y = random.randrange(-300, -20)
+        self.rect.x = random.randrange(WIDTH - 20)
+
+    <span class="k">def</span> update(self):
+        self.rect.y += 3
+        <span class="k">if</span> self.rect.top &gt; HEIGHT:
+            self.reset_position()
+
+
+<span class="k">class</span> Player(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((20, 15))
+        self.image.fill(<span class="s">"red"</span>)
+        self.rect = self.image.get_rect()
+
+    <span class="k">def</span> update(self):
+        <span class="c"># Mouse-controlled: follow the cursor</span>
+        pos = pygame.mouse.get_pos()
+        self.rect.x = pos[0]
+        self.rect.y = pos[1]
+
+
+block_group = pygame.sprite.Group()
+<span class="k">for</span> _ <span class="k">in</span> range(50):
+    b = Block()
+    b.rect.x = random.randrange(WIDTH)
+    b.rect.y = random.randrange(HEIGHT)
+    block_group.add(b)
+
+player = Player()
+all_sprites = pygame.sprite.Group(block_group, player)
+
+score = 0
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+    all_sprites.update()
+
+    <span class="c"># spritecollide returns a list of blocks the player overlaps.</span>
+    <span class="c"># dokill=False → blocks are NOT removed from group automatically.</span>
+    hit_list = pygame.sprite.spritecollide(player, block_group, <span class="k">False</span>)
+    <span class="k">for</span> block <span class="k">in</span> hit_list:
+        block.reset_position()
+        score += 1
+
+    screen.fill(<span class="s">"white"</span>)
+    all_sprites.draw(screen)
+
+    score_text = font.render(<span class="s">f"Score: {score}"</span>, <span class="k">True</span>, <span class="s">"black"</span>)
+    screen.blit(score_text, (10, 10))
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre></details><p style="margin-top:12px"><strong>Careful with step 5.</strong> The lecture notes call <code>spritecollide(player, block_group, True)</code>, the file uses <code>False</code>. With <code>True</code> a caught block is removed from <code>block_group</code> — but <code>reset_position()</code> still sends it back to the top, and it is still in <code>all_sprites</code>, so it keeps falling and is drawn, yet can never be caught again. After all 50 are caught the score stops. The file’s <code>False</code> is what this program needs: keep the block in the group and just move it. Try both in the demo above.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b6">
+  <div class="beat-head">
+    <div class="beat-n">06</div>
+    <div>
+      <h2>Timer events and <code>kill()</code> — <span class="mono">05.py</span></h2>
+      <div class="sub"><span>12 min</span> <span>demo: timer</span> <span>pygame</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Events you make yourself</h4><p><strong>Goal:</strong> spawn objects on a timer instead of creating them all up front, and let them self-remove when off-screen.</p><p style="margin-top:12px"><code>pygame.USEREVENT</code> is the first number free for your own event types; <code>USEREVENT + 1</code>, <code>+ 2</code>, … give several. <code>pygame.time.set_timer(event, ms)</code> asks pygame to put that event into the queue every <em>ms</em> milliseconds — your loop handles it like QUIT or KEYDOWN.</p></div>
+    <div class="card pad demo"><h4>Demo · a timer event and <code>kill()</code></h4><div class="ctl"><label style="font-size:.85rem">SPAWN_CAR every <input type="number" id="evms" value="1500" min="200" max="5000" step="100" style="width:84px"> ms</label><label style="display:inline-flex;gap:6px;align-items:center;font-size:.85rem"><input type="checkbox" id="evkill" checked>self.kill() when off screen</label><label style="display:inline-flex;gap:6px;align-items:center;font-size:.85rem"><input type="checkbox" id="evinc">INC_SPEED: speed += 0.5 every 1000 ms</label><button id="evpause">❚❚ Pause</button><button id="evreset">Reset</button></div><div class="readout" style="margin-top:0;margin-bottom:10px"><div class="stat good"><div class="lab">len(cars)</div><div class="val" id="evlen" style="font-size:1.05rem">—</div></div><div class="stat bad"><div class="lab">cars below the screen, still updated</div><div class="val" id="evgone" style="font-size:1.05rem">—</div></div><div class="stat"><div class="lab">extra speed</div><div class="val" id="evspd" style="font-size:1.05rem">—</div></div><div class="stat"><div class="lab">timer events fired</div><div class="val" id="evfired" style="font-size:1.05rem">—</div></div></div><canvas id="evcv" width="640" height="300" tabindex="0" aria-label="cars and timers" style="width:100%;max-width:640px;height:auto;display:block;margin:0 auto 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);touch-action:none;outline:none;cursor:crosshair"></canvas><pre class="out" id="evlog" style="height:130px;overflow:auto;margin-top:4px"></pre><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)"><code>pygame.time.set_timer(SPAWN_CAR, 1500)</code> puts a <code>SPAWN_CAR</code> event into the queue every 1.5 s; the event loop answers it with <code>cars.add(Car())</code>. With <code>kill()</code> on, <code>len(cars)</code> settles at a steady number. Turn it off: cars that left the screen stay in the group — still updated every frame, still in memory — and the count only grows. The right-hand strip shows where they are now.</p></div>
+    <div class="card pad board"><h4>Building 05.py</h4><p style="margin-top:16px"><strong>Step 1 — custom event + timer</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+
+pygame.init()
+WIDTH, HEIGHT = 400, 400
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"05 - USEREVENT + kill()"</span>)
+clock = pygame.time.Clock()
+
+SPAWN_CAR = pygame.USEREVENT + 1 <span class="c"># 25 </span>
+pygame.time.set_timer(SPAWN_CAR, 1500)   <span class="c"># fire every 1.5 s</span></pre><div style="margin-top:10px"></div><p><code>pygame.USEREVENT</code> is a base id for your own events; <code>+1</code>, <code>+2</code>, … let you define multiple.</p><p style="margin-top:16px"><strong>Step 2 — <code>Car</code> class with <code>kill()</code></strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>COLORS = [<span class="s">"red"</span>, <span class="s">"blue"</span>, <span class="s">"orange"</span>, <span class="s">"purple"</span>, <span class="s">"cyan"</span>]
+
+<span class="k">class</span> Car(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((30, 50))
+        self.image.fill(random.choice(COLORS))
+        self.rect = self.image.get_rect()
+        self.rect.centerx = random.randint(15, WIDTH - 15)
+        self.rect.bottom = 0
+        self.speed = random.randint(2, 5)
+
+    <span class="k">def</span> update(self):
+        self.rect.y += self.speed
+        <span class="k">if</span> self.rect.top &gt; HEIGHT:
+            self.kill()</pre><div style="margin-top:10px"></div><p><code>self.kill()</code> removes the sprite from every group it belongs to; with no references left, Python's GC cleans it up.</p><p style="margin-top:16px"><strong>Step 3 — spawn inside the event loop</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>cars = pygame.sprite.Group()
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+        <span class="k">if</span> event.type == SPAWN_CAR:
+            cars.add(Car())
+
+    cars.update()
+
+    screen.fill((50, 50, 50))
+    cars.draw(screen)
+
+    count = pygame.font.SysFont(<span class="s">"Verdana"</span>, 20).render(
+        <span class="s">f"Cars: {len(cars)}"</span>, <span class="k">True</span>, <span class="s">"white"</span>
+    )
+    screen.blit(count, (10, 10))
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre><div style="margin-top:10px"></div><p><code>len(cars)</code> should stabilize, not grow forever — that's proof <code>kill()</code> works.</p><div style="margin-top:10px"></div><details class="code"><summary>the whole file — week11/05.py<span class="lines">60 lines</span></summary><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+
+<span class="c"># USEREVENT — custom timed events.</span>
+<span class="c"># pygame.time.set_timer(event_type, interval_ms) fires that event every interval.</span>
+<span class="c"># sprite.kill() removes the sprite from ALL groups it belongs to.</span>
+
+pygame.init()
+
+WIDTH, HEIGHT = 400, 400
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"05 - USEREVENT + kill()"</span>)
+clock = pygame.time.Clock()
+
+SPAWN_CAR = pygame.USEREVENT + 1
+pygame.time.set_timer(SPAWN_CAR, 1500)   <span class="c"># fire every 1.5 seconds</span>
+
+COLORS = [<span class="s">"red"</span>, <span class="s">"blue"</span>, <span class="s">"orange"</span>, <span class="s">"purple"</span>, <span class="s">"cyan"</span>]
+
+
+<span class="k">class</span> Car(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        self.image = pygame.Surface((30, 50))
+        self.image.fill(random.choice(COLORS))
+        self.rect = self.image.get_rect()
+        self.rect.centerx = random.randint(15, WIDTH - 15)
+        self.rect.bottom = 0
+        self.speed = random.randint(2, 5)
+
+    <span class="k">def</span> update(self):
+        self.rect.y += self.speed
+        <span class="k">if</span> self.rect.top &gt; HEIGHT:
+            self.kill()     <span class="c"># removes from ALL groups; Python garbage-collects it</span>
+
+
+cars = pygame.sprite.Group()
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+        <span class="k">if</span> event.type == SPAWN_CAR:
+            cars.add(Car())
+
+    cars.update()
+
+    screen.fill((50, 50, 50))
+    cars.draw(screen)
+
+    count = pygame.font.SysFont(<span class="s">"Verdana"</span>, 20).render(
+        <span class="s">f"Cars: {len(cars)}"</span>, <span class="k">True</span>, <span class="s">"white"</span>
+    )
+    screen.blit(count, (10, 10))
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre></details><p style="margin-top:12px">One detail worth fixing in your own code: <code>pygame.font.SysFont("Verdana", 20)</code> is created inside the loop, i.e. 60 times a second. Create the font once, before the loop, as 04.py does.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b7">
+  <div class="beat-head">
+    <div class="beat-n">07</div>
+    <div>
+      <h2>The final game — <span class="mono">racer.py</span></h2>
+      <div class="sub"><span>14 min</span> <span>pygame</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>What it combines</h4><p><strong>Goal:</strong> combine sprites, groups, collisions, <code>USEREVENT</code>, assets, sound and text into a small game.</p><div style="margin-top:10px"></div><div class="tw"><table><thead><tr><th>Piece</th><th>From</th></tr></thead><tbody><tr><td class="k">player on ← / →, clamped to the screen</td><td>03.py</td></tr><tr><td class="k">enemies that respawn at the top</td><td>03.py</td></tr><tr><td class="k"><code>spritecollideany</code> for the crash</td><td>04.py</td></tr><tr><td class="k"><code>USEREVENT</code> timer: speed + 0.5 every second</td><td>05.py</td></tr><tr><td class="k">images, music, a sound, text</td><td>lecture 11</td></tr></tbody></table></div><p style="margin-top:12px">Everything is loaded once, before the loop. Paths like <span class="mono">resources/Player.png</span> are relative to the folder you run from, so run it from <span class="mono">week11/</span>.</p></div>
+    <div class="card pad board"><h4>Building racer.py</h4><p><strong>Goal:</strong> combine sprites, groups, collisions, <code>USEREVENT</code>, assets, sound and text into a small game.</p><p style="margin-top:16px"><strong>Step 1 — imports, window, fonts</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+<span class="k">import</span> sys
+<span class="k">import</span> time
+
+pygame.init()
+WIDTH, HEIGHT = 400, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"Racer"</span>)
+clock = pygame.time.Clock()
+FPS = 60
+
+font_big   = pygame.font.SysFont(<span class="s">"Verdana"</span>, 60)
+font_small = pygame.font.SysFont(<span class="s">"Verdana"</span>, 20)</pre><div style="margin-top:10px"></div><p style="margin-top:16px"><strong>Step 2 — load images and sound once</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>image_background = pygame.image.load(<span class="s">"resources/AnimatedStreet.png"</span>)
+image_player     = pygame.image.load(<span class="s">"resources/Player.png"</span>)
+image_enemy      = pygame.image.load(<span class="s">"resources/Enemy.png"</span>)
+
+pygame.mixer.music.load(<span class="s">"resources/background.wav"</span>)
+pygame.mixer.music.play(-1)   <span class="c"># -1 = loop forever</span>
+
+sound_crash = pygame.mixer.Sound(<span class="s">"resources/crash.wav"</span>)</pre><div style="margin-top:10px"></div><p>Asset loading is expensive — never do it inside the main loop. Paths are relative to the working directory, so run from <code>week11/</code>.</p><p style="margin-top:16px"><strong>Step 3 — globals + timer</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>SPEED = 5
+SCORE = 0
+
+INC_SPEED = pygame.USEREVENT + 1
+pygame.time.set_timer(INC_SPEED, 1000)   <span class="c"># every second</span></pre><div style="margin-top:10px"></div><p style="margin-top:16px"><strong>Step 4 — <code>Player</code></strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">class</span> Player(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        self.image = image_player
+        self.rect = self.image.get_rect()
+        self.rect.centerx = WIDTH // 2
+        self.rect.bottom = HEIGHT
+        self.speed = 5
+
+    <span class="k">def</span> update(self):
+        keys = pygame.key.get_pressed()
+        <span class="k">if</span> keys[pygame.K_LEFT]:
+            self.rect.move_ip(-self.speed, 0)
+        <span class="k">if</span> keys[pygame.K_RIGHT]:
+            self.rect.move_ip(self.speed, 0)
+        <span class="k">if</span> self.rect.left &lt; 0:      self.rect.left = 0
+        <span class="k">if</span> self.rect.right &gt; WIDTH: self.rect.right = WIDTH</pre><div style="margin-top:10px"></div><p style="margin-top:16px"><strong>Step 5 — <code>Enemy</code> (uses the global <code>SPEED</code> + increments score)</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">class</span> Enemy(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        self.image = image_enemy
+        self.rect = self.image.get_rect()
+        self._reset()
+
+    <span class="k">def</span> _reset(self):
+        <span class="k">global</span> SCORE
+        SCORE += 1
+        self.rect.left = random.randint(0, WIDTH - self.rect.width)
+        self.rect.bottom = 0
+
+    <span class="k">def</span> update(self):
+        self.rect.move_ip(0, SPEED)
+        <span class="k">if</span> self.rect.top &gt; HEIGHT:
+            self._reset()</pre><div style="margin-top:10px"></div><p>Every time an enemy loops back to the top, the player earns a point.</p><p style="margin-top:16px"><strong>Step 6 — create sprites and groups</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>player = Player()
+enemy1 = Enemy()
+enemy2 = Enemy()
+enemy2.rect.bottom = -HEIGHT // 2   <span class="c"># stagger — different starting y</span>
+
+all_sprites   = pygame.sprite.Group(player, enemy1, enemy2)
+enemy_sprites = pygame.sprite.Group(enemy1, enemy2)</pre><div style="margin-top:10px"></div><p>Two groups: <code>all_sprites</code> for drawing/updating, <code>enemy_sprites</code> for collision checks.</p><p style="margin-top:16px"><strong>Step 7 — main loop, speed up over time</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre>running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            pygame.quit(); sys.exit()
+        <span class="k">if</span> event.type == INC_SPEED:
+            SPEED += 0.5
+
+    all_sprites.update()
+
+    screen.blit(image_background, (0, 0))
+    all_sprites.draw(screen)
+
+    score_surf = font_small.render(
+        <span class="s">f"Score: {int(SCORE)}   Speed: {SPEED:.1f}"</span>, <span class="k">True</span>, <span class="s">"black"</span>
+    )
+    screen.blit(score_surf, (10, 10))</pre><div style="margin-top:10px"></div><p style="margin-top:16px"><strong>Step 8 — collision → Game Over screen</strong></p><div style="margin-top:4px"></div><p>Still inside the loop, before <code>pygame.display.flip()</code>:</p><div style="margin-top:10px"></div><pre>    <span class="k">if</span> pygame.sprite.spritecollideany(player, enemy_sprites):
+        sound_crash.play()
+        time.sleep(1)
+
+        screen.fill(<span class="s">"red"</span>)
+        go_surf = font_big.render(<span class="s">"Game Over"</span>, <span class="k">True</span>, <span class="s">"black"</span>)
+        go_rect = go_surf.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 40))
+        sc_surf = font_small.render(<span class="s">f"Final score: {int(SCORE)}"</span>, <span class="k">True</span>, <span class="s">"black"</span>)
+        sc_rect = sc_surf.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 40))
+        screen.blit(go_surf, go_rect)
+        screen.blit(sc_surf, sc_rect)
+        pygame.display.flip()
+        time.sleep(3)
+        pygame.quit()
+        sys.exit()
+
+    pygame.display.flip()
+    clock.tick(FPS)</pre><div style="margin-top:10px"></div><p><code>spritecollideany</code> returns a truthy value if the player overlaps any enemy. On hit we play the crash sound, freeze for a second (dramatic pause), show the Game Over screen, wait 3 s, then quit.</p><p style="margin-top:16px"><strong>Step 9 — run it</strong></p><div style="margin-top:4px"></div><div style="margin-top:10px"></div><pre><span class="k">cd</span> week11
+<span class="k">python</span> racer.py</pre><div style="margin-top:10px"></div><p>You now have a small but complete game: - player controlled with ← / → - enemies that respawn - score per dodged enemy - speed increasing every second - background music + crash sound - Game Over screen on collision</p><div style="margin-top:10px"></div><details class="code"><summary>the whole file — week11/racer.py<span class="lines">127 lines</span></summary><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+<span class="k">import</span> sys
+<span class="k">import</span> time
+
+<span class="c"># Racer game demo — puts everything together:</span>
+<span class="c">#   sprites, groups, move_ip, spritecollideany, USEREVENT speed increase, score</span>
+
+pygame.init()
+
+WIDTH, HEIGHT = 400, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"Racer"</span>)
+clock = pygame.time.Clock()
+FPS = 60
+
+font_big   = pygame.font.SysFont(<span class="s">"Verdana"</span>, 60)
+font_small = pygame.font.SysFont(<span class="s">"Verdana"</span>, 20)
+
+<span class="c"># Load assets once before the game loop</span>
+image_background = pygame.image.load(<span class="s">"resources/AnimatedStreet.png"</span>)
+image_player     = pygame.image.load(<span class="s">"resources/Player.png"</span>)
+image_enemy      = pygame.image.load(<span class="s">"resources/Enemy.png"</span>)
+
+pygame.mixer.music.load(<span class="s">"resources/background.wav"</span>)
+pygame.mixer.music.play(-1)   <span class="c"># loop forever</span>
+
+sound_crash = pygame.mixer.Sound(<span class="s">"resources/crash.wav"</span>)
+
+SPEED = 5       <span class="c"># global enemy speed (increases over time)</span>
+SCORE = 0
+
+INC_SPEED = pygame.USEREVENT + 1
+pygame.time.set_timer(INC_SPEED, 1000)   <span class="c"># speed up every second</span>
+
+
+<span class="c"># ── Sprites ──────────────────────────────────────────────────────────────────</span>
+
+<span class="k">class</span> Player(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        self.image = image_player
+        self.rect = self.image.get_rect()
+        self.rect.centerx = WIDTH // 2
+        self.rect.bottom = HEIGHT
+        self.speed = 5
+
+    <span class="k">def</span> update(self):
+        keys = pygame.key.get_pressed()
+        <span class="k">if</span> keys[pygame.K_LEFT]:
+            self.rect.move_ip(-self.speed, 0)
+        <span class="k">if</span> keys[pygame.K_RIGHT]:
+            self.rect.move_ip(self.speed, 0)
+        <span class="c"># clamp to screen</span>
+        <span class="k">if</span> self.rect.left &lt; 0:      self.rect.left = 0
+        <span class="k">if</span> self.rect.right &gt; WIDTH: self.rect.right = WIDTH
+
+
+<span class="k">class</span> Enemy(pygame.sprite.Sprite):
+    <span class="k">def</span> __init__(self):
+        super().__init__()
+        self.image = image_enemy
+        self.rect = self.image.get_rect()
+        self._reset()
+
+    <span class="k">def</span> _reset(self):
+        <span class="k">global</span> SCORE
+        SCORE += 1
+        self.rect.left = random.randint(0, WIDTH - self.rect.width)
+        self.rect.bottom = 0   <span class="c"># just above the screen</span>
+
+    <span class="k">def</span> update(self):
+        self.rect.move_ip(0, SPEED)
+        <span class="k">if</span> self.rect.top &gt; HEIGHT:
+            self._reset()
+
+
+<span class="c"># ── Setup ─────────────────────────────────────────────────────────────────────</span>
+
+player = Player()
+enemy1 = Enemy()
+enemy2 = Enemy()
+enemy2.rect.bottom = -HEIGHT // 2   <span class="c"># stagger so they don't start at same y</span>
+
+all_sprites   = pygame.sprite.Group(player, enemy1, enemy2)
+enemy_sprites = pygame.sprite.Group(enemy1, enemy2)
+
+<span class="c"># ── Game loop ─────────────────────────────────────────────────────────────────</span>
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            pygame.quit(); sys.exit()
+        <span class="k">if</span> event.type == INC_SPEED:
+            SPEED += 0.5
+
+    all_sprites.update()
+
+    <span class="c"># Draw background, then sprites, then HUD</span>
+    screen.blit(image_background, (0, 0))
+    all_sprites.draw(screen)
+
+    score_surf = font_small.render(
+        <span class="s">f"Score: {int(SCORE)}   Speed: {SPEED:.1f}"</span>, <span class="k">True</span>, <span class="s">"black"</span>
+    )
+    screen.blit(score_surf, (10, 10))
+
+    <span class="c"># Collision check</span>
+    <span class="k">if</span> pygame.sprite.spritecollideany(player, enemy_sprites):
+        sound_crash.play()
+        time.sleep(1)
+
+        screen.fill(<span class="s">"red"</span>)
+        go_surf = font_big.render(<span class="s">"Game Over"</span>, <span class="k">True</span>, <span class="s">"black"</span>)
+        go_rect = go_surf.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 40))
+        sc_surf = font_small.render(<span class="s">f"Final score: {int(SCORE)}"</span>, <span class="k">True</span>, <span class="s">"black"</span>)
+        sc_rect = sc_surf.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 40))
+        screen.blit(go_surf, go_rect)
+        screen.blit(sc_surf, sc_rect)
+        pygame.display.flip()
+        time.sleep(3)
+        pygame.quit()
+        sys.exit()
+
+    pygame.display.flip()
+    clock.tick(FPS)</pre></details></div>
+    <div class="card pad board"><h4>Two things to notice</h4><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><strong>The score starts at 2.</strong> <code>Enemy.__init__</code> calls <code>_reset()</code>, and <code>_reset()</code> adds a point — so creating <code>enemy1</code> and <code>enemy2</code> already scores 2. Place the enemy without scoring in <code>__init__</code> (or start from <code>SCORE = -2</code>) to count only dodged enemies.</li><li><strong>The crash freezes the window.</strong> <code>time.sleep(1)</code> and <code>time.sleep(3)</code> stop the loop, so for four seconds no events are read. That is fine for a final screen; for anything interactive use a game state instead — lecture 13 does exactly that.</li></ul></div>
+  </div>
+</section>
+
+<section class="beat" id="b8">
+  <div class="beat-head">
+    <div class="beat-n">08</div>
+    <div>
+      <h2>Skills you should now have</h2>
+      <div class="sub"><span>4 min</span> <span>board</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Checklist</h4><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li>Mouse events: <code>MOUSEBUTTONDOWN</code>, <code>MOUSEMOTION</code>, <code>MOUSEBUTTONUP</code>, <code>event.pos</code>, <code>event.button</code>.</li><li>Freehand line drawing with a <code>prev</code> / <code>curr</code> pair.</li><li><code>calculate_rect</code> for any drag direction.</li><li>Rubber-band preview using a <code>base_layer</code> <code>Surface</code>.</li><li>Building sprites by subclassing <code>pygame.sprite.Sprite</code> (<code>image</code> + <code>rect</code> + <code>update</code>).</li><li>Moving sprites with <code>move_ip</code> and reading <code>pygame.key.get_pressed()</code>.</li><li><code>pygame.sprite.Group</code> for bulk <code>update()</code> / <code>draw()</code>.</li><li>Clamping sprites to screen and resetting them off-edge.</li><li>Collision checks with <code>spritecollide(..., dokill)</code> and <code>spritecollideany</code>.</li><li><code>USEREVENT</code> + <code>pygame.time.set_timer</code> for periodic spawns.</li><li><code>sprite.kill()</code> for auto-cleanup.</li><li>Loading images and sounds, rendering text with <code>font.render</code>.</li><li>Assembling everything into a game (<code>racer.py</code>).</li></ul></div>
+  </div>
+</section>
+</main>
+</div>
+
+<footer>
+  <span>PP2 2027 · KBTU · Lecture 12 — Pygame: Mouse Events, Sprites, Collisions</span>
+  <span><a href="index.html">All lectures</a></span>
+</footer>
+</div>
+
+<button class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">◐</button>
+<script src="assets/notes.js?v=20261220155126"></script>
+<script src="assets/present.js?v=20261220155126"></script>
+<script src="assets/py.js?v=20261220155126"></script>
+<script>
+
+(function(){
+var N=window.NOTES, el=N.el, on=N.on, each=N.each;
+function tok(n){ return getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim()||'#888'; }
+function seg(id,fn){ each('#'+id+' button',function(b){ b.addEventListener('click',function(){
+  each('#'+id+' button',function(x){ x.classList.remove('on'); }); b.classList.add('on'); fn(b.getAttribute('data-v')); }); }); }
+/* canvas pixels, the way pygame reports them: integers, (0,0) top-left */
+function pos(cv,e){ var r=cv.getBoundingClientRect(); return [Math.round((e.clientX-r.left)*cv.width/r.width), Math.round((e.clientY-r.top)*cv.height/r.height)]; }
+function clampPos(cv,p){ return [Math.max(0,Math.min(cv.width-1,p[0])),Math.max(0,Math.min(cv.height-1,p[1]))]; }
+function visible(cv,fn){ if(!('IntersectionObserver' in window)){ fn(true); return; }
+  new IntersectionObserver(function(es){ es.forEach(function(e){ fn(e.isIntersecting); }); }).observe(cv); }
+function loop(cv,step){ var vis=false, last=0, acc=0;
+  visible(cv,function(v){ vis=v; });
+  function f(t){ requestAnimationFrame(f); if(!vis){ last=t; return; } if(!last) last=t; acc+=Math.min(100,t-last); last=t;
+    var k=0; while(acc>=1000/60 && k<4){ step(); acc-=1000/60; k++; } if(k===4) acc=0; }
+  requestAnimationFrame(f); }
+var BTN={0:1,1:2,2:3};
+
+/* ---------- 1. mouse events ---------- */
+(function(){
+var cv=el('mscv'); if(!cv) return;
+var g=cv.getContext('2d'), view='ev', lines=[], con=[], held=[0,0,0], lmb=false, th=5, last=null, nmot=0, trail=[];
+function add(raw,printed){ lines.push(raw); if(lines.length>300) lines.shift(); if(printed!==null){ con.push(printed); if(con.length>300) con.shift(); } show(); }
+function show(){ var L=view==='ev'?lines:con; el('mslog').textContent=L.length?L.join('\n'):(view==='ev'?'(no events yet — move the mouse over the box)':'(paint/01.py has printed nothing yet)'); el('mslog').scrollTop=1e9;
+  el('mslmb').textContent=lmb?'True':'False'; el('msth').textContent=th; el('msn').textContent=nmot; el('mspos').textContent=last?'('+last[0]+', '+last[1]+')':'—'; }
+function draw(){ g.clearRect(0,0,cv.width,cv.height);
+  g.strokeStyle=tok('line'); g.lineWidth=1; g.setLineDash([3,4]);
+  for(var x=0;x<=cv.width;x+=80){ g.beginPath(); g.moveTo(x+.5,0); g.lineTo(x+.5,cv.height); g.stroke(); }
+  for(var y=0;y<=cv.height;y+=60){ g.beginPath(); g.moveTo(0,y+.5); g.lineTo(cv.width,y+.5); g.stroke(); }
+  g.setLineDash([]); g.fillStyle=tok('ink-3'); g.font='12px IBM Plex Mono, monospace'; g.fillText('(0, 0)',6,16); g.fillText('('+cv.width+', '+cv.height+')',cv.width-96,cv.height-8);
+  trail.forEach(function(p,i){ g.fillStyle=p[2]?tok('mark'):tok('accent'); g.globalAlpha=(i+1)/trail.length; g.beginPath(); g.arc(p[0],p[1],3,0,7); g.fill(); });
+  g.globalAlpha=1;
+  if(last){ g.strokeStyle=tok('accent'); g.beginPath(); g.moveTo(last[0]-10,last[1]); g.lineTo(last[0]+10,last[1]); g.moveTo(last[0],last[1]-10); g.lineTo(last[0],last[1]+10); g.stroke();
+    g.fillStyle=tok('ink-2'); g.fillText('('+last[0]+', '+last[1]+')',Math.min(last[0]+12,cv.width-90),Math.max(last[1]-10,14)); }
+}
+cv.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+cv.addEventListener('pointerdown',function(e){ cv.focus(); cv.setPointerCapture(e.pointerId); var p=clampPos(cv,pos(cv,e)), b=BTN[e.button]||1; held[b-1]=1; last=p;
+  if(b===1) lmb=true; add('MOUSEBUTTONDOWN  pos=('+p[0]+', '+p[1]+')  button='+b, b===1?'LMB pressed!':null); trail.push([p[0],p[1],1]); draw(); });
+cv.addEventListener('pointermove',function(e){ var p=clampPos(cv,pos(cv,e)); var rel=last?[p[0]-last[0],p[1]-last[1]]:[0,0]; if(last&&!rel[0]&&!rel[1]) return; last=p; nmot++;
+  add('MOUSEMOTION      pos=('+p[0]+', '+p[1]+')  rel=('+rel[0]+', '+rel[1]+')  buttons=('+held.join(', ')+')','pos: ('+p[0]+', '+p[1]+')  LMB: '+(lmb?'True':'False'));
+  trail.push([p[0],p[1],0]); if(trail.length>40) trail.shift(); draw(); });
+cv.addEventListener('pointerup',function(e){ var p=clampPos(cv,pos(cv,e)), b=BTN[e.button]||1; held[b-1]=0; last=p;
+  if(b===1) lmb=false; add('MOUSEBUTTONUP    pos=('+p[0]+', '+p[1]+')  button='+b, b===1?'LMB released!':null); draw(); });
+cv.addEventListener('wheel',function(e){ e.preventDefault(); var y=e.deltaY<0?1:-1; add('MOUSEWHEEL       x=0  y='+y+'   (pygame 2 also sends MOUSEBUTTONDOWN button='+(y>0?4:5)+')',null); },{passive:false});
+cv.addEventListener('keydown',function(e){
+  if(e.key==='='||e.key==='+'){ th++; add('KEYDOWN          key=K_EQUALS','thickness: '+th); e.preventDefault(); }
+  else if(e.key==='-'){ th=Math.max(1,th-1); add('KEYDOWN          key=K_MINUS','thickness: '+th); e.preventDefault(); } });
+seg('msview',function(v){ view=v; show(); });
+on('msclear','click',function(){ lines=[]; con=[]; nmot=0; trail=[]; show(); draw(); });
+show(); draw();
+})();
+
+/* ---------- 2. freehand ---------- */
+(function(){
+var cv=el('frcv'); if(!cv) return;
+var g=cv.getContext('2d'), mode='line', pressed=false, th=5, prev=[0,0], curr=[0,0], nev=0, nfr=0;
+function clear(){ g.fillStyle=tok('surface-2'); g.fillRect(0,0,cv.width,cv.height); }
+function stat(){ el('frth').textContent=th; el('frev').textContent=nev; el('frfr').textContent=nfr; }
+cv.addEventListener('pointerdown',function(e){ if(e.button!==0) return; cv.focus(); cv.setPointerCapture(e.pointerId); pressed=true; nev=0; nfr=0;
+  var p=pos(cv,e); if(el('frsync').checked){ prev=p.slice(); curr=p.slice(); } else curr=p.slice();
+  if(mode==='dot'){ g.fillStyle=tok('mark'); g.beginPath(); g.arc(p[0],p[1],th/2,0,7); g.fill(); } stat(); });
+cv.addEventListener('pointermove',function(e){ if(!pressed) return; var p=pos(cv,e); nev++; curr=p;
+  if(mode==='dot'){ g.fillStyle=tok('mark'); g.beginPath(); g.arc(p[0],p[1],th/2,0,7); g.fill(); } stat(); });
+cv.addEventListener('pointerup',function(e){ if(e.button===0) pressed=false; });
+cv.addEventListener('keydown',function(e){ if(e.key==='='||e.key==='+'){ th++; e.preventDefault(); } else if(e.key==='-'){ th=Math.max(1,th-1); e.preventDefault(); } else if(e.key==='c'||e.key==='C'){ clear(); } stat(); });
+/* the frame loop of 02.py: if LMBpressed: draw.line(prev, curr); prev = curr */
+loop(cv,function(){ if(mode!=='line') return;
+  if(pressed){ nfr++; g.strokeStyle=tok('mark'); g.lineWidth=th; g.lineCap='butt'; g.beginPath(); g.moveTo(prev[0],prev[1]); g.lineTo(curr[0],curr[1]); g.stroke(); }
+  prev=curr.slice(); if(pressed) stat(); });
+seg('frmode',function(v){ mode=v; });
+on('frclear','click',clear);
+clear(); stat();
+})();
+
+/* ---------- 3. rectangle tool ---------- */
+(function(){
+var cv=el('rccv'); if(!cv) return;
+var g=cv.getContext('2d'), base=document.createElement('canvas'); base.width=cv.width; base.height=cv.height;
+var b=base.getContext('2d'), mode='03', pressed=false, th=3, start=[0,0], curr=[0,0], nprev=0, ndone=0, hue=0;
+function fillBg(c){ c.fillStyle=tok('surface-2'); c.fillRect(0,0,cv.width,cv.height); }
+function rect(x1,y1,x2,y2){ return el('rccalc').checked?[Math.min(x1,x2),Math.min(y1,y2),Math.abs(x1-x2),Math.abs(y1-y2)]:[x1,y1,x2-x1,y2-y1]; }
+function drawRect(r,col){ if(r[2]<0||r[3]<0) return false; g.strokeStyle=col; g.lineWidth=th; g.strokeRect(r[0]+th/2,r[1]+th/2,Math.max(0,r[2]-th),Math.max(0,r[3]-th)); return true; }
+function stat(r){ if(r) el('rcrect').textContent='('+r.join(', ')+')'+(r[2]<0||r[3]<0?' ✗':''); el('rcprev').textContent=nprev; el('rcdone').textContent=ndone; }
+function col(){ return mode==='03'?'hsl('+(hue%360)+',70%,55%)':tok('mark'); }
+cv.addEventListener('pointerdown',function(e){ if(e.button!==0) return; cv.focus(); cv.setPointerCapture(e.pointerId); pressed=true; start=pos(cv,e); nprev=0; stat(); });
+cv.addEventListener('pointermove',function(e){ if(!pressed) return; curr=pos(cv,e); var r=rect(start[0],start[1],curr[0],curr[1]);
+  if(mode==='04') g.drawImage(base,0,0);
+  hue+=7; drawRect(r,col()); nprev++; stat(r); });
+cv.addEventListener('pointerup',function(e){ if(e.button!==0||!pressed) return; pressed=false; curr=pos(cv,e); var r=rect(start[0],start[1],curr[0],curr[1]);
+  if(mode==='04') g.drawImage(base,0,0);
+  if(drawRect(r,mode==='03'?tok('mark'):tok('mark'))) ndone++;
+  if(mode==='04') b.drawImage(cv,0,0);
+  stat(r); });
+function clearAll(){ fillBg(g); fillBg(b); ndone=0; stat(); }
+cv.addEventListener('keydown',function(e){ if(e.key==='='||e.key==='+'){ th++; e.preventDefault(); } else if(e.key==='-'){ th=Math.max(1,th-1); e.preventDefault(); } else if(e.key==='c'||e.key==='C'){ if(mode==='03') fillBg(g); else clearAll(); } });
+seg('rcmode',function(v){ mode=v; clearAll(); el('rcscr').disabled=(v==='03'); });
+on('rcclear','click',clearAll);
+on('rcscr','click',function(){ fillBg(g); });
+el('rcscr').disabled=true; clearAll();
+})();
+
+/* ---------- 4. sprites and collisions ---------- */
+(function(){
+var cv=el('cdcv'); if(!cv) return;
+var g=cv.getContext('2d'), W=cv.width, H=cv.height, ctl='keys', rule='keep', paused=false, keys={}, mouse=null;
+var player, blocks, score, crashes, flash, msg;
+function rnd(a,b){ return a+Math.floor(Math.random()*(b-a)); }
+function reset(){ player={x:W/2-25,y:H-50,w:50,h:30}; blocks=[]; score=0; crashes=0; flash=0;
+  for(var i=0;i<14;i++){ var bl={w:26,h:20,inGroup:true,hit:false}; bl.x=rnd(0,W-26); bl.y=rnd(-H,H-60); bl.v=1.5+Math.random()*1.5; blocks.push(bl); }
+  msg='all_sprites.update() moves everything; then the collision check runs on block_group.'; }
+function resetPos(bl){ bl.y=rnd(-300,-20); bl.x=rnd(0,W-bl.w); }
+function overlap(a,b){ return a.x<b.x+b.w && b.x<a.x+a.w && a.y<b.y+b.h && b.y<a.y+a.h; }   /* Rect.colliderect */
+cv.addEventListener('keydown',function(e){ if(/^Arrow/.test(e.key)){ keys[e.key]=1; e.preventDefault(); } });
+cv.addEventListener('keyup',function(e){ keys[e.key]=0; });
+cv.addEventListener('blur',function(){ keys={}; });
+cv.addEventListener('pointermove',function(e){ mouse=pos(cv,e); });
+cv.addEventListener('pointerdown',function(){ cv.focus(); });
+function step(){
+  if(paused) return;
+  /* Player.update() */
+  if(ctl==='keys'){ var s=6; if(keys.ArrowLeft) player.x-=s; if(keys.ArrowRight) player.x+=s; if(keys.ArrowUp) player.y-=s; if(keys.ArrowDown) player.y+=s; }
+  else if(mouse){ player.x=mouse[0]; player.y=mouse[1]; }
+  player.x=Math.max(0,Math.min(W-player.w,player.x)); player.y=Math.max(0,Math.min(H-player.h,player.y));
+  /* Block.update() — every block in all_sprites, caught or not */
+  blocks.forEach(function(bl){ bl.y+=bl.v; if(bl.y>H) resetPos(bl); bl.hit=false; });
+  var group=blocks.filter(function(bl){ return bl.inGroup; }), hits=group.filter(function(bl){ return overlap(player,bl); });
+  hits.forEach(function(bl){ bl.hit=true; });
+  if(rule==='any'){ if(hits.length){ if(!flash) { crashes++; msg='spritecollideany(player, block_group) returned a block → crash #'+crashes+'. In racer.py this is "Game Over".'; } flash=20; } }
+  else { hits.forEach(function(bl){ if(rule==='kill'){ bl.inGroup=false; msg='spritecollide(..., True): the block left block_group but stays in all_sprites — it keeps falling and can never be caught again.'; }
+      else msg='spritecollide(..., False) returned '+hits.length+' block(s): reset_position() and score += 1. The block stays in block_group.';
+      resetPos(bl); score++; }); }
+  if(flash) flash--;
+  draw(hits.length);
+}
+function draw(nh){
+  g.fillStyle=flash?tok('mark-soft'):tok('surface-2'); g.fillRect(0,0,W,H);
+  var showR=el('cdrects').checked;
+  blocks.forEach(function(bl){
+    if(bl.inGroup){ g.fillStyle=bl.hit?tok('mark'):tok('ink-2'); g.fillRect(bl.x,bl.y,bl.w,bl.h); }
+    else { g.strokeStyle=tok('ink-3'); g.lineWidth=2; g.setLineDash([4,3]); g.strokeRect(bl.x+1,bl.y+1,bl.w-2,bl.h-2); g.setLineDash([]); }
+    if(showR){ g.strokeStyle=bl.hit?tok('mark'):tok('accent'); g.lineWidth=1; g.strokeRect(bl.x-.5,bl.y-.5,bl.w+1,bl.h+1); }
+  });
+  /* the player: a round picture in a rectangular rect */
+  g.fillStyle=tok('prime'); g.beginPath(); g.ellipse(player.x+player.w/2,player.y+player.h/2,player.w/2,player.h/2,0,0,7); g.fill();
+  if(showR){ g.strokeStyle=tok('prime'); g.lineWidth=1.5; g.setLineDash([5,3]); g.strokeRect(player.x-.5,player.y-.5,player.w+1,player.h+1); g.setLineDash([]);
+    g.fillStyle=tok('ink-3'); g.font='11px IBM Plex Mono, monospace'; g.fillText('rect('+Math.round(player.x)+', '+Math.round(player.y)+', '+player.w+', '+player.h+')',Math.min(player.x,W-170),player.y>18?player.y-6:player.y+player.h+14); }
+  if(document.activeElement!==cv && ctl==='keys'){ g.fillStyle=tok('ink-3'); g.font='13px IBM Plex Sans, sans-serif'; g.fillText('click here, then use the arrow keys',12,20); }
+  el('cdscore').textContent=rule==='any'?crashes+' crash'+(crashes===1?'':'es'):score;
+  el('cdhit').textContent=nh;
+  el('cdbg').textContent=blocks.filter(function(b){ return b.inGroup; }).length;
+  el('cdall').textContent=blocks.length+1;
+  el('cdlog').textContent=msg;
+}
+seg('cdctl',function(v){ ctl=v; cv.focus(); });
+seg('cdrule',function(v){ rule=v; reset(); el('cdscore').parentNode.querySelector('.lab').textContent=v==='any'?'crashes':'score'; });
+on('cdpause','click',function(){ paused=!paused; el('cdpause').textContent=paused?'▶ Resume':'❚❚ Pause'; });
+on('cdreset','click',reset);
+el('cdrects').addEventListener('change',function(){ draw(0); });
+reset(); draw(0); loop(cv,step);
+})();
+
+/* ---------- 5. USEREVENT and kill() ---------- */
+(function(){
+var cv=el('evcv'); if(!cv) return;
+var g=cv.getContext('2d'), W=cv.width, H=cv.height, SW=W-120, paused=false, cars, t, nextSpawn, nextInc, extra, fired, log;
+var HUES=[0,215,30,280,185];
+function reset(){ cars=[]; t=0; nextSpawn=+el('evms').value||1500; nextInc=1000; extra=0; fired=0; log=['SPAWN_CAR = pygame.USEREVENT + 1','pygame.time.set_timer(SPAWN_CAR, '+nextSpawn+')']; show(); }
+function say(s){ log.push('t = '+(t/1000).toFixed(1)+' s   '+s); if(log.length>200) log.shift(); el('evlog').textContent=log.join('\n'); el('evlog').scrollTop=1e9; }
+function show(){ el('evlog').textContent=log.join('\n'); }
+function step(){
+  if(paused) return;
+  t+=1000/60;
+  var ms=Math.max(200,+el('evms').value||1500);
+  if(t>=nextSpawn){ nextSpawn+=ms; fired++; var c={w:30,h:50,x:15+Math.random()*(SW-30),y:-50,v:2+Math.floor(Math.random()*4),hue:HUES[Math.floor(Math.random()*5)]};
+    cars.push(c); say('event SPAWN_CAR → cars.add(Car())   len(cars) = '+cars.length); }
+  if(el('evinc').checked && t>=nextInc){ nextInc+=1000; fired++; extra+=0.5; say('event INC_SPEED → speed += 0.5   (+'+extra.toFixed(1)+')'); }
+  if(!el('evinc').checked) nextInc=t+1000;
+  var keep=el('evkill').checked;
+  cars=cars.filter(function(c){ c.y+=c.v+extra; if(c.y>H && keep){ say('a car left the screen → self.kill()   len(cars) = '+(cars.length-1)); return false; } return true; });
+  draw();
+}
+function draw(){
+  g.fillStyle=tok('surface-2'); g.fillRect(0,0,W,H);
+  g.fillStyle=tok('line'); g.fillRect(SW,0,2,H);
+  var gone=0;
+  cars.forEach(function(c){ if(c.y<=H){ g.fillStyle='hsl('+c.hue+',65%,52%)'; g.fillRect(c.x,c.y,c.w,c.h); } else gone++; });
+  /* where the cars below the screen are now: y beyond 300, still moving */
+  g.fillStyle=tok('ink-3'); g.font='11px IBM Plex Mono, monospace'; g.fillText('below the screen',SW+10,16);
+  var below=cars.filter(function(c){ return c.y>H; }), maxy=Math.max(H*4,below.reduce(function(m,c){ return Math.max(m,c.y); },0));
+  below.forEach(function(c,i){ var yy=30+(c.y-H)/(maxy-H)*(H-40); g.fillStyle='hsl('+c.hue+',45%,60%)'; g.fillRect(SW+12+(i*9)%96,yy,7,7); });
+  if(below.length){ g.fillStyle=tok('ink-3'); g.fillText('y up to '+Math.round(maxy),SW+10,H-8); }
+  el('evlen').textContent=cars.length; el('evgone').textContent=gone; el('evspd').textContent='+'+extra.toFixed(1); el('evfired').textContent=fired;
+}
+on('evpause','click',function(){ paused=!paused; el('evpause').textContent=paused?'▶ Resume':'❚❚ Pause'; });
+on('evreset','click',function(){ reset(); draw(); });
+el('evms').addEventListener('change',function(){ var ms=Math.max(200,+el('evms').value||1500); nextSpawn=t+ms; say('pygame.time.set_timer(SPAWN_CAR, '+ms+')'); });
+el('evkill').addEventListener('change',function(){ say(el('evkill').checked?'kill() is back on':'kill() removed: cars off screen stay in the group'); });
+reset(); draw(); loop(cv,step);
+})();
+})();
+
+</script>
+</body></html>

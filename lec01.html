@@ -6,9 +6,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
-<link rel="stylesheet" href="assets/notes.css?v=202612201532">
-<link rel="stylesheet" href="assets/present.css?v=202612201532">
-<link rel="stylesheet" href="assets/py.css?v=202612201532">
+<link rel="stylesheet" href="assets/notes.css?v=20261220155126">
+<link rel="stylesheet" href="assets/present.css?v=20261220155126">
+<link rel="stylesheet" href="assets/py.css?v=20261220155126">
 </head><body>
 <div class="wrap">
 
@@ -291,7 +291,7 @@ a_ABc_2_ppp = 10
 </textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">&lt;class 'int'&gt;
 &lt;class 'str'&gt;
 &lt;class 'bool'&gt;</pre></div></div><p style="margin-top:12px">Integers have no size limit — <span class="mono">x1</span> has 40 digits and is still an <code>int</code>. Names are case-sensitive (<code>a</code> and <code>A</code> are different variables) and cannot start with a digit or contain <code>-</code>:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">xp-p = 10</pre><textarea class="pr-ta" spellcheck="false" hidden>xp-p = 10
-</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">  File "/privatemain.py", line 1
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">  File "main.py", line 1
     xp-p = 10
     ^^^^
 SyntaxError: cannot assign to expression here. Maybe you meant '==' instead of '='?</pre></div></div></div>
@@ -331,7 +331,7 @@ print(s1 + a)</pre><textarea class="pr-ta" spellcheck="false" hidden>s1 = "hello
 a = 5
 print(s1 + a)
 </textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Traceback (most recent call last):
-  File "/privatemain.py", line 3, in &lt;module&gt;
+  File "main.py", line 3, in &lt;module&gt;
     print(s1 + a)
           ~~~^~~
 TypeError: can only concatenate str (not "int") to str</pre></div></div><p style="margin-top:12px">Convert explicitly with <code>str()</code>, <code>int()</code>, <code>float()</code>, <code>bool()</code>:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = 5          <span class="c"># integer</span>
@@ -512,7 +512,7 @@ abc</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl"
 print(random.randint(1, 100))</pre><textarea class="pr-ta" spellcheck="false" hidden>import random
 
 print(random.randint(1, 100))
-</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">99</pre></div><p class="pr-note">Each run prints a different number.</p></div></div>
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">41</pre></div><p class="pr-note">Each run prints a different number.</p></div></div>
     <div class="card pad board"><h4>The examples as they are in the lecture notes</h4><p>Examples 11 and 12 above were split into smaller pieces; here is the original code.</p><details class="code"><summary>Example 11 — strings<span class="lines">25 lines</span></summary><pre><span class="c"># Example 1</span>
 <span class="c"># a = "hello world"</span>
 <span class="c"># print(len(a))</span>
@@ -570,9 +570,9 @@ print(a[1].split(<span class="s">' '</span>))</pre></details></div>
 </div>
 
 <button class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">◐</button>
-<script src="assets/notes.js?v=202612201532"></script>
-<script src="assets/present.js?v=202612201532"></script>
-<script src="assets/py.js?v=202612201532"></script>
+<script src="assets/notes.js?v=20261220155126"></script>
+<script src="assets/present.js?v=20261220155126"></script>
+<script src="assets/py.js?v=20261220155126"></script>
 <script>
 
 (function(){

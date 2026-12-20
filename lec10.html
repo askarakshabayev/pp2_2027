@@ -1,0 +1,1178 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Databases II</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<link rel="stylesheet" href="assets/notes.css?v=20261220155126">
+<link rel="stylesheet" href="assets/present.css?v=20261220155126">
+<link rel="stylesheet" href="assets/py.css?v=20261220155126">
+</head><body>
+<div class="wrap">
+
+<header class="masthead">
+  <div class="eyebrow">PP2 2027 · KBTU · Lecture 10</div>
+  <h1>Databases II — <em>transactions, functions, procedures</em></h1>
+  <p class="dek">Several statements that succeed or fail together, logic that lives inside PostgreSQL — functions that return data and procedures that change it — and files stored as bytes.</p>
+  <div class="facts"><span class="fact">Length <b>~100 min</b></span><span class="fact">Beats <b>8</b></span><span class="fact">Live demos <b>3</b></span><span class="fact">Runnable examples <b>SQLite in the browser</b></span></div>
+</header>
+
+<div class="cols">
+
+<nav class="rail" aria-label="Running order">
+  <div class="rail-h">Running order</div>
+  <div class="part">I · Transactions</div>
+  <ol>
+    <li><a href="#b1"><span class="n">01</span><span>The schema</span><span class="t">8′</span></a></li>
+    <li><a href="#b2"><span class="n">02</span><span>commit and rollback</span><span class="t">20′</span></a></li>
+    <li><a href="#b3"><span class="n">03</span><span>with conn, autocommit</span><span class="t">10′</span></a></li>
+    <li><a href="#b4"><span class="n">04</span><span>Task 1 · transfer</span><span class="t">10′</span></a></li>
+  </ol>
+  <div class="part">II · Functions and procedures</div>
+  <ol>
+    <li><a href="#b5"><span class="n">05</span><span>Functions</span><span class="t">15′</span></a></li>
+    <li><a href="#b6"><span class="n">06</span><span>Procedures</span><span class="t">17′</span></a></li>
+  </ol>
+  <div class="part">III · Binary data</div>
+  <ol>
+    <li><a href="#b7"><span class="n">07</span><span>BYTEA</span><span class="t">15′</span></a></li>
+    <li><a href="#b8"><span class="n">08</span><span>Takeaways</span><span class="t">5′</span></a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="beat" id="b1">
+  <div class="beat-head">
+    <div class="beat-n">01</div>
+    <div>
+      <h2>Parts, vendors and the link between them</h2>
+      <div class="sub"><span>8 min</span> <span>board</span> <span>sql</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Four tables</h4><pre class="out">   parts                    part_vendors                vendors
+ ┌─────────┬───────────┐   ┌─────────┬───────────┐   ┌───────────┬───────────────┐
+ │ part_id │ part_name │◄──│ part_id │ vendor_id │──►│ vendor_id │ vendor_name   │
+ │ 1       │ Bolt M8   │   │ 1       │ 2         │   │ 1         │ Steel Corp    │
+ │ 2       │ Nut M8    │   │ 2       │ 2         │   │ 2         │ Fasteners Ltd │
+ └─────────┴───────────┘   └─────────┴───────────┘   └───────────┴───────────────┘
+                         part_drawings: part_id, file_extension, drawing_data (bytes)</pre><p style="margin-top:12px">A part can come from many vendors and a vendor sells many parts, so the pairs live in their own table. Its primary key is the pair <code>(part_id, vendor_id)</code> — the same link cannot be stored twice.</p></div>
+    <div class="card pad board"><h4>Create it — with UNIQUE names</h4><p>The schema of the lecture notes, with one change: <code>UNIQUE</code> on <span class="mono">part_name</span> and <span class="mono">vendor_name</span>.</p><div style="margin-top:8px"></div><pre><span class="k">CREATE</span> <span class="k">TABLE</span> <span class="k">IF</span> <span class="k">NOT</span> <span class="k">EXISTS</span> parts (
+    part_id   <span class="k">SERIAL</span>       <span class="k">PRIMARY</span> <span class="k">KEY</span>,
+    part_name <span class="k">VARCHAR</span>(100) <span class="k">NOT</span> <span class="k">NULL</span> <span class="k">UNIQUE</span>
+);
+
+<span class="k">CREATE</span> <span class="k">TABLE</span> <span class="k">IF</span> <span class="k">NOT</span> <span class="k">EXISTS</span> vendors (
+    vendor_id   <span class="k">SERIAL</span>       <span class="k">PRIMARY</span> <span class="k">KEY</span>,
+    vendor_name <span class="k">VARCHAR</span>(100) <span class="k">NOT</span> <span class="k">NULL</span> <span class="k">UNIQUE</span>
+);
+
+<span class="k">CREATE</span> <span class="k">TABLE</span> <span class="k">IF</span> <span class="k">NOT</span> <span class="k">EXISTS</span> part_vendors (
+    part_id   <span class="k">INTEGER</span> <span class="k">REFERENCES</span> parts(part_id),
+    vendor_id <span class="k">INTEGER</span> <span class="k">REFERENCES</span> vendors(vendor_id),
+    <span class="k">PRIMARY</span> <span class="k">KEY</span> (part_id, vendor_id)
+);
+
+<span class="k">CREATE</span> <span class="k">TABLE</span> <span class="k">IF</span> <span class="k">NOT</span> <span class="k">EXISTS</span> part_drawings (
+    part_id        <span class="k">INTEGER</span> <span class="k">REFERENCES</span> parts(part_id),
+    file_extension <span class="k">VARCHAR</span>(5),
+    drawing_data   <span class="k">BYTEA</span>
+);</pre><p style="margin-top:12px">Without it the procedure <code>add_new_part</code> of beat 6 creates a duplicate part and vendor on every call, and <code>remove_vendor_from_part</code> then fails — both checked on PostgreSQL 16, the demo in beat 6 replays it.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b2">
+  <div class="beat-head">
+    <div class="beat-n">02</div>
+    <div>
+      <h2>Transactions — all or nothing</h2>
+      <div class="sub"><span>20 min</span> <span>demo: transaction</span> <span>code</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>The idea</h4><p>Adding a part with its vendor takes three INSERTs. If the third one fails, the first two must not stay — otherwise the database holds half an operation. A <strong>transaction</strong> groups statements into one unit: either all of them are saved, or none.</p><div style="margin-top:8px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li>psycopg2 opens a transaction by itself on the <strong>first</strong> statement;</li><li><code>conn.commit()</code> makes everything since then permanent and visible to other connections;</li><li><code>conn.rollback()</code> throws it all away;</li><li>after an error the transaction is <em>aborted</em>: every further statement is refused until you roll back.</li></ul></div>
+    <div class="card pad demo"><h4>Demo · a transaction, step by step</h4><div class="ctl"><div class="seg" id="l10tsc"><button data-g="ok" class="on">All good → commit</button><button data-g="rb">An error → rollback</button><button data-g="ab">An error, no rollback</button></div></div><div class="ctl"><button class="pri" id="l10tplay">▶ Play</button><button id="l10tback">‹ Back</button><button id="l10tstep">Step ›</button><button id="l10treset">Reset</button></div><div class="readout" style="margin:4px 0 10px"><div class="stat"><div class="lab">connection A</div><div class="val" id="l10tst" style="font-size:1rem">—</div></div><div class="stat"><div class="lab">next SERIAL part_id</div><div class="val" id="l10tseq" style="font-size:1rem">—</div></div></div><div id="l10ttl" style="margin-bottom:10px"></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"><div><div class="out-lbl">what connection A sees</div><div id="l10ta"></div></div><div><div class="out-lbl">what connection B sees — the committed data</div><div id="l10tb"></div></div></div><div class="log" id="l10tlog" style="white-space:pre-line;margin-top:10px"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">A is your program; B is any other connection — another student's script, the psql window. Rows in yellow exist only inside A's open transaction. All the messages are the real ones from PostgreSQL 16.</p></div>
+    <div class="card pad board"><h4>The pattern: try / except</h4><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+<span class="k">try</span>:
+    <span class="c"># Insert a new part</span>
+    cur.execute(
+        <span class="s">"INSERT INTO parts (part_name) VALUES (%s) RETURNING part_id;"</span>,
+        (<span class="s">"Bolt M8"</span>,)
+    )
+    part_id = cur.fetchone()[0]
+
+    <span class="c"># Insert a vendor</span>
+    cur.execute(
+        <span class="s">"INSERT INTO vendors (vendor_name) VALUES (%s) RETURNING vendor_id;"</span>,
+        (<span class="s">"Steel Corp"</span>,)
+    )
+    vendor_id = cur.fetchone()[0]
+
+    <span class="c"># Link part to vendor</span>
+    cur.execute(
+        <span class="s">"INSERT INTO part_vendors (part_id, vendor_id) VALUES (%s, %s);"</span>,
+        (part_id, vendor_id)
+    )
+
+    conn.commit()
+    print(<span class="s">f"Transaction committed. part_id={part_id}, vendor_id={vendor_id}"</span>)
+
+<span class="k">except</span> Exception <span class="k">as</span> e:
+    conn.rollback()
+    print(<span class="s">f"Transaction rolled back: {e}"</span>)
+
+<span class="k">finally</span>:
+    cur.close()
+    conn.close()</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Transaction committed. part_id=1, vendor_id=1</pre><p style="margin-top:12px">If any of the three statements raises, <code>except</code> rolls back all of them, and <code>finally</code> closes the connection in either case. On PostgreSQL 16 an INSERT into <span class="mono">part_vendors</span> with a vendor that does not exist gives:</p><div class="out-lbl">the same pattern with vendor_id = 999</div><pre class="out">rolled back: ForeignKeyViolation insert or update on table "part_vendors" violates foreign key constraint "part_vendors_vendor_id_fkey"
+Screw M6 rows: 0</pre><p style="margin-top:12px">One thing a rollback does not undo: the <code>SERIAL</code> counter. The rolled-back part used up its id, and the next part gets the id after it.</p></div>
+    <div class="card pad board"><h4>Try it</h4><p>SQLite in the browser, with the schema in <span class="mono">parts.sql</span>; placeholders are <code>?</code>.</p><div style="margin-top:8px"></div><details class="code"><summary>parts.sql<span class="lines">20 lines</span></summary><pre><span class="c">-- parts.sql — the lecture's schema for SQLite (with UNIQUE names, see beat 1)</span>
+<span class="k">CREATE</span> <span class="k">TABLE</span> parts (
+    part_id   <span class="k">INTEGER</span>      <span class="k">PRIMARY</span> <span class="k">KEY</span>,
+    part_name <span class="k">VARCHAR</span>(100) <span class="k">NOT</span> <span class="k">NULL</span> <span class="k">UNIQUE</span>
+);
+<span class="k">CREATE</span> <span class="k">TABLE</span> vendors (
+    vendor_id   <span class="k">INTEGER</span>      <span class="k">PRIMARY</span> <span class="k">KEY</span>,
+    vendor_name <span class="k">VARCHAR</span>(100) <span class="k">NOT</span> <span class="k">NULL</span> <span class="k">UNIQUE</span>
+);
+<span class="k">CREATE</span> <span class="k">TABLE</span> part_vendors (
+    part_id   <span class="k">INTEGER</span> <span class="k">REFERENCES</span> parts(part_id),
+    vendor_id <span class="k">INTEGER</span> <span class="k">REFERENCES</span> vendors(vendor_id),
+    <span class="k">PRIMARY</span> <span class="k">KEY</span> (part_id, vendor_id)
+);
+<span class="k">CREATE</span> <span class="k">TABLE</span> part_drawings (
+    part_id        <span class="k">INTEGER</span> <span class="k">REFERENCES</span> parts(part_id),
+    file_extension <span class="k">VARCHAR</span>(5),
+    drawing_data   BLOB          <span class="c">-- PostgreSQL: BYTEA</span>
+);
+<span class="k">INSERT</span> <span class="k">INTO</span> vendors (vendor_name) <span class="k">VALUES</span> (<span class="s">'Steel Corp'</span>), (<span class="s">'Fasteners Ltd'</span>);</pre></details><div class="pyrun" data-files="{&quot;parts.sql&quot;: &quot;-- parts.sql \u2014 the lecture&#x27;s schema for SQLite (with UNIQUE names, see beat 1)\nCREATE TABLE parts (\n    part_id   INTEGER      PRIMARY KEY,\n    part_name VARCHAR(100) NOT NULL UNIQUE\n);\nCREATE TABLE vendors (\n    vendor_id   INTEGER      PRIMARY KEY,\n    vendor_name VARCHAR(100) NOT NULL UNIQUE\n);\nCREATE TABLE part_vendors (\n    part_id   INTEGER REFERENCES parts(part_id),\n    vendor_id INTEGER REFERENCES vendors(vendor_id),\n    PRIMARY KEY (part_id, vendor_id)\n);\nCREATE TABLE part_drawings (\n    part_id        INTEGER REFERENCES parts(part_id),\n    file_extension VARCHAR(5),\n    drawing_data   BLOB          -- PostgreSQL: BYTEA\n);\nINSERT INTO vendors (vendor_name) VALUES (&#x27;Steel Corp&#x27;), (&#x27;Fasteners Ltd&#x27;);\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> sqlite3
+
+conn = sqlite3.connect(<span class="s">":memory:"</span>)
+conn.execute(<span class="s">"PRAGMA foreign_keys = ON"</span>)        <span class="c"># SQLite checks REFERENCES only when asked</span>
+conn.executescript(open(<span class="s">"parts.sql"</span>).read())    <span class="c"># the lecture's tables, two vendors</span>
+cur = conn.cursor()
+
+<span class="k">def</span> add_part(part_name, vendor_id):
+    <span class="k">try</span>:
+        cur.execute(<span class="s">"INSERT INTO parts (part_name) VALUES (?) RETURNING part_id;"</span>, (part_name,))
+        part_id = cur.fetchone()[0]
+        cur.execute(<span class="s">"INSERT INTO part_vendors (part_id, vendor_id) VALUES (?, ?);"</span>, (part_id, vendor_id))
+        conn.commit()
+        print(<span class="s">f"committed: {part_name} -&gt; vendor {vendor_id}"</span>)
+    <span class="k">except</span> Exception <span class="k">as</span> e:
+        conn.rollback()
+        print(<span class="s">f"rolled back: {e}"</span>)
+
+add_part(<span class="s">"Bolt M8"</span>, 1)       <span class="c"># vendor 1 exists</span>
+add_part(<span class="s">"Screw M6"</span>, 999)    <span class="c"># no vendor 999: the second INSERT fails</span>
+
+print(cur.execute(<span class="s">"SELECT * FROM parts;"</span>).fetchall())   <span class="c"># no Screw M6 — its INSERT was undone too</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import sqlite3
+
+conn = sqlite3.connect(":memory:")
+conn.execute("PRAGMA foreign_keys = ON")        # SQLite checks REFERENCES only when asked
+conn.executescript(open("parts.sql").read())    # the lecture's tables, two vendors
+cur = conn.cursor()
+
+def add_part(part_name, vendor_id):
+    try:
+        cur.execute("INSERT INTO parts (part_name) VALUES (?) RETURNING part_id;", (part_name,))
+        part_id = cur.fetchone()[0]
+        cur.execute("INSERT INTO part_vendors (part_id, vendor_id) VALUES (?, ?);", (part_id, vendor_id))
+        conn.commit()
+        print(f"committed: {part_name} -&gt; vendor {vendor_id}")
+    except Exception as e:
+        conn.rollback()
+        print(f"rolled back: {e}")
+
+add_part("Bolt M8", 1)       # vendor 1 exists
+add_part("Screw M6", 999)    # no vendor 999: the second INSERT fails
+
+print(cur.execute("SELECT * FROM parts;").fetchall())   # no Screw M6 — its INSERT was undone too
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">committed: Bolt M8 -&gt; vendor 1
+rolled back: FOREIGN KEY constraint failed
+[(1, 'Bolt M8')]</pre></div></div><p style="margin-top:12px">Other connections see only committed data. Two connections to one database file:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+<span class="k">import</span> sqlite3
+
+<span class="k">if</span> os.path.exists(<span class="s">"shop.db"</span>):
+    os.remove(<span class="s">"shop.db"</span>)
+
+a = sqlite3.connect(<span class="s">"shop.db"</span>)      <span class="c"># two connections to the same database file</span>
+b = sqlite3.connect(<span class="s">"shop.db"</span>)
+a.execute(<span class="s">"CREATE TABLE parts (part_id INTEGER PRIMARY KEY, part_name TEXT);"</span>)
+a.commit()
+
+a.execute(<span class="s">"INSERT INTO parts (part_name) VALUES ('Bolt M8');"</span>)    <span class="c"># not committed yet</span>
+print(<span class="s">"a sees:"</span>, a.execute(<span class="s">"SELECT COUNT(*) FROM parts;"</span>).fetchone()[0])
+print(<span class="s">"b sees:"</span>, b.execute(<span class="s">"SELECT COUNT(*) FROM parts;"</span>).fetchone()[0])
+
+a.commit()
+print(<span class="s">"after commit, b sees:"</span>, b.execute(<span class="s">"SELECT COUNT(*) FROM parts;"</span>).fetchone()[0])</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+import sqlite3
+
+if os.path.exists("shop.db"):
+    os.remove("shop.db")
+
+a = sqlite3.connect("shop.db")      # two connections to the same database file
+b = sqlite3.connect("shop.db")
+a.execute("CREATE TABLE parts (part_id INTEGER PRIMARY KEY, part_name TEXT);")
+a.commit()
+
+a.execute("INSERT INTO parts (part_name) VALUES ('Bolt M8');")    # not committed yet
+print("a sees:", a.execute("SELECT COUNT(*) FROM parts;").fetchone()[0])
+print("b sees:", b.execute("SELECT COUNT(*) FROM parts;").fetchone()[0])
+
+a.commit()
+print("after commit, b sees:", b.execute("SELECT COUNT(*) FROM parts;").fetchone()[0])
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">a sees: 1
+b sees: 0
+after commit, b sees: 1</pre></div></div><p style="margin-top:12px">One difference: after an error SQLite lets the transaction go on, PostgreSQL refuses every statement with <span class="mono">current transaction is aborted, commands ignored until end of transaction block</span> until you call <code>rollback()</code>.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b3">
+  <div class="beat-head">
+    <div class="beat-n">03</div>
+    <div>
+      <h2>The context manager and autocommit</h2>
+      <div class="sub"><span>10 min</span> <span>code</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>with conn: — commit or rollback for you</h4><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+
+<span class="k">try</span>:
+    <span class="k">with</span> conn:                      <span class="c"># auto commit / rollback</span>
+        <span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+            cur.execute(
+                <span class="s">"INSERT INTO parts (part_name) VALUES (%s) RETURNING part_id;"</span>,
+                (<span class="s">"Nut M8"</span>,)
+            )
+            part_id = cur.fetchone()[0]
+
+            cur.execute(
+                <span class="s">"INSERT INTO vendors (vendor_name) VALUES (%s) RETURNING vendor_id;"</span>,
+                (<span class="s">"Fasteners Ltd"</span>,)
+            )
+            vendor_id = cur.fetchone()[0]
+
+            cur.execute(
+                <span class="s">"INSERT INTO part_vendors (part_id, vendor_id) VALUES (%s, %s);"</span>,
+                (part_id, vendor_id)
+            )
+    print(<span class="s">"Transaction committed."</span>)
+<span class="k">except</span> Exception <span class="k">as</span> e:
+    print(<span class="s">f"Transaction rolled back: {e}"</span>)
+<span class="k">finally</span>:
+    conn.close()</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Transaction committed.</pre><p style="margin-top:12px"><code>with conn:</code> commits when the block ends normally and rolls back if an exception leaves it. It does not close the connection (checked: <code>conn.closed</code> is still 0 after the block) — hence <code>conn.close()</code> in <code>finally</code>. <code>with conn.cursor() as cur:</code> closes the cursor.</p><div class="pyrun" data-files="{&quot;parts.sql&quot;: &quot;-- parts.sql \u2014 the lecture&#x27;s schema for SQLite (with UNIQUE names, see beat 1)\nCREATE TABLE parts (\n    part_id   INTEGER      PRIMARY KEY,\n    part_name VARCHAR(100) NOT NULL UNIQUE\n);\nCREATE TABLE vendors (\n    vendor_id   INTEGER      PRIMARY KEY,\n    vendor_name VARCHAR(100) NOT NULL UNIQUE\n);\nCREATE TABLE part_vendors (\n    part_id   INTEGER REFERENCES parts(part_id),\n    vendor_id INTEGER REFERENCES vendors(vendor_id),\n    PRIMARY KEY (part_id, vendor_id)\n);\nCREATE TABLE part_drawings (\n    part_id        INTEGER REFERENCES parts(part_id),\n    file_extension VARCHAR(5),\n    drawing_data   BLOB          -- PostgreSQL: BYTEA\n);\nINSERT INTO vendors (vendor_name) VALUES (&#x27;Steel Corp&#x27;), (&#x27;Fasteners Ltd&#x27;);\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> sqlite3
+
+conn = sqlite3.connect(<span class="s">":memory:"</span>)
+conn.execute(<span class="s">"PRAGMA foreign_keys = ON"</span>)        <span class="c"># SQLite checks REFERENCES only when asked</span>
+conn.executescript(open(<span class="s">"parts.sql"</span>).read())    <span class="c"># the lecture's tables, two vendors</span>
+cur = conn.cursor()
+
+<span class="k">try</span>:
+    <span class="k">with</span> conn:                                   <span class="c"># commit at the end, or rollback on an exception</span>
+        conn.execute(<span class="s">"INSERT INTO parts (part_name) VALUES ('Nut M8');"</span>)
+        conn.execute(<span class="s">"INSERT INTO parts (part_name) VALUES ('Nut M8');"</span>)   <span class="c"># UNIQUE: fails</span>
+<span class="k">except</span> sqlite3.IntegrityError <span class="k">as</span> e:
+    print(<span class="s">"rolled back:"</span>, e)
+
+<span class="k">with</span> conn:
+    conn.execute(<span class="s">"INSERT INTO parts (part_name) VALUES ('Washer M8');"</span>)
+
+print(conn.execute(<span class="s">"SELECT * FROM parts;"</span>).fetchall())
+print(conn.execute(<span class="s">"SELECT COUNT(*) FROM vendors;"</span>).fetchone())   <span class="c"># still open: with conn does not close it</span>
+conn.close()</pre><textarea class="pr-ta" spellcheck="false" hidden>import sqlite3
+
+conn = sqlite3.connect(":memory:")
+conn.execute("PRAGMA foreign_keys = ON")        # SQLite checks REFERENCES only when asked
+conn.executescript(open("parts.sql").read())    # the lecture's tables, two vendors
+cur = conn.cursor()
+
+try:
+    with conn:                                   # commit at the end, or rollback on an exception
+        conn.execute("INSERT INTO parts (part_name) VALUES ('Nut M8');")
+        conn.execute("INSERT INTO parts (part_name) VALUES ('Nut M8');")   # UNIQUE: fails
+except sqlite3.IntegrityError as e:
+    print("rolled back:", e)
+
+with conn:
+    conn.execute("INSERT INTO parts (part_name) VALUES ('Washer M8');")
+
+print(conn.execute("SELECT * FROM parts;").fetchall())
+print(conn.execute("SELECT COUNT(*) FROM vendors;").fetchone())   # still open: with conn does not close it
+conn.close()
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">rolled back: UNIQUE constraint failed: parts.part_name
+[(1, 'Washer M8')]
+(2,)</pre></div><p class="pr-note">Python's sqlite3 behaves the same way: <code>with conn</code> commits or rolls back and keeps the connection open.</p></div></div>
+    <div class="card pad board"><h4>autocommit — every statement on its own</h4><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+conn.autocommit = <span class="k">True</span>          <span class="c"># each statement commits automatically</span>
+
+<span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+    cur.execute(<span class="s">"VACUUM ANALYZE parts;"</span>)
+    print(<span class="s">"VACUUM completed."</span>)
+
+conn.close()</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">VACUUM completed.</pre><p style="margin-top:12px">With <code>autocommit = True</code> there is no transaction around your statements: each one is saved at once and nothing can be rolled back. Some commands — <code>CREATE DATABASE</code>, <code>VACUUM</code> — refuse to run inside a transaction and need it.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b4">
+  <div class="beat-head">
+    <div class="beat-n">04</div>
+    <div>
+      <h2>Task 1 — move a part to another vendor</h2>
+      <div class="sub"><span>10 min</span> <span>code</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>The solution</h4><pre><span class="k">import</span> psycopg2
+
+<span class="k">def</span> get_or_create(cur, table, name_col, name_val, id_col):
+    cur.execute(<span class="s">f"SELECT {id_col} FROM {table} WHERE {name_col} = %s;"</span>, (name_val,))
+    row = cur.fetchone()
+    <span class="k">if</span> row:
+        <span class="k">return</span> row[0]
+    cur.execute(
+        <span class="s">f"INSERT INTO {table} ({name_col}) VALUES (%s) RETURNING {id_col};"</span>,
+        (name_val,)
+    )
+    <span class="k">return</span> cur.fetchone()[0]
+
+<span class="k">def</span> transfer_vendor(part_name, old_vendor, new_vendor):
+    conn = psycopg2.connect(
+        host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+        user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+    )
+    <span class="k">try</span>:
+        <span class="k">with</span> conn:
+            <span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+                part_id     = get_or_create(cur, <span class="s">"parts"</span>,   <span class="s">"part_name"</span>,   part_name,   <span class="s">"part_id"</span>)
+                old_vend_id = get_or_create(cur, <span class="s">"vendors"</span>, <span class="s">"vendor_name"</span>, old_vendor,  <span class="s">"vendor_id"</span>)
+                new_vend_id = get_or_create(cur, <span class="s">"vendors"</span>, <span class="s">"vendor_name"</span>, new_vendor,  <span class="s">"vendor_id"</span>)
+
+                cur.execute(
+                    <span class="s">"DELETE FROM part_vendors WHERE part_id = %s AND vendor_id = %s;"</span>,
+                    (part_id, old_vend_id)
+                )
+                cur.execute(
+                    <span class="s">"INSERT INTO part_vendors (part_id, vendor_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;"</span>,
+                    (part_id, new_vend_id)
+                )
+        print(<span class="s">f"Vendor transferred: '{old_vendor}' → '{new_vendor}' for part '{part_name}'"</span>)
+    <span class="k">except</span> Exception <span class="k">as</span> e:
+        print(<span class="s">f"Transfer failed, rolled back: {e}"</span>)
+    <span class="k">finally</span>:
+        conn.close()
+
+transfer_vendor(<span class="s">"Bolt M8"</span>, <span class="s">"Steel Corp"</span>, <span class="s">"Fasteners Ltd"</span>)</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Vendor transferred: 'Steel Corp' → 'Fasteners Ltd' for part 'Bolt M8'</pre><p style="margin-top:12px">Five statements, one <code>with conn:</code> — if the INSERT fails, the DELETE before it is undone. <code>ON CONFLICT DO NOTHING</code> skips the INSERT when the link already exists (the primary key of <span class="mono">part_vendors</span>).</p><p style="margin-top:12px"><code>get_or_create</code> builds the table and column names with an f-string. That is acceptable here only because they are fixed strings in the code: identifiers cannot be <code>%s</code> parameters, and they must never come from user input (psycopg2 has <code>psycopg2.sql.Identifier</code> for that).</p></div>
+    <div class="card pad board"><h4>Try it</h4><div class="pyrun" data-files="{&quot;parts.sql&quot;: &quot;-- parts.sql \u2014 the lecture&#x27;s schema for SQLite (with UNIQUE names, see beat 1)\nCREATE TABLE parts (\n    part_id   INTEGER      PRIMARY KEY,\n    part_name VARCHAR(100) NOT NULL UNIQUE\n);\nCREATE TABLE vendors (\n    vendor_id   INTEGER      PRIMARY KEY,\n    vendor_name VARCHAR(100) NOT NULL UNIQUE\n);\nCREATE TABLE part_vendors (\n    part_id   INTEGER REFERENCES parts(part_id),\n    vendor_id INTEGER REFERENCES vendors(vendor_id),\n    PRIMARY KEY (part_id, vendor_id)\n);\nCREATE TABLE part_drawings (\n    part_id        INTEGER REFERENCES parts(part_id),\n    file_extension VARCHAR(5),\n    drawing_data   BLOB          -- PostgreSQL: BYTEA\n);\nINSERT INTO vendors (vendor_name) VALUES (&#x27;Steel Corp&#x27;), (&#x27;Fasteners Ltd&#x27;);\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> sqlite3
+
+conn = sqlite3.connect(<span class="s">":memory:"</span>)
+conn.execute(<span class="s">"PRAGMA foreign_keys = ON"</span>)        <span class="c"># SQLite checks REFERENCES only when asked</span>
+conn.executescript(open(<span class="s">"parts.sql"</span>).read())    <span class="c"># the lecture's tables, two vendors</span>
+cur = conn.cursor()
+
+<span class="k">def</span> get_or_create(table, name_col, name_val, id_col):
+    cur.execute(<span class="s">f"SELECT {id_col} FROM {table} WHERE {name_col} = ?;"</span>, (name_val,))
+    row = cur.fetchone()
+    <span class="k">if</span> row:
+        <span class="k">return</span> row[0]
+    cur.execute(<span class="s">f"INSERT INTO {table} ({name_col}) VALUES (?) RETURNING {id_col};"</span>, (name_val,))
+    <span class="k">return</span> cur.fetchone()[0]
+
+<span class="k">def</span> transfer_vendor(part_name, old_vendor, new_vendor):
+    <span class="k">try</span>:
+        <span class="k">with</span> conn:
+            part_id     = get_or_create(<span class="s">"parts"</span>,   <span class="s">"part_name"</span>,   part_name,  <span class="s">"part_id"</span>)
+            old_vend_id = get_or_create(<span class="s">"vendors"</span>, <span class="s">"vendor_name"</span>, old_vendor, <span class="s">"vendor_id"</span>)
+            new_vend_id = get_or_create(<span class="s">"vendors"</span>, <span class="s">"vendor_name"</span>, new_vendor, <span class="s">"vendor_id"</span>)
+            cur.execute(<span class="s">"DELETE FROM part_vendors WHERE part_id = ? AND vendor_id = ?;"</span>, (part_id, old_vend_id))
+            cur.execute(<span class="s">"INSERT INTO part_vendors (part_id, vendor_id) VALUES (?, ?) ON CONFLICT DO NOTHING;"</span>,
+                        (part_id, new_vend_id))
+        print(<span class="s">f"Vendor transferred: '{old_vendor}' → '{new_vendor}' for part '{part_name}'"</span>)
+    <span class="k">except</span> Exception <span class="k">as</span> e:
+        print(<span class="s">f"Transfer failed, rolled back: {e}"</span>)
+
+LINKS = <span class="s">"""SELECT p.part_name, v.vendor_name FROM part_vendors pv
+           JOIN parts p ON p.part_id = pv.part_id JOIN vendors v ON v.vendor_id = pv.vendor_id;"""</span>
+cur.execute(<span class="s">"INSERT INTO parts (part_name) VALUES ('Bolt M8');"</span>)
+cur.execute(<span class="s">"INSERT INTO part_vendors VALUES (1, 1);"</span>)       <span class="c"># Bolt M8 comes from Steel Corp</span>
+conn.commit()
+print(cur.execute(LINKS).fetchall())
+
+transfer_vendor(<span class="s">"Bolt M8"</span>, <span class="s">"Steel Corp"</span>, <span class="s">"Fasteners Ltd"</span>)
+print(cur.execute(LINKS).fetchall())</pre><textarea class="pr-ta" spellcheck="false" hidden>import sqlite3
+
+conn = sqlite3.connect(":memory:")
+conn.execute("PRAGMA foreign_keys = ON")        # SQLite checks REFERENCES only when asked
+conn.executescript(open("parts.sql").read())    # the lecture's tables, two vendors
+cur = conn.cursor()
+
+def get_or_create(table, name_col, name_val, id_col):
+    cur.execute(f"SELECT {id_col} FROM {table} WHERE {name_col} = ?;", (name_val,))
+    row = cur.fetchone()
+    if row:
+        return row[0]
+    cur.execute(f"INSERT INTO {table} ({name_col}) VALUES (?) RETURNING {id_col};", (name_val,))
+    return cur.fetchone()[0]
+
+def transfer_vendor(part_name, old_vendor, new_vendor):
+    try:
+        with conn:
+            part_id     = get_or_create("parts",   "part_name",   part_name,  "part_id")
+            old_vend_id = get_or_create("vendors", "vendor_name", old_vendor, "vendor_id")
+            new_vend_id = get_or_create("vendors", "vendor_name", new_vendor, "vendor_id")
+            cur.execute("DELETE FROM part_vendors WHERE part_id = ? AND vendor_id = ?;", (part_id, old_vend_id))
+            cur.execute("INSERT INTO part_vendors (part_id, vendor_id) VALUES (?, ?) ON CONFLICT DO NOTHING;",
+                        (part_id, new_vend_id))
+        print(f"Vendor transferred: '{old_vendor}' → '{new_vendor}' for part '{part_name}'")
+    except Exception as e:
+        print(f"Transfer failed, rolled back: {e}")
+
+LINKS = """SELECT p.part_name, v.vendor_name FROM part_vendors pv
+           JOIN parts p ON p.part_id = pv.part_id JOIN vendors v ON v.vendor_id = pv.vendor_id;"""
+cur.execute("INSERT INTO parts (part_name) VALUES ('Bolt M8');")
+cur.execute("INSERT INTO part_vendors VALUES (1, 1);")       # Bolt M8 comes from Steel Corp
+conn.commit()
+print(cur.execute(LINKS).fetchall())
+
+transfer_vendor("Bolt M8", "Steel Corp", "Fasteners Ltd")
+print(cur.execute(LINKS).fetchall())
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[('Bolt M8', 'Steel Corp')]
+Vendor transferred: 'Steel Corp' → 'Fasteners Ltd' for part 'Bolt M8'
+[('Bolt M8', 'Fasteners Ltd')]</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b5">
+  <div class="beat-head">
+    <div class="beat-n">05</div>
+    <div>
+      <h2>PostgreSQL functions</h2>
+      <div class="sub"><span>15 min</span> <span>demo: function vs procedure</span> <span>sql</span> <span>code</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad demo"><h4>Demo · functions return, procedures change</h4><div class="ctl"><span>schema:</span><div class="seg" id="l10pu"><button data-g="1" class="on">names UNIQUE (fixed)</button><button data-g="0">as in the lecture notes</button></div><button id="l10preset">Reset tables</button></div><div class="ctl"><span style="color:var(--ink-3)">SELECT</span><button data-call="gp:1">get_parts_by_vendor(1)</button><button data-call="gp:2">get_parts_by_vendor(2)</button><button data-call="cp:2">count_parts_for_vendor(2)</button><button data-call="gv:1">get_vendors_for_part(1)</button></div><div class="ctl"><span style="color:var(--ink-3)">CALL</span><button data-call="add:Washer M8:Steel Corp">add_new_part('Washer M8', 'Steel Corp')</button><button data-call="add:Bolt M10:Fasteners Ltd">add_new_part('Bolt M10', 'Fasteners Ltd')</button><button data-call="rm:Bolt M8:Fasteners Ltd">remove_vendor_from_part('Bolt M8', 'Fasteners Ltd')</button><button data-call="rm:Washer M8:Steel Corp">remove_vendor_from_part('Washer M8', 'Steel Corp')</button></div><pre id="l10psql"></pre><div class="out-lbl">result</div><pre class="out" id="l10pres"></pre><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px" id="l10ptabs"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">A function is called inside <code>SELECT</code> and gives rows back; a procedure is run with <code>CALL</code>, gives nothing back and changes the tables (green — rows it added, red — rows it removed). Switch to the schema of the lecture notes and add the same part twice to see why the names need <code>UNIQUE</code>.</p></div>
+    <div class="card pad board"><h4>A function that returns a table</h4><p>The function lives in the database. You create it once (in psql or from Python), and then any program calls it by name:</p><div style="margin-top:8px"></div><pre><span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REPLACE</span> <span class="k">FUNCTION</span> get_parts_by_vendor(p_vendor_id <span class="k">INTEGER</span>)
+<span class="k">RETURNS</span> <span class="k">TABLE</span> (part_id <span class="k">INTEGER</span>, part_name <span class="k">VARCHAR</span>)
+<span class="k">LANGUAGE</span> <span class="k">plpgsql</span>
+<span class="k">AS</span> <span class="s">$$</span>
+<span class="k">BEGIN</span>
+    <span class="k">RETURN</span> <span class="k">QUERY</span>
+        <span class="k">SELECT</span> p.part_id, p.part_name
+        <span class="k">FROM</span>   parts p
+        <span class="k">JOIN</span>   part_vendors pv <span class="k">ON</span> pv.part_id = p.part_id
+        <span class="k">WHERE</span>  pv.vendor_id = p_vendor_id;
+<span class="k">END</span>;
+<span class="s">$$</span>;</pre><p style="margin-top:12px"><code>RETURNS TABLE (…)</code> says what rows come back; <code>RETURN QUERY</code> returns the rows of the SELECT. <code>$$ … $$</code> is just a way to write the body without escaping quotes.</p></div>
+    <div class="card pad board"><h4>Call it from Python</h4><pre><span class="k">import</span> psycopg2
+
+<span class="k">def</span> get_parts_by_vendor(vendor_id):
+    conn = psycopg2.connect(
+        host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+        user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+    )
+    parts = []
+    <span class="k">try</span>:
+        <span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+            cur.callproc(<span class="s">"get_parts_by_vendor"</span>, (vendor_id,))
+            parts = cur.fetchall()      <span class="c"># list of (part_id, part_name) tuples</span>
+    <span class="k">finally</span>:
+        conn.close()
+    <span class="k">return</span> parts
+
+rows = get_parts_by_vendor(1)
+<span class="k">for</span> part_id, part_name <span class="k">in</span> rows:
+    print(<span class="s">f"  {part_id}: {part_name}"</span>)</pre><p style="margin-top:12px">In the order of this page, Task 1 has just moved Bolt M8 away from vendor 1, so vendor 1 has no parts and the call prints nothing. With vendor 2:</p><div class="out-lbl">output with get_parts_by_vendor(2)</div><pre class="out">  1: Bolt M8
+  2: Nut M8</pre><div style="margin-top:8px"></div><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+
+<span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+    cur.execute(<span class="s">"SELECT * FROM get_parts_by_vendor(%s);"</span>, (1,))
+    <span class="k">for</span> row <span class="k">in</span> cur.fetchall():
+        print(row)
+
+conn.close()</pre><div class="out-lbl">output with (2,)</div><pre class="out">(1, 'Bolt M8')
+(2, 'Nut M8')</pre><p style="margin-top:12px"><code>callproc("f", (x,))</code> is only a shortcut: psycopg2 sends <code>SELECT * FROM f(x)</code> — checked with <code>cur.query</code>. The newer driver psycopg 3 has no <code>callproc</code>, while <code>execute</code> works in both.</p></div>
+    <div class="card pad board"><h4>A scalar function</h4><pre><span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REPLACE</span> <span class="k">FUNCTION</span> count_parts_for_vendor(p_vendor_id <span class="k">INTEGER</span>)
+<span class="k">RETURNS</span> <span class="k">INTEGER</span>
+<span class="k">LANGUAGE</span> sql
+<span class="k">AS</span> <span class="s">$$</span>
+    <span class="k">SELECT</span> <span class="k">COUNT</span>(*)::<span class="k">INTEGER</span>
+    <span class="k">FROM</span>   part_vendors
+    <span class="k">WHERE</span>  vendor_id = p_vendor_id;
+<span class="s">$$</span>;</pre><div style="margin-top:8px"></div><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+
+<span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+    cur.callproc(<span class="s">"count_parts_for_vendor"</span>, (1,))
+    count = cur.fetchone()[0]
+    print(<span class="s">f"Parts for vendor 1: {count}"</span>)
+
+conn.close()</pre><div class="out-lbl">output in the order of this page</div><pre class="out">Parts for vendor 1: 0</pre><div class="out-lbl">with vendor 2</div><pre class="out">Parts for vendor 2: 2</pre><p style="margin-top:12px"><code>LANGUAGE sql</code> — the body is a single query, no <code>BEGIN … END</code>. <code>::INTEGER</code> converts <code>COUNT</code>'s bigint to the declared return type.</p></div>
+    <div class="card pad board"><h4>Task 2 · vendors of a part</h4><details class="code"><summary>the function<span class="lines">10 lines</span></summary><pre><span class="c">-- Run once in psql</span>
+<span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REPLACE</span> <span class="k">FUNCTION</span> get_vendors_for_part(p_part_id <span class="k">INTEGER</span>)
+<span class="k">RETURNS</span> <span class="k">TABLE</span> (vendor_id <span class="k">INTEGER</span>, vendor_name <span class="k">VARCHAR</span>)
+<span class="k">LANGUAGE</span> sql
+<span class="k">AS</span> <span class="s">$$</span>
+    <span class="k">SELECT</span> v.vendor_id, v.vendor_name
+    <span class="k">FROM</span>   vendors v
+    <span class="k">JOIN</span>   part_vendors pv <span class="k">ON</span> pv.vendor_id = v.vendor_id
+    <span class="k">WHERE</span>  pv.part_id = p_part_id;
+<span class="s">$$</span>;</pre></details><div style="margin-top:8px"></div><details class="code"><summary>calling it both ways<span class="lines">24 lines</span></summary><pre><span class="k">import</span> psycopg2
+
+<span class="k">def</span> get_vendors_for_part(part_id):
+    conn = psycopg2.connect(
+        host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+        user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+    )
+    <span class="k">try</span>:
+        <span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+            <span class="c"># Using callproc</span>
+            cur.callproc(<span class="s">"get_vendors_for_part"</span>, (part_id,))
+            print(<span class="s">"Via callproc:"</span>)
+            <span class="k">for</span> vid, vname <span class="k">in</span> cur.fetchall():
+                print(<span class="s">f"  {vid}: {vname}"</span>)
+
+            <span class="c"># Using execute</span>
+            cur.execute(<span class="s">"SELECT * FROM get_vendors_for_part(%s);"</span>, (part_id,))
+            print(<span class="s">"Via execute:"</span>)
+            <span class="k">for</span> vid, vname <span class="k">in</span> cur.fetchall():
+                print(<span class="s">f"  {vid}: {vname}"</span>)
+    <span class="k">finally</span>:
+        conn.close()
+
+get_vendors_for_part(1)</pre></details><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Via callproc:
+  2: Fasteners Ltd
+Via execute:
+  2: Fasteners Ltd</pre></div>
+    <div class="card pad board"><h4>Try it</h4><p>SQLite cannot store functions in the database. The same queries, kept in ordinary Python functions:</p><div class="pyrun" data-files="{&quot;parts.sql&quot;: &quot;-- parts.sql \u2014 the lecture&#x27;s schema for SQLite (with UNIQUE names, see beat 1)\nCREATE TABLE parts (\n    part_id   INTEGER      PRIMARY KEY,\n    part_name VARCHAR(100) NOT NULL UNIQUE\n);\nCREATE TABLE vendors (\n    vendor_id   INTEGER      PRIMARY KEY,\n    vendor_name VARCHAR(100) NOT NULL UNIQUE\n);\nCREATE TABLE part_vendors (\n    part_id   INTEGER REFERENCES parts(part_id),\n    vendor_id INTEGER REFERENCES vendors(vendor_id),\n    PRIMARY KEY (part_id, vendor_id)\n);\nCREATE TABLE part_drawings (\n    part_id        INTEGER REFERENCES parts(part_id),\n    file_extension VARCHAR(5),\n    drawing_data   BLOB          -- PostgreSQL: BYTEA\n);\nINSERT INTO vendors (vendor_name) VALUES (&#x27;Steel Corp&#x27;), (&#x27;Fasteners Ltd&#x27;);\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> sqlite3
+
+conn = sqlite3.connect(<span class="s">":memory:"</span>)
+conn.execute(<span class="s">"PRAGMA foreign_keys = ON"</span>)        <span class="c"># SQLite checks REFERENCES only when asked</span>
+conn.executescript(open(<span class="s">"parts.sql"</span>).read())    <span class="c"># the lecture's tables, two vendors</span>
+cur = conn.cursor()
+
+cur.executemany(<span class="s">"INSERT INTO parts (part_name) VALUES (?);"</span>, [(<span class="s">"Bolt M8"</span>,), (<span class="s">"Nut M8"</span>,), (<span class="s">"Washer M8"</span>,)])
+cur.executemany(<span class="s">"INSERT INTO part_vendors VALUES (?, ?);"</span>, [(1, 2), (2, 2), (3, 1)])
+conn.commit()
+
+<span class="c"># SQLite keeps no functions in the database — the same query lives in a Python function</span>
+<span class="k">def</span> get_parts_by_vendor(vendor_id):
+    cur.execute(<span class="s">"""
+        SELECT p.part_id, p.part_name
+        FROM   parts p
+        JOIN   part_vendors pv ON pv.part_id = p.part_id
+        WHERE  pv.vendor_id = ?
+        ORDER  BY p.part_id;"""</span>, (vendor_id,))
+    <span class="k">return</span> cur.fetchall()
+
+<span class="k">def</span> count_parts_for_vendor(vendor_id):
+    cur.execute(<span class="s">"SELECT COUNT(*) FROM part_vendors WHERE vendor_id = ?;"</span>, (vendor_id,))
+    <span class="k">return</span> cur.fetchone()[0]
+
+<span class="k">for</span> part_id, part_name <span class="k">in</span> get_parts_by_vendor(2):
+    print(<span class="s">f"  {part_id}: {part_name}"</span>)
+print(<span class="s">"Parts for vendor 2:"</span>, count_parts_for_vendor(2))
+print(<span class="s">"Parts for vendor 1:"</span>, count_parts_for_vendor(1))</pre><textarea class="pr-ta" spellcheck="false" hidden>import sqlite3
+
+conn = sqlite3.connect(":memory:")
+conn.execute("PRAGMA foreign_keys = ON")        # SQLite checks REFERENCES only when asked
+conn.executescript(open("parts.sql").read())    # the lecture's tables, two vendors
+cur = conn.cursor()
+
+cur.executemany("INSERT INTO parts (part_name) VALUES (?);", [("Bolt M8",), ("Nut M8",), ("Washer M8",)])
+cur.executemany("INSERT INTO part_vendors VALUES (?, ?);", [(1, 2), (2, 2), (3, 1)])
+conn.commit()
+
+# SQLite keeps no functions in the database — the same query lives in a Python function
+def get_parts_by_vendor(vendor_id):
+    cur.execute("""
+        SELECT p.part_id, p.part_name
+        FROM   parts p
+        JOIN   part_vendors pv ON pv.part_id = p.part_id
+        WHERE  pv.vendor_id = ?
+        ORDER  BY p.part_id;""", (vendor_id,))
+    return cur.fetchall()
+
+def count_parts_for_vendor(vendor_id):
+    cur.execute("SELECT COUNT(*) FROM part_vendors WHERE vendor_id = ?;", (vendor_id,))
+    return cur.fetchone()[0]
+
+for part_id, part_name in get_parts_by_vendor(2):
+    print(f"  {part_id}: {part_name}")
+print("Parts for vendor 2:", count_parts_for_vendor(2))
+print("Parts for vendor 1:", count_parts_for_vendor(1))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">  1: Bolt M8
+  2: Nut M8
+Parts for vendor 2: 2
+Parts for vendor 1: 1</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b6">
+  <div class="beat-head">
+    <div class="beat-n">06</div>
+    <div>
+      <h2>Stored procedures</h2>
+      <div class="sub"><span>17 min</span> <span>sql</span> <span>code</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>A procedure that adds a part and its vendor</h4><pre><span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REPLACE</span> <span class="k">PROCEDURE</span> add_new_part(
+    p_part_name   <span class="k">VARCHAR</span>,
+    p_vendor_name <span class="k">VARCHAR</span>
+)
+<span class="k">LANGUAGE</span> <span class="k">plpgsql</span>
+<span class="k">AS</span> <span class="s">$$</span>
+<span class="k">DECLARE</span>
+    v_part_id   <span class="k">INTEGER</span>;
+    v_vendor_id <span class="k">INTEGER</span>;
+<span class="k">BEGIN</span>
+    <span class="c">-- Insert part if it doesn't exist</span>
+    <span class="k">INSERT</span> <span class="k">INTO</span> parts (part_name)
+    <span class="k">VALUES</span> (p_part_name)
+    <span class="k">ON</span> CONFLICT DO NOTHING
+    RETURNING part_id <span class="k">INTO</span> v_part_id;
+
+    <span class="k">IF</span> v_part_id <span class="k">IS</span> <span class="k">NULL</span> <span class="k">THEN</span>
+        <span class="k">SELECT</span> part_id <span class="k">INTO</span> v_part_id <span class="k">FROM</span> parts <span class="k">WHERE</span> part_name = p_part_name;
+    <span class="k">END</span> <span class="k">IF</span>;
+
+    <span class="c">-- Insert vendor if it doesn't exist</span>
+    <span class="k">INSERT</span> <span class="k">INTO</span> vendors (vendor_name)
+    <span class="k">VALUES</span> (p_vendor_name)
+    <span class="k">ON</span> CONFLICT DO NOTHING
+    RETURNING vendor_id <span class="k">INTO</span> v_vendor_id;
+
+    <span class="k">IF</span> v_vendor_id <span class="k">IS</span> <span class="k">NULL</span> <span class="k">THEN</span>
+        <span class="k">SELECT</span> vendor_id <span class="k">INTO</span> v_vendor_id <span class="k">FROM</span> vendors <span class="k">WHERE</span> vendor_name = p_vendor_name;
+    <span class="k">END</span> <span class="k">IF</span>;
+
+    <span class="c">-- Link them</span>
+    <span class="k">INSERT</span> <span class="k">INTO</span> part_vendors (part_id, vendor_id)
+    <span class="k">VALUES</span> (v_part_id, v_vendor_id)
+    <span class="k">ON</span> CONFLICT DO NOTHING;
+<span class="k">END</span>;
+<span class="s">$$</span>;</pre><p style="margin-top:12px"><code>DECLARE</code> introduces local variables. <code>INSERT … ON CONFLICT DO NOTHING RETURNING … INTO v</code> leaves <code>v</code> NULL when the row already exists, and then the <code>SELECT … INTO</code> looks up the existing id.</p></div>
+    <div class="card pad board"><h4>Calling it</h4><pre><span class="k">import</span> psycopg2
+
+<span class="k">def</span> add_new_part(part_name, vendor_name):
+    conn = psycopg2.connect(
+        host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+        user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+    )
+    <span class="k">try</span>:
+        <span class="k">with</span> conn:
+            <span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+                cur.execute(<span class="s">"CALL add_new_part(%s, %s);"</span>, (part_name, vendor_name))
+        print(<span class="s">f"Part '{part_name}' linked to vendor '{vendor_name}'."</span>)
+    <span class="k">except</span> Exception <span class="k">as</span> e:
+        print(<span class="s">f"Error: {e}"</span>)
+    <span class="k">finally</span>:
+        conn.close()
+
+add_new_part(<span class="s">"Washer M8"</span>, <span class="s">"Steel Corp"</span>)
+add_new_part(<span class="s">"Bolt M10"</span>,  <span class="s">"Fasteners Ltd"</span>)</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Part 'Washer M8' linked to vendor 'Steel Corp'.
+Part 'Bolt M10' linked to vendor 'Fasteners Ltd'.</pre><p style="margin-top:12px">A procedure is run with <code>CALL</code> through <code>execute</code> — <code>callproc</code> would send a SELECT, and PostgreSQL answers <span class="mono">add_new_part(unknown, unknown) is a procedure</span>.</p></div>
+    <div class="card pad board"><h4>Why the schema needs UNIQUE</h4><p><code>ON CONFLICT</code> only fires when an index says "this value already exists". In the schema of the lecture notes there is no such index on the names, so nothing ever conflicts. After the same two calls on that schema, PostgreSQL 16 holds:</p><div class="out-lbl">vendors, schema without UNIQUE</div><pre class="out"> vendor_id |  vendor_name
+-----------+---------------
+         1 | Steel Corp
+         2 | Fasteners Ltd
+         3 | Steel Corp
+         4 | Fasteners Ltd</pre><p style="margin-top:12px">and Task 3 below then fails:</p><div class="out-lbl">remove_vendor_from_part, schema without UNIQUE</div><pre class="out">Error: more than one row returned by a subquery used as an expression</pre><p style="margin-top:12px">With <code>UNIQUE</code> (beat 1) the same calls reuse the existing rows and Task 3 works. Try both schemas in the demo above.</p></div>
+    <div class="card pad board"><h4>Function or procedure</h4><div class="tw"><table><thead><tr><th></th><th>Function</th><th>Procedure</th></tr></thead><tbody><tr><td class="k">called with</td><td><code>SELECT</code> / <code>callproc()</code></td><td><code>CALL</code> / <code>execute("CALL …")</code></td></tr><tr><td class="k">gives back</td><td>a value or a table</td><td>nothing — it changes data</td></tr><tr><td class="k">COMMIT inside</td><td>not allowed</td><td>allowed — but only when the CALL is not inside a transaction</td></tr><tr><td class="k">use it to</td><td>compute and return data</td><td>perform actions</td></tr></tbody></table></div><p style="margin-top:12px">About COMMIT inside a procedure, checked on PostgreSQL 16: psycopg2 always has a transaction open, so a procedure that commits fails with <span class="mono">invalid transaction termination</span>. With <code>conn.autocommit = True</code> the same CALL works. A function with COMMIT fails either way.</p></div>
+    <div class="card pad board"><h4>Task 3 · remove a vendor from a part</h4><details class="code"><summary>the procedure<span class="lines">13 lines</span></summary><pre><span class="c">-- Run once in psql</span>
+<span class="k">CREATE</span> <span class="k">OR</span> <span class="k">REPLACE</span> <span class="k">PROCEDURE</span> remove_vendor_from_part(
+    p_part_name   <span class="k">VARCHAR</span>,
+    p_vendor_name <span class="k">VARCHAR</span>
+)
+<span class="k">LANGUAGE</span> <span class="k">plpgsql</span>
+<span class="k">AS</span> <span class="s">$$</span>
+<span class="k">BEGIN</span>
+    <span class="k">DELETE</span> <span class="k">FROM</span> part_vendors
+    <span class="k">WHERE</span> part_id  = (<span class="k">SELECT</span> part_id   <span class="k">FROM</span> parts   <span class="k">WHERE</span> part_name   = p_part_name)
+      <span class="k">AND</span> vendor_id = (<span class="k">SELECT</span> vendor_id <span class="k">FROM</span> vendors <span class="k">WHERE</span> vendor_name = p_vendor_name);
+<span class="k">END</span>;
+<span class="s">$$</span>;</pre></details><div style="margin-top:8px"></div><details class="code"><summary>calling it<span class="lines">21 lines</span></summary><pre><span class="k">import</span> psycopg2
+
+<span class="k">def</span> remove_vendor_from_part(part_name, vendor_name):
+    conn = psycopg2.connect(
+        host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+        user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+    )
+    <span class="k">try</span>:
+        <span class="k">with</span> conn:
+            <span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+                cur.execute(
+                    <span class="s">"CALL remove_vendor_from_part(%s, %s);"</span>,
+                    (part_name, vendor_name)
+                )
+        print(<span class="s">f"Removed vendor '{vendor_name}' from part '{part_name}'."</span>)
+    <span class="k">except</span> Exception <span class="k">as</span> e:
+        print(<span class="s">f"Error: {e}"</span>)
+    <span class="k">finally</span>:
+        conn.close()
+
+remove_vendor_from_part(<span class="s">"Bolt M8"</span>, <span class="s">"Steel Corp"</span>)</pre></details><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Removed vendor 'Steel Corp' from part 'Bolt M8'.</pre><p style="margin-top:12px">In this page's order Bolt M8 no longer had Steel Corp — Task 1 moved it — so nothing was deleted, and the message still says "Removed". A procedure reports nothing (<code>cur.rowcount</code> after a CALL is −1); if the caller needs to know, a function that returns the number of deleted rows is the better tool.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b7">
+  <div class="beat-head">
+    <div class="beat-n">07</div>
+    <div>
+      <h2>Files in the database — BYTEA</h2>
+      <div class="sub"><span>15 min</span> <span>demo: bytes</span> <span>code</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad demo"><h4>Demo · what binary data looks like</h4><div class="ctl"><input type="text" id="l10bv" value="Hi!" style="flex:1 1 220px"><button data-b="txt:Hi!">Hi!</button><button data-b="txt:Сәлем">Сәлем</button><button data-b="png">PNG signature</button><button data-b="txt:3.14">3.14</button></div><div class="cells" id="l10bcells" style="margin:10px 0"></div><div class="out-lbl">in Python</div><pre class="out" id="l10bpy"></pre><div class="out-lbl">in PostgreSQL (SELECT drawing_data)</div><pre class="out" id="l10bpg"></pre><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">A file is just a sequence of bytes, each 0 … 255 (shown in hexadecimal). Text becomes bytes through an encoding — UTF-8 here: a Latin letter is one byte, a Kazakh or Russian letter two. A PNG file always starts with the same eight bytes. BYTEA stores the bytes as they are; psql prints them in hex after <code>\x</code>.</p></div>
+    <div class="card pad board"><h4>Insert a file</h4><pre><span class="k">import</span> psycopg2
+
+<span class="k">def</span> insert_drawing(part_id, file_path):
+    <span class="k">with</span> open(file_path, <span class="s">"rb"</span>) <span class="k">as</span> f:
+        data = f.read()
+
+    file_ext = file_path.rsplit(<span class="s">"."</span>, 1)[-1]   <span class="c"># e.g. "png"</span>
+
+    conn = psycopg2.connect(
+        host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+        user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+    )
+    <span class="k">try</span>:
+        <span class="k">with</span> conn:
+            <span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+                cur.execute(
+                    <span class="s">"""
+                    INSERT INTO part_drawings (part_id, file_extension, drawing_data)
+                    VALUES (%s, %s, %s);
+                    """</span>,
+                    (part_id, file_ext, psycopg2.Binary(data))
+                )
+        print(<span class="s">f"Drawing inserted for part {part_id}."</span>)
+    <span class="k">except</span> Exception <span class="k">as</span> e:
+        print(<span class="s">f"Error: {e}"</span>)
+    <span class="k">finally</span>:
+        conn.close()
+
+insert_drawing(1, <span class="s">"bolt_m8.png"</span>)</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Drawing inserted for part 1.</pre><p style="margin-top:12px">Open the file with <code>"rb"</code> — read bytes, not text — and wrap them in <code>psycopg2.Binary</code>. PostgreSQL's type for this is <code>BYTEA</code>; the SQL-standard <code>BLOB</code> does not exist in PostgreSQL.</p></div>
+    <div class="card pad board"><h4>Read it back to a file</h4><pre><span class="k">import</span> psycopg2
+<span class="k">import</span> os
+
+<span class="k">def</span> download_drawing(part_id, output_dir=<span class="s">"./downloads"</span>):
+    conn = psycopg2.connect(
+        host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+        user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+    )
+    <span class="k">try</span>:
+        <span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+            cur.execute(
+                <span class="s">"""
+                SELECT p.part_name, pd.file_extension, pd.drawing_data
+                FROM   part_drawings pd
+                JOIN   parts p ON p.part_id = pd.part_id
+                WHERE  pd.part_id = %s;
+                """</span>,
+                (part_id,)
+            )
+            row = cur.fetchone()
+            <span class="k">if</span> row <span class="k">is</span> <span class="k">None</span>:
+                print(<span class="s">f"No drawing found for part {part_id}."</span>)
+                <span class="k">return</span>
+
+            part_name, file_ext, drawing_data = row
+            os.makedirs(output_dir, exist_ok=<span class="k">True</span>)
+            file_path = os.path.join(output_dir, <span class="s">f"{part_name}.{file_ext}"</span>)
+
+            <span class="k">with</span> open(file_path, <span class="s">"wb"</span>) <span class="k">as</span> f:
+                f.write(drawing_data)
+
+            print(<span class="s">f"Drawing saved to: {file_path}"</span>)
+    <span class="k">finally</span>:
+        conn.close()
+
+download_drawing(1)</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Drawing saved to: ./downloads/Bolt M8.png</pre><p style="margin-top:12px">psycopg2 returns a BYTEA value as a <code>memoryview</code> (checked: <code>type(drawing_data)</code>), not as <code>bytes</code>. <code>f.write</code> accepts it as it is; call <code>bytes(drawing_data)</code> when you need real bytes, e.g. to compare or slice.</p></div>
+    <div class="card pad board"><h4>Both in one script</h4><details class="code"><summary>insert and retrieve<span class="lines">49 lines</span></summary><pre><span class="k">import</span> psycopg2
+<span class="k">import</span> os
+
+DB_PARAMS = dict(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+SAMPLE_FILE = <span class="s">"sample.png"</span>      <span class="c"># must exist in the working directory</span>
+OUTPUT_DIR  = <span class="s">"./downloads"</span>
+
+<span class="c"># --- INSERT ---</span>
+<span class="k">with</span> open(SAMPLE_FILE, <span class="s">"rb"</span>) <span class="k">as</span> f:
+    binary_data = f.read()
+
+ext = SAMPLE_FILE.rsplit(<span class="s">"."</span>, 1)[-1]
+
+conn = psycopg2.connect(**DB_PARAMS)
+<span class="k">with</span> conn:
+    <span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+        <span class="c"># Make sure part_id=1 exists first</span>
+        cur.execute(<span class="s">"SELECT part_id FROM parts WHERE part_id = 1;"</span>)
+        <span class="k">if</span> cur.fetchone():
+            cur.execute(
+                <span class="s">"INSERT INTO part_drawings (part_id, file_extension, drawing_data) VALUES (%s, %s, %s);"</span>,
+                (1, ext, psycopg2.Binary(binary_data))
+            )
+            print(<span class="s">"Binary data inserted."</span>)
+        <span class="k">else</span>:
+            print(<span class="s">"Part with id=1 not found."</span>)
+conn.close()
+
+<span class="c"># --- SELECT ---</span>
+conn = psycopg2.connect(**DB_PARAMS)
+<span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+    cur.execute(
+        <span class="s">"SELECT p.part_name, pd.file_extension, pd.drawing_data "</span>
+        <span class="s">"FROM part_drawings pd JOIN parts p ON p.part_id = pd.part_id "</span>
+        <span class="s">"WHERE pd.part_id = 1 LIMIT 1;"</span>
+    )
+    row = cur.fetchone()
+
+<span class="k">if</span> row:
+    name, extension, data = row
+    os.makedirs(OUTPUT_DIR, exist_ok=<span class="k">True</span>)
+    out_path = os.path.join(OUTPUT_DIR, <span class="s">f"{name}.{extension}"</span>)
+    <span class="k">with</span> open(out_path, <span class="s">"wb"</span>) <span class="k">as</span> f:
+        f.write(data)
+    print(<span class="s">f"File retrieved and saved: {out_path}"</span>)
+conn.close()</pre></details><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Binary data inserted.
+File retrieved and saved: ./downloads/Bolt M8.png</pre><div style="margin-top:8px"></div><details class="code"><summary>Task 4 · save_file and load_file — solution<span class="lines">57 lines</span></summary><pre><span class="k">import</span> psycopg2
+<span class="k">import</span> os
+
+DB_PARAMS = dict(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+
+<span class="k">def</span> save_file(part_id, filepath):
+    <span class="k">with</span> open(filepath, <span class="s">"rb"</span>) <span class="k">as</span> f:
+        data = f.read()
+    ext = filepath.rsplit(<span class="s">"."</span>, 1)[-1]
+
+    conn = psycopg2.connect(**DB_PARAMS)
+    <span class="k">try</span>:
+        <span class="k">with</span> conn:
+            <span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+                cur.execute(
+                    <span class="s">"INSERT INTO part_drawings (part_id, file_extension, drawing_data) "</span>
+                    <span class="s">"VALUES (%s, %s, %s);"</span>,
+                    (part_id, ext, psycopg2.Binary(data))
+                )
+        print(<span class="s">f"Saved '{filepath}' for part_id={part_id}."</span>)
+    <span class="k">finally</span>:
+        conn.close()
+
+
+<span class="k">def</span> load_file(part_id, output_dir=<span class="s">"./output"</span>):
+    conn = psycopg2.connect(**DB_PARAMS)
+    <span class="k">try</span>:
+        <span class="k">with</span> conn.cursor() <span class="k">as</span> cur:
+            cur.execute(
+                <span class="s">"SELECT p.part_name, pd.file_extension, pd.drawing_data "</span>
+                <span class="s">"FROM part_drawings pd "</span>
+                <span class="s">"JOIN parts p ON p.part_id = pd.part_id "</span>
+                <span class="s">"WHERE pd.part_id = %s LIMIT 1;"</span>,
+                (part_id,)
+            )
+            row = cur.fetchone()
+
+        <span class="k">if</span> row <span class="k">is</span> <span class="k">None</span>:
+            print(<span class="s">f"No file found for part_id={part_id}."</span>)
+            <span class="k">return</span>
+
+        part_name, ext, data = row
+        os.makedirs(output_dir, exist_ok=<span class="k">True</span>)
+        out_path = os.path.join(output_dir, <span class="s">f"{part_name}.{ext}"</span>)
+        <span class="k">with</span> open(out_path, <span class="s">"wb"</span>) <span class="k">as</span> f:
+            f.write(data)
+        print(<span class="s">f"Loaded file to '{out_path}'."</span>)
+    <span class="k">finally</span>:
+        conn.close()
+
+
+<span class="c"># Test</span>
+save_file(1, <span class="s">"bolt_m8.png"</span>)
+load_file(1, <span class="s">"./output"</span>)</pre></details><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Saved 'bolt_m8.png' for part_id=1.
+Loaded file to './output/Bolt M8.png'.</pre><p style="margin-top:12px"><span class="mono">part_drawings</span> has no primary key, so every save adds one more row — after the three scripts above part 1 had three drawings, and <code>LIMIT 1</code> hides it. A key on <span class="mono">part_id</span> (one drawing per part) would turn a second save into an error you can handle.</p></div>
+    <div class="card pad board"><h4>Try it</h4><div class="pyrun" data-files="{&quot;parts.sql&quot;: &quot;-- parts.sql \u2014 the lecture&#x27;s schema for SQLite (with UNIQUE names, see beat 1)\nCREATE TABLE parts (\n    part_id   INTEGER      PRIMARY KEY,\n    part_name VARCHAR(100) NOT NULL UNIQUE\n);\nCREATE TABLE vendors (\n    vendor_id   INTEGER      PRIMARY KEY,\n    vendor_name VARCHAR(100) NOT NULL UNIQUE\n);\nCREATE TABLE part_vendors (\n    part_id   INTEGER REFERENCES parts(part_id),\n    vendor_id INTEGER REFERENCES vendors(vendor_id),\n    PRIMARY KEY (part_id, vendor_id)\n);\nCREATE TABLE part_drawings (\n    part_id        INTEGER REFERENCES parts(part_id),\n    file_extension VARCHAR(5),\n    drawing_data   BLOB          -- PostgreSQL: BYTEA\n);\nINSERT INTO vendors (vendor_name) VALUES (&#x27;Steel Corp&#x27;), (&#x27;Fasteners Ltd&#x27;);\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+<span class="k">import</span> sqlite3
+
+<span class="c"># a tiny "drawing": the 8-byte PNG signature and some data</span>
+data = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + <span class="s">"bolt drawing"</span>.encode()
+<span class="k">with</span> open(<span class="s">"bolt_m8.png"</span>, <span class="s">"wb"</span>) <span class="k">as</span> f:              <span class="c"># "wb" — write bytes, not text</span>
+    f.write(data)
+
+conn = sqlite3.connect(<span class="s">":memory:"</span>)
+conn.executescript(open(<span class="s">"parts.sql"</span>).read())
+cur = conn.cursor()
+cur.execute(<span class="s">"INSERT INTO parts (part_name) VALUES ('Bolt M8');"</span>)
+
+<span class="c"># save: read the file as bytes and pass them as a parameter</span>
+<span class="k">with</span> open(<span class="s">"bolt_m8.png"</span>, <span class="s">"rb"</span>) <span class="k">as</span> f:
+    blob = f.read()
+cur.execute(<span class="s">"INSERT INTO part_drawings VALUES (?, ?, ?);"</span>, (1, <span class="s">"png"</span>, blob))
+conn.commit()
+
+<span class="c"># load: the value comes back as bytes</span>
+cur.execute(<span class="s">"""SELECT p.part_name, pd.file_extension, pd.drawing_data
+               FROM part_drawings pd JOIN parts p ON p.part_id = pd.part_id
+               WHERE pd.part_id = ?;"""</span>, (1,))
+name, ext, drawing = cur.fetchone()
+print(type(drawing), len(drawing), <span class="s">"bytes"</span>)
+print(drawing[:8])
+
+os.makedirs(<span class="s">"downloads"</span>, exist_ok=<span class="k">True</span>)
+path = os.path.join(<span class="s">"downloads"</span>, <span class="s">f"{name}.{ext}"</span>)
+<span class="k">with</span> open(path, <span class="s">"wb"</span>) <span class="k">as</span> f:
+    f.write(drawing)
+print(<span class="s">"saved to"</span>, path, <span class="s">"— identical:"</span>, open(path, <span class="s">"rb"</span>).read() == data)</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+import sqlite3
+
+# a tiny "drawing": the 8-byte PNG signature and some data
+data = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + "bolt drawing".encode()
+with open("bolt_m8.png", "wb") as f:              # "wb" — write bytes, not text
+    f.write(data)
+
+conn = sqlite3.connect(":memory:")
+conn.executescript(open("parts.sql").read())
+cur = conn.cursor()
+cur.execute("INSERT INTO parts (part_name) VALUES ('Bolt M8');")
+
+# save: read the file as bytes and pass them as a parameter
+with open("bolt_m8.png", "rb") as f:
+    blob = f.read()
+cur.execute("INSERT INTO part_drawings VALUES (?, ?, ?);", (1, "png", blob))
+conn.commit()
+
+# load: the value comes back as bytes
+cur.execute("""SELECT p.part_name, pd.file_extension, pd.drawing_data
+               FROM part_drawings pd JOIN parts p ON p.part_id = pd.part_id
+               WHERE pd.part_id = ?;""", (1,))
+name, ext, drawing = cur.fetchone()
+print(type(drawing), len(drawing), "bytes")
+print(drawing[:8])
+
+os.makedirs("downloads", exist_ok=True)
+path = os.path.join("downloads", f"{name}.{ext}")
+with open(path, "wb") as f:
+    f.write(drawing)
+print("saved to", path, "— identical:", open(path, "rb").read() == data)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">&lt;class 'bytes'&gt; 20 bytes
+b'\x89PNG\r\n\x1a\n'
+saved to downloads/Bolt M8.png — identical: True</pre></div><p class="pr-note">The file is written in the browser's memory and is gone when you reload the page.</p></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b8">
+  <div class="beat-head">
+    <div class="beat-n">08</div>
+    <div>
+      <h2>Key takeaways</h2>
+      <div class="sub"><span>5 min</span> <span>board</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>In one table</h4><div class="tw"><table><thead><tr><th>Task</th><th>How</th></tr></thead><tbody><tr><td class="k">group statements</td><td>they run in one transaction until <code>conn.commit()</code>; <code>conn.rollback()</code> undoes them</td></tr><tr><td class="k">do it safely</td><td><code>try</code> / <code>except: conn.rollback()</code>, or <code>with conn:</code> — which does not close the connection</td></tr><tr><td class="k">after an error</td><td>PostgreSQL refuses every statement until <code>rollback()</code></td></tr><tr><td class="k">no transaction</td><td><code>conn.autocommit = True</code> — for <code>CREATE DATABASE</code>, <code>VACUUM</code></td></tr><tr><td class="k">call a function</td><td><code>cur.execute("SELECT * FROM f(%s);", (x,))</code> or <code>cur.callproc("f", (x,))</code>, then fetch</td></tr><tr><td class="k">call a procedure</td><td><code>cur.execute("CALL p(%s, %s);", (a, b))</code>, then <code>conn.commit()</code></td></tr><tr><td class="k">ON CONFLICT</td><td>needs a <code>UNIQUE</code> or primary key on the column, otherwise it never fires</td></tr><tr><td class="k">store a file</td><td><code>open(path, "rb").read()</code> → <code>psycopg2.Binary(data)</code> into a <code>BYTEA</code> column</td></tr><tr><td class="k">get it back</td><td>a <code>memoryview</code> — write it with <code>open(path, "wb")</code>, or <code>bytes(…)</code> it</td></tr></tbody></table></div></div>
+  </div>
+</section>
+</main>
+</div>
+
+<footer>
+  <span>PP2 2027 · KBTU · Lecture 10 — Databases II (PostgreSQL Advanced)</span>
+  <span><a href="index.html">All lectures</a></span>
+</footer>
+</div>
+
+<button class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">◐</button>
+<script src="assets/notes.js?v=20261220155126"></script>
+<script src="assets/present.js?v=20261220155126"></script>
+<script src="assets/py.js?v=20261220155126"></script>
+<script>
+
+(function(){
+var N=window.NOTES, el=N.el, on=N.on, each=N.each;
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function tbl(title,cols,rows,mark){
+  var h='<div style="font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin-bottom:4px">'+title+'</div>'+
+    '<table style="border-collapse:collapse;font-family:\'IBM Plex Mono\',monospace;font-size:.82rem;width:100%"><tr>'+cols.map(function(c){ return '<th style="text-align:left;padding:3px 8px;color:var(--ink-3);font-weight:600">'+c+'</th>'; }).join('')+'</tr>';
+  rows.forEach(function(r){ var m=mark?mark(r):''; h+='<tr style="'+m+'">'+r.v.map(function(x){ return '<td style="padding:3px 8px;border-top:1px solid var(--line-soft)">'+esc(x)+'</td>'; }).join('')+'</tr>'; });
+  if(!rows.length) h+='<tr><td colspan="'+cols.length+'" style="padding:3px 8px;color:var(--ink-3)">no rows</td></tr>';
+  return h+'</table>';
+}
+
+/* ---------- 1 · a transaction, step by step ---------- */
+(function(){
+if(!el('l10ttl')) return;
+var SC={
+ ok:[
+  {who:'A',sql:"INSERT INTO parts (part_name) VALUES ('Bolt M8') RETURNING part_id;",do:function(T){ T.open=true; T.pend.parts.push([T.seq++,'Bolt M8']); },res:'(1,)',
+   msg:'The first statement opens a transaction by itself. The new row exists only for A.'},
+  {who:'A',sql:"INSERT INTO vendors (vendor_name) VALUES ('Steel Corp') RETURNING vendor_id;",do:function(T){ T.pend.vendors.push([1,'Steel Corp']); },res:'(1,)',msg:'Same transaction, second statement.'},
+  {who:'A',sql:'INSERT INTO part_vendors (part_id, vendor_id) VALUES (1, 1);',do:function(T){ T.pend.links.push([1,1]); },res:'ok',msg:'All three rows are written — but not saved yet.'},
+  {who:'B',sql:'SELECT * FROM parts;',do:function(){},res:'[]',msg:'B does not see A\'s rows: they are not committed. (Checked on PostgreSQL 16: B counts 0 rows before the commit and 1 after.)'},
+  {who:'A',sql:'conn.commit()',do:function(T){ ['parts','vendors','links'].forEach(function(k){ T.data[k]=T.data[k].concat(T.pend[k]); T.pend[k]=[]; }); T.open=false; },res:'ok',msg:'COMMIT: all three rows become permanent at once.'},
+  {who:'B',sql:'SELECT * FROM parts;',do:function(){},res:"[(1, 'Bolt M8')]",msg:'Now everybody sees them.'}],
+ rb:[
+  {who:'A',sql:"INSERT INTO parts (part_name) VALUES ('Bolt M8') RETURNING part_id;",do:function(T){ T.open=true; T.pend.parts.push([T.seq++,'Bolt M8']); },res:'(1,)',msg:'The transaction opens, part 1 is written for A.'},
+  {who:'A',sql:'INSERT INTO part_vendors (part_id, vendor_id) VALUES (1, 999);',do:function(T){ T.err=true; },
+   res:'ForeignKeyViolation: insert or update on table "part_vendors" violates foreign key constraint "part_vendors_vendor_id_fkey"',msg:'There is no vendor 999. The statement fails and the whole transaction is now aborted.'},
+  {who:'A',sql:'conn.rollback()',do:function(T){ T.pend={parts:[],vendors:[],links:[]}; T.open=false; T.err=false; },res:'ok',msg:'ROLLBACK throws away everything since the transaction began — part 1 too. Nothing half-done is left.'},
+  {who:'A',sql:"INSERT INTO parts (part_name) VALUES ('Bolt M8') RETURNING part_id;",do:function(T){ T.open=true; T.pend.parts.push([T.seq++,'Bolt M8']); },res:'(2,)',
+   msg:'Try again — and the id is 2, not 1. A rollback does not give back SERIAL numbers.'},
+  {who:'A',sql:'conn.commit()',do:function(T){ T.data.parts=T.data.parts.concat(T.pend.parts); T.pend.parts=[]; T.open=false; },res:'ok',msg:'Saved.'}],
+ ab:[
+  {who:'A',sql:"INSERT INTO parts (part_name) VALUES ('Bolt M8') RETURNING part_id;",do:function(T){ T.open=true; T.pend.parts.push([T.seq++,'Bolt M8']); },res:'(1,)',msg:'The transaction opens.'},
+  {who:'A',sql:'SELECT 1 / 0;',do:function(T){ T.err=true; },res:'DivisionByZero: division by zero',msg:'Any error aborts the transaction.'},
+  {who:'A',sql:"INSERT INTO vendors (vendor_name) VALUES ('Steel Corp');",do:function(){},res:'InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block',
+   msg:'The program caught the exception and went on — but PostgreSQL refuses everything now. A forgotten rollback() looks exactly like this.'},
+  {who:'A',sql:'conn.commit()',do:function(T){ T.pend={parts:[],vendors:[],links:[]}; T.open=false; T.err=false; },res:'ok — but nothing is saved',
+   msg:'COMMIT on an aborted transaction does not save anything: PostgreSQL turns it into a rollback.'},
+  {who:'A',sql:"INSERT INTO vendors (vendor_name) VALUES ('Steel Corp');",do:function(T){ T.open=true; T.pend.vendors.push([1,'Steel Corp']); },res:'ok',msg:'A new transaction, and statements work again.'}]
+};
+var sc='ok', S=[], at=0, timer=null;
+function build(){
+  var T={data:{parts:[],vendors:[],links:[]},pend:{parts:[],vendors:[],links:[]},open:false,err:false,seq:1};
+  function snap(st){ S.push({T:JSON.parse(JSON.stringify(T)),st:st}); }
+  S=[]; snap(null);
+  SC[sc].forEach(function(st){ st.do(T); snap(st); });
+}
+function view(T,mine){
+  var d=T.data, p=mine?T.pend:{parts:[],vendors:[],links:[]};
+  function rows(k){ return d[k].map(function(v){ return {v:v}; }).concat(p[k].map(function(v){ return {v:v,pend:1}; })); }
+  var mk=function(r){ return r.pend?'background:rgba(230,180,40,.22)':''; };
+  return tbl('parts',['part_id','part_name'],rows('parts'),mk)+'<div style="height:6px"></div>'+tbl('vendors',['vendor_id','vendor_name'],rows('vendors'),mk)+'<div style="height:6px"></div>'+tbl('part_vendors',['part_id','vendor_id'],rows('links'),mk);
+}
+function draw(){
+  var s=S[at], T=s.T, h='';
+  SC[sc].forEach(function(st,i){
+    var done=i<at, cur=i===at-1, bad=/Error|Violation|Zero|Failed/.test(st.res);
+    h+='<div style="display:flex;gap:10px;align-items:baseline;padding:4px 8px;border-radius:7px;margin:2px 0;font-family:\'IBM Plex Mono\',monospace;font-size:.82rem;'+
+      (cur?'background:var(--accent-soft)':'')+(done?'':';opacity:.35')+'"><span style="flex:none;width:18px;font-weight:600;color:'+(st.who==='A'?'var(--accent)':'var(--prime)')+'">'+st.who+'</span>'+
+      '<span style="flex:1 1 auto">'+esc(st.sql)+(done?'<br><span style="color:'+(bad?'var(--mark)':'var(--ink-3)')+'">→ '+esc(st.res)+'</span>':'')+'</span></div>';
+  });
+  el('l10ttl').innerHTML=h;
+  el('l10ta').innerHTML=view(T,true); el('l10tb').innerHTML=view(T,false);
+  el('l10tst').textContent=T.err?'aborted':(T.open?'in transaction':'idle');
+  el('l10tseq').textContent=T.seq;
+  el('l10tlog').textContent=s.st?s.st.msg:'Press Step. A and B are two connections to the same database.';
+}
+function go(i){ at=Math.max(0,Math.min(S.length-1,i)); draw(); if(at===S.length-1) stop(); }
+function stop(){ if(timer){ clearInterval(timer); timer=null; } el('l10tplay').textContent='▶ Play'; }
+on('l10tstep','click',function(){ stop(); go(at+1); });
+on('l10tback','click',function(){ stop(); go(at-1); });
+on('l10treset','click',function(){ stop(); go(0); });
+on('l10tplay','click',function(){ if(timer){ stop(); return; } if(at===S.length-1) go(0); el('l10tplay').textContent='❚❚ Pause'; timer=setInterval(function(){ go(at+1); },1800); });
+each('#l10tsc button',function(b){ b.addEventListener('click',function(){
+  each('#l10tsc button',function(x){ x.classList.remove('on'); }); b.classList.add('on'); sc=b.getAttribute('data-g'); stop(); build(); go(0); }); });
+build(); go(0);
+})();
+
+/* ---------- 2 · functions vs procedures ---------- */
+(function(){
+if(!el('l10ptabs')) return;
+var D, uniq=true, mark={};
+function reset(){ D={parts:[[1,'Bolt M8'],[2,'Nut M8']],vendors:[[1,'Steel Corp'],[2,'Fasteners Ltd']],links:[[1,2],[2,2]],ps:3,vs:3}; mark={}; }
+function byName(t,name){ return D[t].filter(function(r){ return r[1]===name; }); }
+function insName(t,name,seqk){
+  if(uniq && byName(t,name).length) return null;                          /* ON CONFLICT DO NOTHING */
+  var id=D[seqk]++; D[t].push([id,name]); mark[t+':'+id]='add'; return id;
+}
+function call(c){
+  var a=c.split(':'), f=a[0], sql, res; mark={};
+  if(f==='gp'){ var v=+a[1]; sql='SELECT * FROM get_parts_by_vendor('+v+');';
+    var r=D.links.filter(function(l){ return l[1]===v; }).map(function(l){ return D.parts.filter(function(p){ return p[0]===l[0]; })[0]; });
+    r.forEach(function(p){ mark['parts:'+p[0]]='sel'; });
+    res=r.length?r.map(function(p){ return '('+p[0]+", '"+p[1]+"')"; }).join('\n'):'(0 rows)'; }
+  else if(f==='cp'){ var v2=+a[1]; sql='SELECT count_parts_for_vendor('+v2+');'; res='('+D.links.filter(function(l){ return l[1]===v2; }).length+',)'; }
+  else if(f==='gv'){ var pid=+a[1]; sql='SELECT * FROM get_vendors_for_part('+pid+');';
+    var r2=D.links.filter(function(l){ return l[0]===pid; }).map(function(l){ return D.vendors.filter(function(v){ return v[0]===l[1]; })[0]; });
+    r2.forEach(function(v){ mark['vendors:'+v[0]]='sel'; });
+    res=r2.length?r2.map(function(v){ return '('+v[0]+", '"+v[1]+"')"; }).join('\n'):'(0 rows)'; }
+  else if(f==='add'){ sql="CALL add_new_part('"+a[1]+"', '"+a[2]+"');";
+    var p=insName('parts',a[1],'ps'); if(p===null) p=byName('parts',a[1])[0][0];
+    var v3=insName('vendors',a[2],'vs'); if(v3===null) v3=byName('vendors',a[2])[0][0];
+    if(!D.links.some(function(l){ return l[0]===p&&l[1]===v3; })){ D.links.push([p,v3]); mark['links:'+p+','+v3]='add'; }
+    res='CALL — no rows come back. cur.rowcount = -1'+(uniq?'':'\nThere is no UNIQUE on the names, so ON CONFLICT never fires: new part '+p+' and new vendor '+v3+' were created, even if the names exist already.'); }
+  else if(f==='rm'){ sql="CALL remove_vendor_from_part('"+a[1]+"', '"+a[2]+"');";
+    var ps=byName('parts',a[1]), vs=byName('vendors',a[2]);
+    if(ps.length>1||vs.length>1) res='ERROR:  more than one row returned by a subquery used as an expression\n('+(ps.length>1?'"'+a[1]+'" is in parts '+ps.length+' times':'"'+a[2]+'" is in vendors '+vs.length+' times')+')';
+    else { var hit=D.links.filter(function(l){ return ps.length&&vs.length&&l[0]===ps[0][0]&&l[1]===vs[0][0]; });
+      hit.forEach(function(l){ mark['gone:'+l[0]+','+l[1]]=l; }); D.links=D.links.filter(function(l){ return hit.indexOf(l)<0; });
+      res='CALL — no rows come back. '+(hit.length?'1 link deleted.':'Nothing matched, nothing deleted — and the procedure does not tell you.'); } }
+  el('l10psql').textContent=sql; el('l10pres').textContent=res; draw();
+}
+function draw(){
+  var mk=function(t){ return function(r){ var k=t+':'+r.v.join(','); var m=mark[t+':'+r.v[0]]||mark[k];
+    return m==='add'?'background:var(--prime-soft);color:var(--prime)':(m==='sel'?'box-shadow:inset 3px 0 0 var(--accent);color:var(--accent-ink)':''); }; };
+  var gone=Object.keys(mark).filter(function(k){ return k.indexOf('gone:')===0; }).map(function(k){ return {v:mark[k],gone:1}; });
+  el('l10ptabs').innerHTML='<div>'+tbl('parts',['part_id','part_name'],D.parts.map(function(v){ return {v:v}; }),mk('parts'))+'</div>'+
+    '<div>'+tbl('vendors',['vendor_id','vendor_name'],D.vendors.map(function(v){ return {v:v}; }),mk('vendors'))+'</div>'+
+    '<div>'+tbl('part_vendors',['part_id','vendor_id'],D.links.map(function(v){ return {v:v}; }).concat(gone),function(r){ return r.gone?'background:var(--mark-soft);color:var(--mark);text-decoration:line-through':mk('links')(r); })+'</div>';
+}
+each('[data-call]',function(b){ b.addEventListener('click',function(){ call(b.getAttribute('data-call')); }); });
+each('#l10pu button',function(b){ b.addEventListener('click',function(){
+  each('#l10pu button',function(x){ x.classList.remove('on'); }); b.classList.add('on'); uniq=b.getAttribute('data-g')==='1'; reset();
+  el('l10psql').textContent='-- tables reset, schema '+(uniq?'with':'without')+' UNIQUE on the names'; el('l10pres').textContent='—'; draw(); }); });
+on('l10preset','click',function(){ reset(); el('l10psql').textContent='-- tables reset'; el('l10pres').textContent='—'; draw(); });
+reset(); el('l10psql').textContent='-- the tables after Task 1: Bolt M8 and Nut M8 both come from Fasteners Ltd'; el('l10pres').textContent='—'; draw();
+})();
+
+/* ---------- 3 · bytes ---------- */
+(function(){
+if(!el('l10bcells')) return;
+var cur=null;
+function hex(b){ return (b<16?'0':'')+b.toString(16); }
+function pyrepr(bs){ var s="b'"; bs.forEach(function(b){
+  if(b===92) s+='\\\\'; else if(b===39) s+="\\'"; else if(b===10) s+='\\n'; else if(b===13) s+='\\r'; else if(b===9) s+='\\t';
+  else if(b>=32&&b<127) s+=String.fromCharCode(b); else s+='\\x'+hex(b); }); return s+"'"; }
+function draw(bs,label){
+  var h=''; bs.forEach(function(b,i){ h+='<div class="cell'+(b>=128?' on':'')+'"><span class="ix">'+i+'</span>'+hex(b)+'<span class="ix">'+(b>=32&&b<127?esc(String.fromCharCode(b)):'·')+'</span></div>'; });
+  el('l10bcells').innerHTML=h||'<span style="color:var(--ink-3)">no bytes</span>';
+  el('l10bpy').textContent=label+'\ndata = '+pyrepr(bs)+'\nlen(data) = '+bs.length;
+  el('l10bpg').textContent='\\x'+bs.map(hex).join('');
+}
+function fromText(t){ var bs=Array.prototype.slice.call(new TextEncoder().encode(t)); draw(bs,'"'+t+'".encode("utf-8")   # '+t.length+' characters'); }
+on('l10bv','input',function(){ fromText(el('l10bv').value); });
+each('[data-b]',function(b){ b.addEventListener('click',function(){ var v=b.getAttribute('data-b');
+  if(v==='png') draw([0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A],'open("bolt_m8.png", "rb").read(8)   # the first 8 bytes of every PNG');
+  else { el('l10bv').value=v.slice(4); fromText(v.slice(4)); } }); });
+fromText(el('l10bv').value);
+})();
+})();
+
+</script>
+</body></html>

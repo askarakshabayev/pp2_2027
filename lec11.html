@@ -1,0 +1,1181 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pygame I</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<link rel="stylesheet" href="assets/notes.css?v=20261220155126">
+<link rel="stylesheet" href="assets/present.css?v=20261220155126">
+<link rel="stylesheet" href="assets/py.css?v=20261220155126">
+</head><body>
+<div class="wrap">
+
+<header class="masthead">
+  <div class="eyebrow">PP2 2027 · KBTU · Lecture 11</div>
+  <h1>Pygame <em>I</em></h1>
+  <p class="dek">A virtual environment for the project, then a window and the game loop: events, drawing, flipping the frame, and a clock that keeps the speed steady. Moving with the keyboard, a tiny paint program, text, images and sound.</p>
+  <div class="facts"><span class="fact">Length <b>~100 min</b></span><span class="fact">Beats <b>9</b></span><span class="fact">Live demos <b>4</b></span><span class="fact">Runs <b>locally, after pip install pygame</b></span></div>
+</header>
+
+<div class="cols">
+
+<nav class="rail" aria-label="Running order">
+  <div class="rail-h">Running order</div>
+  <div class="part">I · Setup</div>
+  <ol>
+    <li><a href="#b1"><span class="n">01</span><span>Virtual environments</span><span class="t">10′</span></a></li>
+  </ol>
+  <div class="part">II · The game loop</div>
+  <ol>
+    <li><a href="#b2"><span class="n">02</span><span>A window and events</span><span class="t">10′</span></a></li>
+    <li><a href="#b3"><span class="n">03</span><span>fill, flip, tick</span><span class="t">15′</span></a></li>
+    <li><a href="#b4"><span class="n">04</span><span>Drawing shapes</span><span class="t">15′</span></a></li>
+  </ol>
+  <div class="part">III · The keyboard</div>
+  <ol>
+    <li><a href="#b5"><span class="n">05</span><span>Moving with the keys</span><span class="t">20′</span></a></li>
+  </ol>
+  <div class="part">IV · Paint, text, images, sound</div>
+  <ol>
+    <li><a href="#b6"><span class="n">06</span><span>A paint program</span><span class="t">8′</span></a></li>
+    <li><a href="#b7"><span class="n">07</span><span>Text and images</span><span class="t">10′</span></a></li>
+    <li><a href="#b8"><span class="n">08</span><span>Sounds</span><span class="t">8′</span></a></li>
+    <li><a href="#b9"><span class="n">09</span><span>Summary</span><span class="t">4′</span></a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="beat" id="b1">
+  <div class="beat-head">
+    <div class="beat-n">01</div>
+    <div>
+      <h2>Virtual environments</h2>
+      <div class="sub"><span>10 min</span> <span>shell</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Why not install globally</h4><p>A plain <code>pip install</code> puts the package into the one Python that every project on the computer shares. That goes wrong in three ways:</p><div style="margin-top:8px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><strong>Version conflicts</strong> — project A needs <span class="mono">pygame==2.1</span>, project B needs <span class="mono">pygame==2.6</span>; globally only one can be installed.</li><li><strong>A polluted system Python</strong> — upgrading or removing a package for one project can break another.</li><li><strong>Not reproducible</strong> — a teammate who clones your repository does not know which packages, and which versions, to install.</li></ul><p style="margin-top:12px">A <strong>virtual environment</strong> is a folder with its own Python interpreter and its own packages, one per project.</p></div>
+    <div class="card pad board"><h4>Create, activate, install, save, leave</h4><pre><span class="c"># 1. Create</span>
+<span class="k">python3</span> -m venv venv
+
+<span class="c"># 2. Activate</span>
+<span class="k">source</span> venv/bin/activate        <span class="c"># macOS / Linux</span>
+venv\Scripts\activate           <span class="c"># Windows</span>
+
+<span class="c"># 3. Install</span>
+<span class="k">pip</span> install pygame
+
+<span class="c"># 4. Save dependencies</span>
+<span class="k">pip</span> freeze &gt; requirements.txt
+
+<span class="c"># 5. Deactivate</span>
+<span class="k">deactivate</span></pre><p style="margin-top:12px">After <code>activate</code> the prompt starts with <span class="mono">(venv)</span>, and <code>python</code> and <code>pip</code> are the environment's own. The lecture notes create the folder as <span class="mono">name_of_venv</span> and then activate <span class="mono">venv</span> — the name in <code>activate</code> must be the folder you created; here both are <span class="mono">venv</span>.</p></div>
+    <div class="card pad board"><h4>Your teammate, and what not to commit</h4><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:12px"><div style="flex:1 1 280px;min-width:0"><p>Cloned the repository? Recreate the same environment from the list:</p><div style="margin-top:8px"></div><pre><span class="k">python3</span> -m venv venv
+<span class="k">source</span> venv/bin/activate
+<span class="k">pip</span> install -r requirements.txt</pre></div><div style="flex:1 1 280px;min-width:0"><p>The environment itself is never committed — it is big and specific to one computer. <span class="mono">.gitignore</span>:</p><div style="margin-top:8px"></div><pre>venv/
+__pycache__/
+*.pyc</pre><p style="margin-top:12px">Only <span class="mono">requirements.txt</span> goes to GitHub.</p></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b2">
+  <div class="beat-head">
+    <div class="beat-n">02</div>
+    <div>
+      <h2>A window that can be closed</h2>
+      <div class="sub"><span>10 min</span> <span>code</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Pygame runs on your computer, not on this page</h4><p>Every program in this lecture opens its own window, so it cannot run in the browser. Install pygame into the environment and run the file:</p><div style="margin-top:8px"></div><pre><span class="k">pip</span> install pygame
+<span class="k">python3</span> 01.py</pre><p style="margin-top:12px">The demos on this page are drawn with JavaScript and do exactly what the programs next to them do.</p></div>
+    <div class="card pad board"><h4>01.py — the smallest program</h4><pre><span class="k">import</span> pygame
+
+pygame.init()  <span class="c"># initializes all the pygame sub-modules</span>
+
+screen = pygame.display.set_mode((800, 480))  <span class="c"># creating a game window</span>
+
+<span class="k">while</span> <span class="k">True</span>:  <span class="c"># game loop</span>
+    <span class="k">pass</span>    <span class="c"># use ctrl+c in the terminal to stop it</span></pre><div style="margin-top:8px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><code>pygame.init()</code> starts all pygame modules.</li><li><code>pygame.display.set_mode((w, h))</code> opens the window and returns a <strong>Surface</strong> — the picture you draw on.</li><li>The loop never ends; stop it with Ctrl + C in the terminal. The window does not even close with ✕, and the system soon reports it as "not responding": nobody reads its events.</li></ul></div>
+    <div class="card pad board"><h4>02.py — the event loop and a proper exit</h4><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+screen = pygame.display.set_mode((800, 480))
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        print(event.type)
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+pygame.quit()</pre><div style="margin-top:8px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><code>pygame.event.get()</code> takes every event that arrived since the last call — key presses, mouse moves, the ✕ button. <strong>It must be called every frame</strong>, otherwise the window freezes.</li><li><code>pygame.QUIT</code> arrives when the ✕ button is clicked; the loop ends and <code>pygame.quit()</code> shuts pygame down.</li><li><code>print(event)</code> instead of <code>print(event.type)</code> shows the whole event object — try moving the mouse over the window.</li></ul></div>
+  </div>
+</section>
+
+<section class="beat" id="b3">
+  <div class="beat-head">
+    <div class="beat-n">03</div>
+    <div>
+      <h2>Every frame: events → update → draw → flip</h2>
+      <div class="sub"><span>15 min</span> <span>demo: game loop</span> <span>code</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>What one pass of the loop does</h4><div class="tw"><table><thead><tr><th>Step</th><th>Code</th><th>Why</th></tr></thead><tbody><tr><td class="k">1 · events</td><td><code>for event in pygame.event.get():</code></td><td>react to keys, mouse, ✕</td></tr><tr><td class="k">2 · update</td><td><code>circle_x += speed</code></td><td>move things — the state of the game</td></tr><tr><td class="k">3 · draw</td><td><code>screen.fill(…)</code>, <code>pygame.draw.…</code></td><td>paint the new frame from scratch, in memory</td></tr><tr><td class="k">4 · flip and wait</td><td><code>pygame.display.flip()</code>, <code>clock.tick(FPS)</code></td><td>show the frame; sleep so the loop runs FPS times a second</td></tr></tbody></table></div><p style="margin-top:12px">Pygame draws into a hidden buffer; <code>flip()</code> shows it all at once (<em>double buffering</em>), so you never see a half-drawn frame.</p></div>
+    <div class="card pad demo"><h4>Demo · one frame of the game loop</h4><div class="ctl"><label style="display:inline-flex;gap:8px;align-items:center;font-size:.85rem">FPS <input type="range" id="glfps" min="1" max="120" value="60" style="width:160px"> <span class="mono" id="glfpsv">60</span></label></div><div class="ctl"><label style="display:inline-flex;gap:6px;align-items:center;font-size:.85rem"><input type="checkbox" id="glev" checked> <code>pygame.event.get()</code></label><label style="display:inline-flex;gap:6px;align-items:center;font-size:.85rem"><input type="checkbox" id="glfill" checked> <code>screen.fill(color)</code></label><label style="display:inline-flex;gap:6px;align-items:center;font-size:.85rem"><input type="checkbox" id="gltick" checked> <code>clock.tick(FPS)</code></label></div><div class="readout" style="margin-top:0;margin-bottom:10px"><div class="stat"><div class="lab">frames drawn</div><div class="val" id="glfr" style="font-size:1.05rem">—</div></div><div class="stat good"><div class="lab">frames per second</div><div class="val" id="glreal" style="font-size:1.05rem">—</div></div><div class="stat bad"><div class="lab">events waiting in the queue</div><div class="val" id="glq" style="font-size:1.05rem">—</div></div></div><div style="position:relative;max-width:800px;margin:0 auto"><canvas id="glcv" tabindex="0" style="display:block;width:100%;aspect-ratio:800/360;border-radius:8px;border:1px solid var(--line);outline:none;touch-action:none"></canvas><div id="glcvhint" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:.9rem"><span style="background:rgba(0,0,0,.62);color:#fff;padding:5px 12px;border-radius:999px">click here, then use the keys</span></div></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px" id="glph"></div><div class="log" id="gllog" style="white-space:pre-line;margin-top:8px"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">The ball moves 4 pixels <em>per frame</em>, like the circle in the programs above. Space toggles red / blue, as in 03.py — it is a <code>KEYDOWN</code> event, so it only works while the loop reads events. At 1–3 FPS you can watch the four phases of a frame light up one after another.</p></div>
+    <div class="card pad board"><h4>03.py — colours, fill and flip</h4><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+screen = pygame.display.set_mode((800, 480))
+
+COLOR_RED  = (255, 0, 0)   <span class="c"># RGB: each component 0–255 (8 bits)</span>
+COLOR_BLUE = (0, 0, 255)
+
+running = <span class="k">True</span>
+is_red = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_SPACE:
+                is_red = <span class="k">not</span> is_red   <span class="c"># toggle True ↔ False</span>
+
+    <span class="k">if</span> is_red:
+        screen.fill(COLOR_RED)
+    <span class="k">else</span>:
+        screen.fill(COLOR_BLUE)
+
+    pygame.display.flip()  <span class="c"># push the frame to the screen</span>
+
+pygame.quit()</pre><div style="margin-top:8px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li>A colour is a tuple <code>(R, G, B)</code>, each part 0–255. Pygame also accepts names: <code>"black"</code>, <code>"white"</code>.</li><li><code>screen.fill(color)</code> paints the whole window — called every frame, it erases the previous one. Switch it off in the demo to see why.</li><li><code>KEYDOWN</code> arrives once per press; <code>event.key</code> says which key (<code>pygame.K_SPACE</code>).</li></ul></div>
+    <div class="card pad board"><h4>09.py — the clock</h4><pre>clock = pygame.time.Clock()
+FPS = 60
+
+<span class="k">while</span> running:
+    <span class="c"># ... event handling, movement, drawing ...</span>
+    pygame.display.flip()
+    clock.tick(FPS)  <span class="c"># wait until this frame took at least 1000/60 ms</span></pre><p style="margin-top:12px"><code>clock.tick(FPS)</code> waits until the frame has taken at least 1000 / FPS ms. Without it the loop runs as fast as the computer can — the demo shows a few thousand frames a second — and since things move a fixed number of pixels per frame, the game runs at a different speed on every computer.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b4">
+  <div class="beat-head">
+    <div class="beat-n">04</div>
+    <div>
+      <h2>Coordinates and pygame.draw</h2>
+      <div class="sub"><span>15 min</span> <span>demo: drawing</span> <span>code</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad demo"><h4>Demo · coordinates and pygame.draw</h4><div class="ctl"><div class="seg" id="dwshape"><button data-s="rect" class="on">rect</button><button data-s="frame">rect, border</button><button data-s="circle">circle</button><button data-s="ellipse">ellipse</button><button data-s="line">line</button><button data-s="polygon">polygon</button></div></div><div class="ctl"><div class="seg" id="dwcol"><button data-c="red" class="on">red</button><button data-c="green">green</button><button data-c="blue">blue</button><button data-c="yellow">yellow</button><button data-c="white">white</button></div><button id="dwdone" style="display:none">Finish polygon</button><button id="dwundo">Undo</button><button id="dwclear">Clear</button><button id="dwex">12.py picture</button></div><div class="readout" style="margin-top:0;margin-bottom:10px"><div class="stat"><div class="lab">mouse (x, y)</div><div class="val" id="dwpos" style="font-size:1.05rem">—</div></div><div class="stat"><div class="lab">shapes</div><div class="val" id="dwn" style="font-size:1.05rem">—</div></div></div><div style="position:relative;max-width:800px;margin:0 auto"><canvas id="dwcv" style="display:block;width:100%;aspect-ratio:800/480;border-radius:8px;border:1px solid var(--line);outline:none;touch-action:none"></canvas></div><pre class="out" id="dwcode" style="margin-top:10px;max-height:260px;overflow:auto"></pre><div class="log" id="dwlog" style="white-space:pre-line;margin-top:8px"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">The window is 800 × 480. <strong>(0, 0) is the top-left corner and y grows downwards.</strong> Drag on the canvas to draw: a rectangle or ellipse from one corner to the opposite one, a circle from its centre outwards, a line from start to end; a polygon is clicked point by point. The code under the canvas is what draws the same picture in pygame.</p></div>
+    <div class="card pad board"><h4>04.py and 05.py — a circle on the background</h4><pre><span class="c"># inside the game loop, after screen.fill():</span>
+pygame.draw.circle(screen, COLOR_RED, (100, 100), 40)
+<span class="c"># draw.circle(surface, color, center, radius)</span></pre><p style="margin-top:12px">Order matters: draw <strong>after</strong> <code>screen.fill()</code> (or fill paints over it) and <strong>before</strong> <code>flip()</code> (or it is not shown this frame). 05.py swaps the colours so the circle always contrasts:</p><div style="margin-top:8px"></div><pre><span class="k">if</span> is_red:
+    screen.fill(COLOR_RED)
+    pygame.draw.circle(screen, COLOR_BLUE, (circle_x, circle_y), 40)
+<span class="k">else</span>:
+    screen.fill(COLOR_BLUE)
+    pygame.draw.circle(screen, COLOR_RED, (circle_x, circle_y), 40)</pre></div>
+    <div class="card pad board"><h4>12.py — all the primitives</h4><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+
+red    = (255, 0, 0)
+green  = (0, 255, 0)
+blue   = (0, 0, 255)
+yellow = (255, 255, 0)
+white  = (255, 255, 255)
+
+running = <span class="k">True</span>
+clock = pygame.time.Clock()
+
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+    screen.fill(<span class="s">"black"</span>)
+
+    <span class="c"># Rectangle: (surface, color, (x, y, width, height))</span>
+    pygame.draw.rect(screen, red, (50, 50, 200, 100))
+
+    <span class="c"># Rectangle with border only (last arg = border thickness)</span>
+    pygame.draw.rect(screen, green, (300, 50, 200, 100), 3)
+
+    <span class="c"># Circle: (surface, color, center, radius)</span>
+    pygame.draw.circle(screen, blue, (150, 300), 60)
+
+    <span class="c"># Ellipse: (surface, color, bounding_rect)</span>
+    pygame.draw.ellipse(screen, yellow, (300, 250, 200, 100))
+
+    <span class="c"># Line: (surface, color, start_pos, end_pos, width)</span>
+    pygame.draw.line(screen, white, (550, 50), (750, 150), 3)
+
+    <span class="c"># Polygon: (surface, color, list_of_points)</span>
+    pygame.draw.polygon(screen, green, [(600, 300), (700, 200), (750, 350)])
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre><div style="margin-top:12px"></div><div class="tw"><table><thead><tr><th>Function</th><th>Arguments</th></tr></thead><tbody><tr><td class="k"><code>draw.rect</code></td><td><code>(surface, color, (x, y, w, h))</code>, optional border width — 0 or nothing means filled</td></tr><tr><td class="k"><code>draw.circle</code></td><td><code>(surface, color, (cx, cy), radius)</code></td></tr><tr><td class="k"><code>draw.ellipse</code></td><td><code>(surface, color, (x, y, w, h))</code> — the ellipse inside that rectangle</td></tr><tr><td class="k"><code>draw.line</code></td><td><code>(surface, color, start, end, width)</code></td></tr><tr><td class="k"><code>draw.polygon</code></td><td><code>(surface, color, [(x, y), …])</code></td></tr></tbody></table></div><p style="margin-top:12px">The <em>12.py picture</em> button in the demo draws exactly these six shapes.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b5">
+  <div class="beat-head">
+    <div class="beat-n">05</div>
+    <div>
+      <h2>Moving a circle: KEYDOWN vs get_pressed()</h2>
+      <div class="sub"><span>20 min</span> <span>demo: keyboard</span> <span>code</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad demo"><h4>Demo · KEYDOWN events vs key.get_pressed()</h4><div class="ctl"><div class="seg" id="kmmode"><button data-m="06">06 · KEYDOWN, 1 px</button><button data-m="07">07 · KEYDOWN, 10 px</button><button data-m="08">08 · flags + KEYUP</button><button data-m="10" class="on">10 · get_pressed()</button></div></div><div class="ctl"><label style="display:inline-flex;gap:6px;align-items:center;font-size:.85rem"><input type="checkbox" id="kmclamp"> clamp to the window (11.py)</label><button id="kmreset">Reset position</button></div><div class="readout" style="margin-top:0;margin-bottom:10px"><div class="stat"><div class="lab">KEYDOWN events</div><div class="val" id="kmev" style="font-size:1.05rem">—</div></div><div class="stat good"><div class="lab">frames that moved the circle</div><div class="val" id="kmmv" style="font-size:1.05rem">—</div></div><div class="stat"><div class="lab">circle_x, circle_y</div><div class="val" id="kmxy" style="font-size:1.05rem">—</div></div></div><div style="position:relative;max-width:800px;margin:0 auto"><canvas id="kmcv" tabindex="0" style="display:block;width:100%;aspect-ratio:800/360;border-radius:8px;border:1px solid var(--line);outline:none;touch-action:none"></canvas><div id="kmcvhint" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:.9rem"><span style="background:rgba(0,0,0,.62);color:#fff;padding:5px 12px;border-radius:999px">click here, then use the keys</span></div></div><pre class="out" id="kmcode" style="margin-top:10px"></pre><div class="log" id="kmlog" style="white-space:pre-line;margin-top:8px"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Hold an arrow key and compare the modes. A key press is one <code>KEYDOWN</code> event, however long you hold the key; <code>get_pressed()</code> is asked every frame — 60 times a second — whether the key is down right now.</p></div>
+    <div class="card pad board"><h4>06.py and 07.py — moving on KEYDOWN</h4><pre><span class="c"># 06.py — moves 1 px per press: barely visible</span>
+<span class="k">if</span> event.type == pygame.KEYDOWN:
+    <span class="k">if</span> event.key == pygame.K_UP:    circle_y -= 1
+    <span class="k">if</span> event.key == pygame.K_DOWN:  circle_y += 1
+
+<span class="c"># 07.py — bigger step, but still choppy: holding the key doesn't keep moving</span>
+movement_speed = 10
+<span class="k">if</span> event.type == pygame.KEYDOWN:
+    <span class="k">if</span> event.key == pygame.K_UP:    circle_y -= movement_speed</pre><p style="margin-top:12px"><strong>The problem:</strong> <code>KEYDOWN</code> comes once per press. Holding the key gives one event, so the circle makes one step and stops — 1 px is barely visible, 10 px is a visible jump, but still one jump per press.</p></div>
+    <div class="card pad board"><h4>08.py — remember which keys are held</h4><pre>up_pressed = down_pressed = right_pressed = left_pressed = <span class="k">False</span>
+
+<span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+    <span class="k">if</span> event.type == pygame.KEYDOWN:
+        <span class="k">if</span> event.key == pygame.K_UP:    up_pressed    = <span class="k">True</span>
+        <span class="k">if</span> event.key == pygame.K_DOWN:  down_pressed  = <span class="k">True</span>
+        <span class="k">if</span> event.key == pygame.K_RIGHT: right_pressed = <span class="k">True</span>
+        <span class="k">if</span> event.key == pygame.K_LEFT:  left_pressed  = <span class="k">True</span>
+    <span class="k">if</span> event.type == pygame.KEYUP:
+        <span class="k">if</span> event.key == pygame.K_UP:    up_pressed    = <span class="k">False</span>
+        <span class="k">if</span> event.key == pygame.K_DOWN:  down_pressed  = <span class="k">False</span>
+        <span class="k">if</span> event.key == pygame.K_RIGHT: right_pressed = <span class="k">False</span>
+        <span class="k">if</span> event.key == pygame.K_LEFT:  left_pressed  = <span class="k">False</span>
+
+<span class="c"># Outside the event loop — runs every frame:</span>
+<span class="k">if</span> up_pressed:    circle_y -= movement_speed
+<span class="k">if</span> down_pressed:  circle_y += movement_speed
+<span class="k">if</span> right_pressed: circle_x += movement_speed
+<span class="k">if</span> left_pressed:  circle_x -= movement_speed</pre><p style="margin-top:12px"><code>KEYDOWN</code> sets a flag, <code>KEYUP</code> clears it, and the movement lines are <strong>outside</strong> the event loop — they run every frame while the flag is set.</p></div>
+    <div class="card pad board"><h4>10.py — ask pygame instead</h4><pre><span class="c"># Approach 2: one call returns a snapshot of ALL keys right now</span>
+pressed_keys = pygame.key.get_pressed()
+<span class="k">if</span> pressed_keys[pygame.K_UP]:    circle_y -= movement_speed
+<span class="k">if</span> pressed_keys[pygame.K_DOWN]:  circle_y += movement_speed
+<span class="k">if</span> pressed_keys[pygame.K_RIGHT]: circle_x += movement_speed
+<span class="k">if</span> pressed_keys[pygame.K_LEFT]:  circle_x -= movement_speed</pre><div style="margin-top:12px"></div><div class="tw"><table><thead><tr><th></th><th><code>KEYDOWN</code> event</th><th><code>key.get_pressed()</code></th></tr></thead><tbody><tr><td class="k">comes</td><td>once per press</td><td>every frame, while the key is held</td></tr><tr><td class="k">use for</td><td>toggle, shoot, jump, play a sound</td><td>smooth continuous movement</td></tr></tbody></table></div><p style="margin-top:12px">No flags and no <code>KEYUP</code>: pygame keeps the state of every key for you.</p></div>
+    <div class="card pad board"><h4>11.py — stay inside the window</h4><pre>RADIUS = 40
+
+<span class="c"># After movement:</span>
+<span class="k">if</span> circle_x - RADIUS &lt; 0:        circle_x = RADIUS
+<span class="k">if</span> circle_x + RADIUS &gt; WIDTH:    circle_x = WIDTH - RADIUS
+<span class="k">if</span> circle_y - RADIUS &lt; 0:        circle_y = RADIUS
+<span class="k">if</span> circle_y + RADIUS &gt; HEIGHT:   circle_y = HEIGHT - RADIUS</pre><p style="margin-top:12px">The circle's <em>centre</em> is moved back so that its <em>edge</em> never leaves the window. Switch on "clamp" in the demo and drive into a wall.</p></div>
+    <div class="card pad board"><h4>The versions from the class</h4><p>The same story as it was typed during the lecture (600 × 600 window). In <span class="mono">3.py</span> any <code>KEYUP</code> clears all four flags: hold → and ↓ together, release ↓ — and the circle stops, although → is still held. 08.py clears only the flag of the released key.</p><div style="margin-top:8px"></div><details class="code"><summary>week10/1.py — events<span class="lines">17 lines</span></summary><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+screen_size = width, height = (600, 600)
+
+screen = pygame.display.set_mode(screen_size)
+
+done = <span class="k">False</span>
+
+<span class="k">while</span> <span class="k">not</span> done:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        print(event.type)
+        <span class="k">if</span> event.type == pygame.QUIT:
+            done = <span class="k">True</span>
+
+pygame.quit()</pre></details><div style="margin-top:6px"></div><details class="code"><summary>week10/2.py — Space toggles the colour<span class="lines">30 lines</span></summary><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+screen_size = width, height = (600, 600)
+
+screen = pygame.display.set_mode(screen_size)
+
+COLOR_RED = (255, 0, 0)
+COLOR_BLUE = (0, 0, 255)
+
+done = <span class="k">False</span>
+is_red = <span class="k">True</span>
+
+<span class="k">while</span> <span class="k">not</span> done:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            done = <span class="k">True</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_SPACE:
+                is_red = <span class="k">not</span> is_red
+    <span class="k">if</span> is_red:
+        screen.fill(COLOR_RED)
+        pygame.draw.circle(screen, COLOR_BLUE, (100, 100), 100, 4)
+    <span class="k">else</span>:
+        screen.fill(COLOR_BLUE)
+        pygame.draw.circle(screen, COLOR_RED, (100, 100), 100, 4)
+    pygame.display.flip()
+
+pygame.quit()</pre></details><div style="margin-top:6px"></div><details class="code"><summary>week10/3.py — flags with KEYDOWN / KEYUP<span class="lines">62 lines</span></summary><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+screen_size = width, height = (600, 600)
+
+screen = pygame.display.set_mode(screen_size)
+
+COLOR_RED = (255, 0, 0)
+COLOR_BLUE = (0, 0, 255)
+
+done = <span class="k">False</span>
+is_red = <span class="k">True</span>
+circle_x = 100
+circle_y = 100
+radius = 40
+
+is_key_pressed = <span class="k">False</span>
+is_up = <span class="k">False</span>
+is_down = <span class="k">False</span>
+is_left = <span class="k">False</span>
+is_right = <span class="k">False</span>
+
+<span class="k">while</span> <span class="k">not</span> done:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            done = <span class="k">True</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            is_key_pressed = <span class="k">True</span>
+            <span class="k">if</span> event.key == pygame.K_SPACE:
+                is_red = <span class="k">not</span> is_red
+            <span class="k">if</span> event.key == pygame.K_UP:
+                is_up = <span class="k">True</span>
+            <span class="k">if</span> event.key == pygame.K_DOWN:
+                is_down = <span class="k">True</span>
+            <span class="k">if</span> event.key == pygame.K_LEFT:
+                is_left = <span class="k">True</span>
+            <span class="k">if</span> event.key == pygame.K_RIGHT:
+                is_right = <span class="k">True</span>
+        <span class="k">if</span> event.type == pygame.KEYUP:
+            is_key_pressed = <span class="k">False</span>
+            is_up = is_down = is_left = is_right = <span class="k">False</span>
+    
+    <span class="k">if</span> is_key_pressed:
+        <span class="k">if</span> is_up:
+            circle_y -= 1
+        <span class="k">if</span> is_down:
+            circle_y += 1
+        <span class="k">if</span> is_left:
+            circle_x -= 1
+        <span class="k">if</span> is_right:
+            circle_x += 1
+
+    <span class="k">if</span> is_red:
+        screen.fill(COLOR_RED)
+        pygame.draw.circle(screen, COLOR_BLUE, (circle_x, circle_y), radius, 4)
+    <span class="k">else</span>:
+        screen.fill(COLOR_BLUE)
+        pygame.draw.circle(screen, COLOR_RED, (circle_x, circle_y), radius, 4)
+    pygame.display.flip()
+
+pygame.quit()</pre></details><div style="margin-top:6px"></div><details class="code"><summary>week10/6.py — key.get_pressed()<span class="lines">44 lines</span></summary><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+screen_size = width, height = (600, 600)
+
+screen = pygame.display.set_mode(screen_size)
+
+COLOR_RED = (255, 0, 0)
+COLOR_BLUE = (0, 0, 255)
+
+done = <span class="k">False</span>
+is_red = <span class="k">True</span>
+circle_x = 100
+circle_y = 100
+radius = 40
+
+<span class="k">while</span> <span class="k">not</span> done:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            done = <span class="k">True</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_SPACE:
+                is_red = <span class="k">not</span> is_red
+    
+    pressed_keys = pygame.key.get_pressed()
+    <span class="k">if</span> pressed_keys[pygame.K_UP]:
+        circle_y -= 1
+    <span class="k">if</span> pressed_keys[pygame.K_DOWN]:
+        circle_y += 1
+    <span class="k">if</span> pressed_keys[pygame.K_LEFT]:
+        circle_x -= 1
+    <span class="k">if</span> pressed_keys[pygame.K_RIGHT]:
+        circle_x += 1
+
+    <span class="k">if</span> is_red:
+        screen.fill(COLOR_RED)
+        pygame.draw.circle(screen, COLOR_BLUE, (circle_x, circle_y), radius, 4)
+    <span class="k">else</span>:
+        screen.fill(COLOR_BLUE)
+        pygame.draw.circle(screen, COLOR_RED, (circle_x, circle_y), radius, 4)
+    pygame.display.flip()
+
+pygame.quit()</pre></details><div style="margin-top:6px"></div><details class="code"><summary>week10/4.py — keep moving in the last direction<span class="lines">50 lines</span></summary><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+screen_size = width, height = (600, 600)
+
+screen = pygame.display.set_mode(screen_size)
+
+COLOR_RED = (255, 0, 0)
+COLOR_BLUE = (0, 0, 255)
+
+done = <span class="k">False</span>
+is_red = <span class="k">True</span>
+circle_x = 100
+circle_y = 100
+dx = 1
+dy = 0
+radius = 10
+speed = 1
+
+<span class="k">while</span> <span class="k">not</span> done:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            done = <span class="k">True</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_SPACE:
+                is_red = <span class="k">not</span> is_red
+            <span class="k">if</span> event.key == pygame.K_UP:
+                dx, dy = 0, -speed
+            <span class="k">if</span> event.key == pygame.K_DOWN:
+                dx, dy = 0, speed
+            <span class="k">if</span> event.key == pygame.K_LEFT:
+                dx, dy = -speed, 0
+            <span class="k">if</span> event.key == pygame.K_RIGHT:
+                dx, dy = speed, 0
+            <span class="k">if</span> event.key == pygame.K_1:
+                speed += 2
+    
+    circle_x += dx
+    circle_y += dy
+
+    <span class="k">if</span> is_red:
+        screen.fill(COLOR_RED)
+        pygame.draw.circle(screen, COLOR_BLUE, (circle_x, circle_y), radius)
+    <span class="k">else</span>:
+        screen.fill(COLOR_BLUE)
+        pygame.draw.circle(screen, COLOR_RED, (circle_x, circle_y), radius)
+    pygame.display.flip()
+
+pygame.quit()</pre></details><div style="margin-top:6px"></div><details class="code"><summary>week10/5.py — and wrap around the edges, with a clock<span class="lines">66 lines</span></summary><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+screen_size = width, height = (600, 600)
+
+screen = pygame.display.set_mode(screen_size)
+clock = pygame.time.Clock()
+
+COLOR_RED = (255, 0, 0)
+COLOR_BLUE = (0, 0, 255)
+
+done = <span class="k">False</span>
+is_red = <span class="k">True</span>
+circle_x = 100
+circle_y = 100
+dx = 1
+dy = 0
+radius = 10
+speed = 1
+FPS = 100
+
+<span class="k">while</span> <span class="k">not</span> done:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            done = <span class="k">True</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_SPACE:
+                is_red = <span class="k">not</span> is_red
+            <span class="k">if</span> event.key == pygame.K_UP:
+                dx, dy = 0, -speed
+            <span class="k">if</span> event.key == pygame.K_DOWN:
+                dx, dy = 0, speed
+            <span class="k">if</span> event.key == pygame.K_LEFT:
+                dx, dy = -speed, 0
+            <span class="k">if</span> event.key == pygame.K_RIGHT:
+                dx, dy = speed, 0
+            <span class="k">if</span> event.key == pygame.K_1:
+                speed += 2
+    
+    circle_x += dx
+    circle_y += dy
+
+    <span class="k">if</span> circle_x &gt; width + radius:
+        circle_x = -radius
+    <span class="k">if</span> circle_y &gt; height + radius:
+        circle_y = -radius
+    <span class="k">if</span> circle_x &lt; -radius:
+        circle_x = width + radius
+    <span class="k">if</span> circle_y &lt; -radius:
+        circle_y = height + radius
+
+    print(circle_x, circle_y, width, height)
+
+
+    <span class="k">if</span> is_red:
+        screen.fill(COLOR_RED)
+        pygame.draw.circle(screen, COLOR_BLUE, (circle_x, circle_y), radius)
+        <span class="c"># pygame.draw.rect(screen, (34, 76, 45), (circle_x - radius, circle_y - radius, radius * 2, radius * 2), 10)</span>
+    <span class="k">else</span>:
+        screen.fill(COLOR_BLUE)
+        pygame.draw.circle(screen, COLOR_RED, (circle_x, circle_y), radius)
+    pygame.display.flip()
+    clock.tick(FPS)
+
+pygame.quit()</pre></details><p style="margin-top:12px">4.py and 5.py are a different idea — the arrows only <em>change the direction</em> (<code>dx</code>, <code>dy</code>) and the circle keeps moving by itself every frame. That is exactly how the snake will move in lecture 13. 5.py also prints the position every frame; that line is for debugging only.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b6">
+  <div class="beat-head">
+    <div class="beat-n">06</div>
+    <div>
+      <h2>paint.py — drawing with the mouse</h2>
+      <div class="sub"><span>8 min</span> <span>code</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>The program</h4><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption(<span class="s">"Paint"</span>)
+
+screen.fill(<span class="s">"white"</span>)
+
+color   = (0, 0, 0)
+radius  = 5
+drawing = <span class="k">False</span>
+
+running = <span class="k">True</span>
+clock = pygame.time.Clock()
+
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+        <span class="k">if</span> event.type == pygame.MOUSEBUTTONDOWN:
+            drawing = <span class="k">True</span>
+        <span class="k">if</span> event.type == pygame.MOUSEBUTTONUP:
+            drawing = <span class="k">False</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_r:  color = (255, 0, 0)
+            <span class="k">if</span> event.key == pygame.K_g:  color = (0, 255, 0)
+            <span class="k">if</span> event.key == pygame.K_b:  color = (0, 0, 255)
+            <span class="k">if</span> event.key == pygame.K_k:  color = (0, 0, 0)
+            <span class="k">if</span> event.key == pygame.K_e:  color = (255, 255, 255)  <span class="c"># eraser</span>
+            <span class="k">if</span> event.key == pygame.K_c:  screen.fill(<span class="s">"white"</span>)     <span class="c"># clear</span>
+            <span class="k">if</span> event.key == pygame.K_UP:   radius = min(radius + 2, 50)
+            <span class="k">if</span> event.key == pygame.K_DOWN: radius = max(radius - 2, 1)
+
+    <span class="k">if</span> drawing:
+        mouse_pos = pygame.mouse.get_pos()
+        pygame.draw.circle(screen, color, mouse_pos, radius)
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre><div style="margin-top:8px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li>Controls: <strong>R / G / B / K</strong> — colour, <strong>E</strong> — eraser (white), <strong>C</strong> — clear, <strong>↑ / ↓</strong> — brush size.</li><li><code>screen.fill("white")</code> is called <strong>once, before the loop</strong>: the picture must stay. Filling every frame, as in the games, would erase every stroke.</li><li><code>MOUSEBUTTONDOWN</code> / <code>MOUSEBUTTONUP</code> switch drawing on and off; <code>pygame.mouse.get_pos()</code> is where the cursor is right now.</li></ul></div>
+    <div class="card pad board"><h4>Why fast strokes break into dots</h4><p>One circle is drawn per frame, at wherever the mouse is at that moment. At 60 FPS a fast stroke moves the mouse 20–30 pixels between frames, so the circles do not touch. The class version draws a <em>line</em> from the previous position to the current one instead, so the stroke stays solid:</p><div style="margin-top:8px"></div><details class="code"><summary>week10/7.py — lines between frames, plus a text and an image<span class="lines">47 lines</span></summary><pre><span class="k">import</span> pygame
+<span class="k">import</span> random
+
+pygame.init()
+
+screen_size = width, height = (600, 600)
+
+screen = pygame.display.set_mode(screen_size)
+clock = pygame.time.Clock()
+
+COLOR_RED = (255, 0, 0)
+COLOR_BLUE = (0, 0, 255)
+
+font = pygame.font.SysFont(<span class="s">"comicsansms"</span>, 72)
+image = pygame.image.load(<span class="s">"ball.png"</span>)
+done = <span class="k">False</span>
+FPS = 100
+drawing = <span class="k">False</span>
+prev_pos = <span class="k">None</span>
+color = COLOR_BLUE
+<span class="k">while</span> <span class="k">not</span> done:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            done = <span class="k">True</span>
+        <span class="k">if</span> event.type == pygame.MOUSEBUTTONDOWN:
+            drawing = <span class="k">True</span>
+        <span class="k">if</span> event.type == pygame.MOUSEBUTTONUP:
+            drawing = <span class="k">False</span>
+            prev_pos = <span class="k">None</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_SPACE:
+                color = (random.randint(0, 255), random.randint(0, 255), random.randint(0, 255))
+    <span class="k">if</span> drawing:
+        pos = pygame.mouse.get_pos()
+        <span class="k">if</span> prev_pos <span class="k">is</span> <span class="k">None</span>:
+            prev_pos = pos
+        print(pos, prev_pos)
+        pygame.draw.line(screen, color, prev_pos, pos, 5)
+        prev_pos = pos
+        <span class="c"># pygame.draw.circle(screen, COLOR_BLUE, pos, 5)</span>
+    text = font.render(<span class="s">"Hello KBTU"</span>, <span class="k">True</span>, (0, 0, 255))
+    screen.blit(text, (100, 100))
+    screen.blit(image, (200, 200))
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre></details><p style="margin-top:12px">It also blits the text and the image every frame, on top of the drawing — they are never erased, because nothing fills the screen.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b7">
+  <div class="beat-head">
+    <div class="beat-n">07</div>
+    <div>
+      <h2>Text and images are Surfaces</h2>
+      <div class="sub"><span>10 min</span> <span>demo: blit</span> <span>code</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad demo"><h4>Demo · blit, get_rect and rotate</h4><div class="ctl"><div class="seg" id="btmode"><button data-m="text" class="on">text: centre by hand</button><button data-m="rot">rotate an image</button></div></div><div class="ctl" id="btrotctl"><label style="display:inline-flex;gap:8px;align-items:center;font-size:.85rem">angle <input type="range" id="btang" min="-180" max="180" value="30" style="width:170px"> <span class="mono" id="btangv">30</span>°</label><label style="display:inline-flex;gap:6px;align-items:center;font-size:.85rem"><input type="checkbox" id="btcenter" checked> blit at <code>get_rect(center=…)</code></label><label style="display:inline-flex;gap:6px;align-items:center;font-size:.85rem"><input type="checkbox" id="btorig" checked> rotate the original image</label><button id="btspin">▶ Spin (← / → like 02.py)</button></div><div class="ctl" id="bttxtctl"><input type="text" id="bttxt" value="Hello KBTU" style="width:200px" aria-label="text"><label style="display:inline-flex;gap:8px;align-items:center;font-size:.85rem">size <input type="range" id="btsize" min="16" max="120" value="72" style="width:150px"> <span class="mono" id="btsizev">72</span></label></div><div style="position:relative;max-width:800px;margin:0 auto"><canvas id="btcv" tabindex="0" style="display:block;width:100%;aspect-ratio:800/480;border-radius:8px;border:1px solid var(--line);outline:none;touch-action:none"></canvas></div><pre class="out" id="btcode" style="margin-top:10px"></pre><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">A rendered text, a loaded image and a rotated image are all <strong>Surfaces</strong> — rectangles of pixels. <code>blit(surface, (x, y))</code> puts the surface's <em>top-left corner</em> at (x, y). The dashed frame is the surface's rectangle; the cross marks the centre of the window. In the rotate mode, click the picture and hold ← / → to turn it, as in 02.py.</p></div>
+    <div class="card pad board"><h4>fonts/01.py — text</h4><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+screen = pygame.display.set_mode((800, 600))
+clock  = pygame.time.Clock()
+
+<span class="c"># Create a font object: SysFont(name, size)</span>
+font = pygame.font.SysFont(<span class="s">"comicsansms"</span>, 72)
+
+<span class="c"># Render returns a Surface — do this ONCE, not inside the loop</span>
+text = font.render(<span class="s">"Hello KBTU"</span>, <span class="k">True</span>, (0, 0, 255))
+
+<span class="c"># Center it</span>
+x = 400 - text.get_width()  // 2
+y = 300 - text.get_height() // 2
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+    keys = pygame.key.get_pressed()
+    <span class="k">if</span> keys[pygame.K_RIGHT]: x += 1
+    <span class="k">if</span> keys[pygame.K_LEFT]:  x -= 1
+    <span class="k">if</span> keys[pygame.K_DOWN]:  y += 1
+    <span class="k">if</span> keys[pygame.K_UP]:    y -= 1
+
+    screen.fill((0, 0, 0))
+    screen.blit(text, (x, y))
+    pygame.display.flip()
+    clock.tick(60)</pre><div style="margin-top:8px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><code>pygame.font.SysFont(name, size)</code> — a font installed in the system.</li><li><code>font.render(text, antialias, color)</code> returns a <strong>Surface</strong> with the text drawn on it. Render it once, before the loop, and reuse it — rendering is slow.</li><li><code>screen.blit(surface, (x, y))</code> copies one surface onto another, top-left corner at (x, y). To centre: <code>x = 400 - text.get_width() // 2</code>.</li></ul><p style="margin-top:12px">Other fonts:</p><div style="margin-top:6px"></div><pre>font = pygame.font.Font(<span class="k">None</span>, 48)               <span class="c"># built-in pygame default</span>
+font = pygame.font.Font(<span class="s">"fonts/Roboto.ttf"</span>, 32) <span class="c"># custom .ttf file</span></pre></div>
+    <div class="card pad board"><h4>images/01.py — load and move</h4><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+screen = pygame.display.set_mode((800, 600))
+clock  = pygame.time.Clock()
+
+<span class="c"># Load image ONCE, before the loop</span>
+image = pygame.image.load(<span class="s">"ball.png"</span>)
+
+x, y = 30, 30
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+    keys = pygame.key.get_pressed()
+    <span class="k">if</span> keys[pygame.K_RIGHT]: x += 1
+    <span class="k">if</span> keys[pygame.K_LEFT]:  x -= 1
+    <span class="k">if</span> keys[pygame.K_DOWN]:  y += 1
+    <span class="k">if</span> keys[pygame.K_UP]:    y -= 1
+
+    screen.fill((255, 255, 255))
+    screen.blit(image, (x, y))
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre><p style="margin-top:12px"><code>pygame.image.load(path)</code> reads the file once, before the loop. The path is relative to the folder you <em>run</em> the program from — run it from the folder with <span class="mono">ball.png</span>, or you get <code>FileNotFoundError</code>.</p></div>
+    <div class="card pad board"><h4>images/02.py — rotate</h4><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+clock  = pygame.time.Clock()
+
+image = pygame.image.load(<span class="s">"car.png"</span>)
+angle = 0
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+
+    keys = pygame.key.get_pressed()
+    <span class="k">if</span> keys[pygame.K_LEFT]:  angle += 3
+    <span class="k">if</span> keys[pygame.K_RIGHT]: angle -= 3
+
+    <span class="c"># rotate() returns a NEW surface — always rotate the ORIGINAL,</span>
+    <span class="c"># not an already-rotated surface, to avoid quality loss</span>
+    rotated = pygame.transform.rotate(image, angle)
+
+    <span class="c"># After rotation the surface size changes — recalculate center position</span>
+    rect = rotated.get_rect(center=(WIDTH // 2, HEIGHT // 2))
+
+    screen.fill(<span class="s">"white"</span>)
+    screen.blit(rotated, rect)
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre><div style="margin-top:8px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><code>pygame.transform.rotate(surface, angle)</code> returns a <strong>new</strong> surface; the angle is in degrees, counter-clockwise.</li><li>The new surface is <strong>bigger</strong> — it has to hold the turned picture. Blitting it at a fixed (x, y) makes the image wobble; <code>get_rect(center=…)</code> places its centre instead. Untick the box in the demo to see the wobble.</li><li>Always rotate the <strong>original</strong>. Rotating the already-rotated surface again and again blurs the picture and keeps growing it — untick "rotate the original image" and spin.</li></ul><p style="margin-top:12px">The program needs a picture called <span class="mono">car.png</span> next to it — it is not in the course repository, so put any small PNG there under that name.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b8">
+  <div class="beat-head">
+    <div class="beat-n">08</div>
+    <div>
+      <h2>Sound effects and music</h2>
+      <div class="sub"><span>8 min</span> <span>code</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>sounds/01.py — play once</h4><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+sound = pygame.mixer.Sound(<span class="s">"bonk.mp3"</span>)
+sound.play()
+
+input()  <span class="c"># keep the script alive until Enter</span></pre><p style="margin-top:12px"><code>pygame.mixer.Sound</code> loads the whole file into memory — right for short effects. <code>play()</code> returns at once and the sound plays in the background, so <code>input()</code> keeps the program alive until Enter.</p></div>
+    <div class="card pad board"><h4>sounds/02.py — a sound on a key</h4><pre><span class="k">import</span> pygame
+<span class="k">import</span> os
+
+pygame.init()
+
+screen = pygame.display.set_mode((800, 600))
+clock  = pygame.time.Clock()
+
+<span class="c"># Cache: maps file path → Sound object (load each file only once)</span>
+_sound_library = {}
+
+<span class="k">def</span> play_sound(path):
+    <span class="k">global</span> _sound_library
+    sound = _sound_library.get(path)
+    <span class="k">if</span> sound <span class="k">is</span> <span class="k">None</span>:
+        <span class="c"># os.sep = '/' on mac/linux, '\\' on windows</span>
+        canonicalized_path = path.replace(<span class="s">'/'</span>, os.sep).replace(<span class="s">'\\'</span>, os.sep)
+        sound = pygame.mixer.Sound(canonicalized_path)
+        _sound_library[path] = sound
+    sound.play()
+
+running = <span class="k">True</span>
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:   <span class="c"># fires ONCE per press → sound plays once</span>
+            <span class="k">if</span> event.key == pygame.K_b:
+                play_sound(<span class="s">"bonk.mp3"</span>)
+
+    screen.fill(<span class="s">"white"</span>)
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre><p style="margin-top:12px">A small cache: each file is loaded only the first time it is played. The sound is played on <code>KEYDOWN</code>, not with <code>get_pressed()</code> — otherwise holding B would start it 60 times a second.</p></div>
+    <div class="card pad board"><h4>sounds/03.py — background music</h4><details class="code"><summary>sounds/03.py as in the lecture notes<span class="lines">36 lines</span></summary><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+screen = pygame.display.set_mode((400, 200))
+
+<span class="c"># mixer.music streams from disk — suitable for long background tracks</span>
+<span class="c"># Only one music track can play at a time</span>
+pygame.mixer.music.load(<span class="s">"bonk.mp3"</span>)
+pygame.mixer.music.play(-1)   <span class="c"># -1 = loop forever, 0 = play once</span>
+
+running = <span class="k">True</span>
+clock = pygame.time.Clock()
+
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_p:
+                <span class="k">if</span> pygame.mixer.music.get_busy():
+                    pygame.mixer.music.pause()
+                <span class="k">else</span>:
+                    pygame.mixer.music.unpause()
+            <span class="k">if</span> event.key == pygame.K_s:
+                pygame.mixer.music.stop()
+            <span class="k">if</span> event.key == pygame.K_r:
+                pygame.mixer.music.play(-1)
+
+    screen.fill(<span class="s">"black"</span>)
+    font = pygame.font.SysFont(<span class="s">"Verdana"</span>, 20)
+    screen.blit(font.render(<span class="s">"P = pause/unpause, S = stop, R = restart"</span>, <span class="k">True</span>, <span class="s">"white"</span>), (10, 80))
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre></details><div style="margin-top:8px"></div><p>The version in the notes creates the font <em>inside</em> the loop — 60 new font objects a second, exactly what the fonts section warns against. Moved before the loop:</p><div style="margin-top:8px"></div><pre><span class="k">import</span> pygame
+
+pygame.init()
+
+screen = pygame.display.set_mode((400, 200))
+
+<span class="c"># mixer.music streams from disk — suitable for long background tracks</span>
+<span class="c"># Only one music track can play at a time</span>
+pygame.mixer.music.load(<span class="s">"bonk.mp3"</span>)
+pygame.mixer.music.play(-1)   <span class="c"># -1 = loop forever, 0 = play once</span>
+
+font = pygame.font.SysFont(<span class="s">"Verdana"</span>, 20)   <span class="c"># moved: create the font once, before the loop</span>
+
+running = <span class="k">True</span>
+clock = pygame.time.Clock()
+
+<span class="k">while</span> running:
+    <span class="k">for</span> event <span class="k">in</span> pygame.event.get():
+        <span class="k">if</span> event.type == pygame.QUIT:
+            running = <span class="k">False</span>
+        <span class="k">if</span> event.type == pygame.KEYDOWN:
+            <span class="k">if</span> event.key == pygame.K_p:
+                <span class="k">if</span> pygame.mixer.music.get_busy():
+                    pygame.mixer.music.pause()
+                <span class="k">else</span>:
+                    pygame.mixer.music.unpause()
+            <span class="k">if</span> event.key == pygame.K_s:
+                pygame.mixer.music.stop()
+            <span class="k">if</span> event.key == pygame.K_r:
+                pygame.mixer.music.play(-1)
+
+    screen.fill(<span class="s">"black"</span>)
+    screen.blit(font.render(<span class="s">"P = pause/unpause, S = stop, R = restart"</span>, <span class="k">True</span>, <span class="s">"white"</span>), (10, 80))
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()</pre><div style="margin-top:12px"></div><div class="tw"><table><thead><tr><th></th><th><code>mixer.Sound</code></th><th><code>mixer.music</code></th></tr></thead><tbody><tr><td class="k">for</td><td>short effects: beep, bonk</td><td>long background music</td></tr><tr><td class="k">loading</td><td>the whole file into memory</td><td>streamed from disk</td></tr><tr><td class="k">at once</td><td>several sounds together</td><td>only one track</td></tr><tr><td class="k">functions</td><td><code>.play()</code>, <code>.stop()</code></td><td><code>.load()</code>, <code>.play(-1)</code>, <code>.pause()</code>, <code>.unpause()</code>, <code>.stop()</code></td></tr></tbody></table></div><p style="margin-top:12px"><code>play(-1)</code> loops forever, <code>play()</code> plays once. Pressing S stops the music completely — after that P does nothing; R starts it again.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b9">
+  <div class="beat-head">
+    <div class="beat-n">09</div>
+    <div>
+      <h2>What to remember</h2>
+      <div class="sub"><span>4 min</span> <span>board</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>The API of this lecture</h4><div class="tw"><table><thead><tr><th>Topic</th><th>Key calls</th></tr></thead><tbody><tr><td class="k">window and loop</td><td><code>pygame.init()</code>, <code>display.set_mode()</code>, <code>event.get()</code>, <code>display.flip()</code>, <code>clock.tick(fps)</code></td></tr><tr><td class="k">drawing</td><td><code>draw.rect</code>, <code>draw.circle</code>, <code>draw.ellipse</code>, <code>draw.line</code>, <code>draw.polygon</code></td></tr><tr><td class="k">keys, once</td><td><code>KEYDOWN</code> / <code>KEYUP</code> events</td></tr><tr><td class="k">keys, held</td><td><code>key.get_pressed()</code></td></tr><tr><td class="k">mouse</td><td><code>MOUSEBUTTONDOWN</code> / <code>MOUSEBUTTONUP</code>, <code>mouse.get_pos()</code></td></tr><tr><td class="k">text</td><td><code>font.SysFont()</code>, <code>font.render()</code> → Surface → <code>blit()</code></td></tr><tr><td class="k">images</td><td><code>image.load()</code>, <code>transform.rotate()</code>, <code>get_rect(center=…)</code>, <code>blit()</code></td></tr><tr><td class="k">sound</td><td><code>mixer.Sound(path).play()</code>, <code>mixer.music.load / play / pause / stop</code></td></tr></tbody></table></div></div>
+  </div>
+</section>
+</main>
+</div>
+
+<footer>
+  <span>PP2 2027 · KBTU · Lecture 11 — Pygame I</span>
+  <span><a href="index.html">All lectures</a></span>
+</footer>
+</div>
+
+<button class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">◐</button>
+<script src="assets/notes.js?v=20261220155126"></script>
+<script src="assets/present.js?v=20261220155126"></script>
+<script src="assets/py.js?v=20261220155126"></script>
+<script>
+
+(function(){
+var N=window.NOTES, el=N.el, on=N.on, each=N.each;
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim()||'#888'; }
+/* canvas with a fixed logical size W×H, sharp on any screen */
+function prep(id,W,H){
+  var c=el(id), dpr=Math.max(1,window.devicePixelRatio||1);
+  c.width=W*dpr; c.height=H*dpr; var g=c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+  return {c:c,g:g,W:W,H:H,
+    pos:function(e){ var r=c.getBoundingClientRect(); return [Math.round((e.clientX-r.left)*W/r.width),Math.round((e.clientY-r.top)*H/r.height)]; }};
+}
+/* keyboard only while the canvas has focus; arrows and space do not scroll the page then */
+function keys(cv,down,up){
+  var hint=el(cv.c.id+'hint');
+  cv.c.addEventListener('focus',function(){ if(hint) hint.style.display='none'; });
+  cv.c.addEventListener('blur',function(){ if(hint) hint.style.display='flex'; if(up) up(null); });
+  cv.c.addEventListener('mousedown',function(){ cv.c.focus(); });
+  cv.c.addEventListener('keydown',function(e){ if(/^Arrow|^ $|^Space/.test(e.key)||e.code==='Space') e.preventDefault(); down(e); });
+  if(up) cv.c.addEventListener('keyup',function(e){ up(e); });
+}
+var KN={ArrowUp:'K_UP',ArrowDown:'K_DOWN',ArrowLeft:'K_LEFT',ArrowRight:'K_RIGHT',' ':'K_SPACE'};
+var RED='rgb(255,0,0)', BLUE='rgb(0,0,255)';
+
+/* ---------- 1 · the game loop ---------- */
+(function(){
+if(!el('glcv')) return;
+var cv=prep('glcv',800,360), g=cv.g, x=60, y=120, vx=4, vy=3, R=30, isRed=true, frames=0, queue=[], stamp=[], last=0, phase=-1, timer=null, due=0;
+var PH=['events','update','draw','flip + tick'];
+el('glph').innerHTML=PH.map(function(p,i){ return '<span class="mono" id="glp'+i+'" style="padding:3px 9px;border-radius:6px;border:1px solid var(--line);font-size:.8rem">'+(i+1)+' · '+p+'</span>'; }).join('');
+function light(i){ for(var k=0;k<4;k++){ var s=el('glp'+k); s.style.background=k===i?'var(--accent-soft)':''; s.style.color=k===i?'var(--accent-ink)':''; s.style.borderColor=k===i?'var(--accent)':'var(--line)'; } }
+function evPhase(){
+  if(!el('glev').checked) return;
+  while(queue.length){ var e=queue.shift(); if(e==='K_SPACE') isRed=!isRed; }
+}
+function update(){ x+=vx; y+=vy; if(x<R||x>800-R){ vx=-vx; x=Math.max(R,Math.min(800-R,x)); } if(y<R||y>360-R){ vy=-vy; y=Math.max(R,Math.min(360-R,y)); } }
+function draw(){
+  if(el('glfill').checked){ g.fillStyle=isRed?RED:BLUE; g.fillRect(0,0,800,360); }
+  g.beginPath(); g.arc(x,y,R,0,7); g.fillStyle=isRed?BLUE:RED; g.fill();
+  g.lineWidth=2; g.strokeStyle='rgba(255,255,255,.7)'; g.stroke();
+}
+function frozen(){
+  g.fillStyle='rgba(0,0,0,.55)'; g.fillRect(0,0,800,360);
+  g.fillStyle='#fff'; g.font='600 22px IBM Plex Sans, sans-serif'; g.textAlign='center';
+  g.fillText('"pygame window" is not responding',400,170);
+  g.font='15px IBM Plex Sans, sans-serif'; g.fillText('nobody calls pygame.event.get() — the system thinks the program hung',400,200); g.textAlign='left';
+}
+function frame(){
+  frames++; stamp.push(performance.now()); while(stamp.length && stamp[0]<performance.now()-1000) stamp.shift();
+}
+function stats(){
+  el('glfr').textContent=frames; el('glreal').textContent=stamp.length; el('glq').textContent=queue.length;
+  var ev=el('glev').checked, fl=el('glfill').checked, tk=el('gltick').checked, f=+el('glfps').value, m=[];
+  if(!ev) m.push('No event.get(): events pile up in the queue (press Space a few times) and the system marks the window as not responding. Tick the box — the queue is drained in one frame.');
+  if(!fl) m.push('No screen.fill(): the old frames are never erased, so the ball leaves a trail.');
+  if(!tk) m.push('No clock.tick(): the loop runs as fast as the computer can, so the ball flies — and on a faster computer it would fly faster still.');
+  else m.push('clock.tick('+f+'): '+f+' frames a second, so the ball moves '+(4*f)+' px a second. Halve the FPS and the ball is twice as slow — speed is counted in pixels per frame.');
+  el('gllog').textContent=m.join('\n');
+}
+function one(){ evPhase(); update(); draw(); if(!el('glev').checked) frozen(); frame(); }
+function loop(){
+  clearTimeout(timer); if(!el('gltick').checked||+el('glfps').value<=3) due=0;
+  var tk=el('gltick').checked, f=+el('glfps').value;
+  if(!tk){ /* as fast as possible: many frames per screen refresh */
+    light(-1); for(var i=0;i<40;i++){ evPhase(); update(); frame(); } draw(); if(!el('glev').checked) frozen(); stats();
+    timer=setTimeout(loop,16); return; }
+  if(f<=3){ /* slow motion: the phases one by one */
+    var dt=1000/f/4;
+    phase=(phase+1)%4; light(phase);
+    if(phase===0) evPhase(); if(phase===1) update(); if(phase===2) draw();
+    if(phase===3){ if(!el('glev').checked) frozen(); frame(); }
+    stats(); timer=setTimeout(loop,dt); return; }
+  light(-1); one(); stats();
+  var now=performance.now(); due=Math.max(now,(due||now)+1000/f); timer=setTimeout(loop,due-now);   /* like clock.tick: no drift */
+}
+keys(cv,function(e){ var k=KN[e.key]; if(k==='K_SPACE'){ queue.push(k); stats(); } });
+on('glfps','input',function(){ el('glfpsv').textContent=el('glfps').value; loop(); });
+['glev','glfill','gltick'].forEach(function(id){ on(id,'change',function(){ if(id==='glfill' && el('glfill').checked){ g.fillStyle=isRed?RED:BLUE; g.fillRect(0,0,800,360); } loop(); }); });
+g.fillStyle=RED; g.fillRect(0,0,800,360);
+/* run only while visible */
+if('IntersectionObserver' in window) new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) loop(); else clearTimeout(timer); }); }).observe(cv.c);
+else loop();
+})();
+
+/* ---------- 2 · keyboard ---------- */
+(function(){
+if(!el('kmcv')) return;
+var cv=prep('kmcv',800,360), g=cv.g, mode='10', cx=400, cy=180, R=40, isRed=true, held={}, flag={}, evn=0, mv=0, log=[], raf=null, prev=0;
+var CODE={
+ '06':'for event in pygame.event.get():\n    if event.type == pygame.KEYDOWN:\n        if event.key == pygame.K_UP:    circle_y -= 1\n        if event.key == pygame.K_DOWN:  circle_y += 1\n        ...',
+ '07':'movement_speed = 10\nfor event in pygame.event.get():\n    if event.type == pygame.KEYDOWN:\n        if event.key == pygame.K_UP:    circle_y -= movement_speed\n        ...',
+ '08':'for event in pygame.event.get():\n    if event.type == pygame.KEYDOWN:\n        if event.key == pygame.K_UP: up_pressed = True\n    if event.type == pygame.KEYUP:\n        if event.key == pygame.K_UP: up_pressed = False\n# every frame:\nif up_pressed: circle_y -= movement_speed',
+ '10':'pressed_keys = pygame.key.get_pressed()     # every frame\nif pressed_keys[pygame.K_UP]:    circle_y -= movement_speed\nif pressed_keys[pygame.K_DOWN]:  circle_y += movement_speed\nif pressed_keys[pygame.K_RIGHT]: circle_x += movement_speed\nif pressed_keys[pygame.K_LEFT]:  circle_x -= movement_speed'};
+var SP=10, DIRS={K_UP:[0,-1],K_DOWN:[0,1],K_LEFT:[-1,0],K_RIGHT:[1,0]};
+function say(t){ log.unshift(t); log=log.slice(0,4); el('kmlog').textContent=log.join('\n'); }
+function setMode(m){ mode=m; flag={}; el('kmcode').textContent=CODE[m]; evn=0; mv=0;
+  say({'06':'06.py: one KEYDOWN = one step of 1 px. Hold a key — it moves once.','07':'07.py: one KEYDOWN = one step of 10 px. A visible jump, but still one per press.',
+       '08':'08.py: KEYDOWN sets a flag, KEYUP clears it; the flag moves the circle every frame.','10':'10.py: get_pressed() is asked every frame. Hold a key — smooth movement.'}[m]); }
+function step(d,n){ cx+=d[0]*n; cy+=d[1]*n; }
+function down(e){
+  var k=KN[e.key]; if(!k || e.repeat) return;   /* pygame sends one KEYDOWN per press: browser auto-repeat is ignored */
+  held[k]=true; evn++; say('KEYDOWN '+k);
+  if(k==='K_SPACE'){ isRed=!isRed; return; }
+  if(mode==='06'){ step(DIRS[k],1); mv++; }
+  if(mode==='07'){ step(DIRS[k],SP); mv++; }
+  if(mode==='08') flag[k]=true;
+}
+function up(e){
+  if(!e){ held={}; flag={}; return; }
+  var k=KN[e.key]; if(!k) return; held[k]=false; if(k!=='K_SPACE') say('KEYUP '+k); if(mode==='08') flag[k]=false;
+}
+function tick(t){
+  raf=requestAnimationFrame(tick);
+  if(t-prev<1000/60-2) return; prev=t;          /* 60 FPS, like clock.tick(60) */
+  var moved=false, src=mode==='08'?flag:(mode==='10'?held:{});
+  Object.keys(DIRS).forEach(function(k){ if(src[k]){ step(DIRS[k],SP); moved=true; } });
+  if(moved) mv++;
+  if(el('kmclamp').checked){ cx=Math.max(R,Math.min(800-R,cx)); cy=Math.max(R,Math.min(360-R,cy)); }
+  g.fillStyle=isRed?RED:BLUE; g.fillRect(0,0,800,360);
+  g.beginPath(); g.arc(cx,cy,R,0,7); g.lineWidth=4; g.strokeStyle=isRed?BLUE:RED; g.stroke();
+  g.fillStyle='rgba(255,255,255,.85)'; g.font='13px IBM Plex Mono, monospace';
+  g.fillText('held: '+(Object.keys(held).filter(function(k){return held[k];}).join(' ')||'—'),12,22);
+  el('kmev').textContent=evn; el('kmmv').textContent=mv; el('kmxy').textContent=cx+', '+cy;
+}
+keys(cv,down,up);
+each('#kmmode button',function(b){ b.addEventListener('click',function(){ each('#kmmode button',function(x){x.classList.remove('on');}); b.classList.add('on'); setMode(b.getAttribute('data-m')); cv.c.focus(); }); });
+on('kmreset','click',function(){ cx=400; cy=180; cv.c.focus(); });
+setMode('10');
+if('IntersectionObserver' in window) new IntersectionObserver(function(es){ es.forEach(function(e){ cancelAnimationFrame(raf); if(e.isIntersecting) raf=requestAnimationFrame(tick); }); }).observe(cv.c);
+else raf=requestAnimationFrame(tick);
+})();
+
+/* ---------- 3 · drawing ---------- */
+(function(){
+if(!el('dwcv')) return;
+var cv=prep('dwcv',800,480), g=cv.g, shape='rect', col='red', shapes=[], drag=null, poly=null, mouse=null;
+var RGB={red:[255,0,0],green:[0,255,0],blue:[0,0,255],yellow:[255,255,0],white:[255,255,255]};
+function rgb(c){ return 'rgb('+RGB[c].join(',')+')'; }
+function box(a,b){ return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])]; }
+function render(s,ghost){
+  g.save(); if(ghost) g.globalAlpha=.6;
+  g.fillStyle=g.strokeStyle=rgb(s.c);
+  if(s.t==='rect'){ g.fillRect(s.r[0],s.r[1],s.r[2],s.r[3]); }
+  if(s.t==='frame'){ g.lineWidth=3; g.strokeRect(s.r[0]+1.5,s.r[1]+1.5,Math.max(0,s.r[2]-3),Math.max(0,s.r[3]-3)); }
+  if(s.t==='ellipse'){ g.beginPath(); g.ellipse(s.r[0]+s.r[2]/2,s.r[1]+s.r[3]/2,s.r[2]/2,s.r[3]/2,0,0,7); g.fill(); }
+  if(s.t==='circle'){ g.beginPath(); g.arc(s.p[0],s.p[1],s.rad,0,7); g.fill(); }
+  if(s.t==='line'){ g.lineWidth=3; g.beginPath(); g.moveTo(s.a[0],s.a[1]); g.lineTo(s.b[0],s.b[1]); g.stroke(); }
+  if(s.t==='polygon' && s.pts.length){ g.beginPath(); g.moveTo(s.pts[0][0],s.pts[0][1]); s.pts.forEach(function(q){ g.lineTo(q[0],q[1]); });
+    if(ghost && mouse) g.lineTo(mouse[0],mouse[1]); g.closePath(); if(s.pts.length>2||!ghost) g.fill(); else { g.lineWidth=2; g.stroke(); } }
+  g.restore();
+}
+function code(s){
+  var c=s.c, P=function(q){ return '('+q[0]+', '+q[1]+')'; };
+  if(s.t==='rect') return 'pygame.draw.rect(screen, '+c+', ('+s.r.join(', ')+'))';
+  if(s.t==='frame') return 'pygame.draw.rect(screen, '+c+', ('+s.r.join(', ')+'), 3)';
+  if(s.t==='ellipse') return 'pygame.draw.ellipse(screen, '+c+', ('+s.r.join(', ')+'))';
+  if(s.t==='circle') return 'pygame.draw.circle(screen, '+c+', '+P(s.p)+', '+s.rad+')';
+  if(s.t==='line') return 'pygame.draw.line(screen, '+c+', '+P(s.a)+', '+P(s.b)+', 3)';
+  if(s.t==='polygon') return 'pygame.draw.polygon(screen, '+c+', ['+s.pts.map(P).join(', ')+'])';
+}
+function draw(){
+  g.fillStyle='#000'; g.fillRect(0,0,800,480);
+  g.strokeStyle='rgba(255,255,255,.12)'; g.lineWidth=1; g.fillStyle='rgba(255,255,255,.45)'; g.font='11px IBM Plex Mono, monospace';
+  for(var x=100;x<800;x+=100){ g.beginPath(); g.moveTo(x+.5,0); g.lineTo(x+.5,480); g.stroke(); g.fillText(x,x+3,12); }
+  for(var y=100;y<480;y+=100){ g.beginPath(); g.moveTo(0,y+.5); g.lineTo(800,y+.5); g.stroke(); g.fillText(y,3,y-3); }
+  g.fillText('(0, 0)',3,12);
+  shapes.forEach(function(s){ render(s); });
+  if(drag) render(drag,true); if(poly) render(poly,true);
+  if(mouse){ g.fillStyle='rgba(255,255,255,.9)'; g.fillRect(mouse[0]-1,mouse[1]-1,3,3); }
+  el('dwcode').textContent='screen.fill("black")\n'+shapes.map(code).join('\n')+(drag?'\n'+code(drag)+'      # ← while you drag':'')+(poly?'\n'+code(poly)+'      # ← click more points, then Finish':'')+'\npygame.display.flip()';
+  el('dwn').textContent=shapes.length; el('dwpos').textContent=mouse?'('+mouse[0]+', '+mouse[1]+')':'—';
+}
+function make(a,b){
+  if(shape==='rect'||shape==='frame'||shape==='ellipse') return {t:shape,c:col,r:box(a,b)};
+  if(shape==='circle') return {t:'circle',c:col,p:a,rad:Math.round(Math.hypot(b[0]-a[0],b[1]-a[1]))};
+  if(shape==='line') return {t:'line',c:col,a:a,b:b};
+}
+function say(t){ el('dwlog').textContent=t; }
+var HELP={rect:'Drag from one corner to the opposite one: (x, y) is the top-left corner, then width and height.',frame:'Same rectangle, but the last argument 3 draws only a 3-pixel border.',
+  circle:'Press at the centre and drag outwards: the distance is the radius.',ellipse:'Drag a rectangle: the ellipse is drawn inside it — the same (x, y, w, h) as rect.',
+  line:'Drag from the start point to the end point; the last argument is the width.',polygon:'Click the corners one by one, then press Finish polygon (or double-click).'};
+cv.c.addEventListener('pointerdown',function(e){ var q=cv.pos(e); mouse=q; cv.c.setPointerCapture(e.pointerId);
+  if(shape==='polygon'){ if(!poly) poly={t:'polygon',c:col,pts:[]}; poly.pts.push(q); el('dwdone').style.display=''; say('Point '+poly.pts.length+' at ('+q[0]+', '+q[1]+').'); draw(); return; }
+  drag=make(q,q); drag.start=q; draw(); });
+cv.c.addEventListener('pointermove',function(e){ mouse=cv.pos(e); if(drag){ var s=drag.start; drag=make(s,mouse); drag.start=s; } draw(); });
+cv.c.addEventListener('pointerup',function(){ if(!drag) return; var s=drag; delete s.start; drag=null;
+  var tiny=(s.r&&(s.r[2]<3||s.r[3]<3))||(s.t==='circle'&&s.rad<3)||(s.t==='line'&&Math.hypot(s.a[0]-s.b[0],s.a[1]-s.b[1])<3);
+  if(tiny) say('Too small — drag a little further.'); else { shapes.push(s); say(code(s)); } draw(); });
+cv.c.addEventListener('pointerleave',function(){ mouse=null; draw(); });
+function finish(){ if(poly && poly.pts.length>2){ shapes.push(poly); say(code(poly)); } else if(poly) say('A polygon needs at least three points.'); poly=null; el('dwdone').style.display='none'; draw(); }
+on('dwdone','click',finish);
+cv.c.addEventListener('dblclick',function(){ if(poly){ poly.pts.pop(); finish(); } });
+on('dwundo','click',function(){ if(poly){ poly=null; el('dwdone').style.display='none'; } else shapes.pop(); draw(); });
+on('dwclear','click',function(){ shapes=[]; poly=null; el('dwdone').style.display='none'; draw(); });
+on('dwex','click',function(){ poly=null; el('dwdone').style.display='none'; shapes=[
+  {t:'rect',c:'red',r:[50,50,200,100]},{t:'frame',c:'green',r:[300,50,200,100]},{t:'circle',c:'blue',p:[150,300],rad:60},
+  {t:'ellipse',c:'yellow',r:[300,250,200,100]},{t:'line',c:'white',a:[550,50],b:[750,150]},{t:'polygon',c:'green',pts:[[600,300],[700,200],[750,350]]}];
+  say('The six shapes of 12.py (its window is 800 × 600; everything here fits in the top 480 rows).'); draw(); });
+each('#dwshape button',function(b){ b.addEventListener('click',function(){ each('#dwshape button',function(x){x.classList.remove('on');}); b.classList.add('on');
+  shape=b.getAttribute('data-s'); if(poly&&shape!=='polygon'){ poly=null; el('dwdone').style.display='none'; } say(HELP[shape]); draw(); }); });
+each('#dwcol button',function(b){ b.addEventListener('click',function(){ each('#dwcol button',function(x){x.classList.remove('on');}); b.classList.add('on'); col=b.getAttribute('data-c'); if(poly) poly.c=col; draw(); }); });
+say(HELP.rect); draw();
+})();
+
+/* ---------- 4 · blit and rotate ---------- */
+(function(){
+if(!el('btcv')) return;
+var cv=prep('btcv',800,480), g=cv.g, mode='text', spin=null, angle=30, prevImg=null, prevAng=0, lastD=3;
+/* the "loaded image": a small car drawn once into its own surface */
+var IMG=document.createElement('canvas'); IMG.width=120; IMG.height=60;
+(function(){ var q=IMG.getContext('2d');
+  q.fillStyle='#d33'; q.fillRect(6,14,108,32); q.fillStyle='#fff'; q.fillRect(70,18,26,24); q.fillStyle='#222';
+  [[24,12],[24,48],[90,12],[90,48]].forEach(function(w){ q.fillRect(w[0]-10,w[1]-6,20,12); });
+  q.fillStyle='#ffd54a'; q.fillRect(108,18,8,8); q.fillRect(108,34,8,8); q.fillStyle='#fff'; q.font='bold 14px sans-serif'; q.fillText('PP2',22,35); })();
+function rotated(src,deg){ /* like pygame.transform.rotate: a new, bigger surface; counter-clockwise */
+  var a=deg*Math.PI/180, w=src.width, h=src.height, W=Math.ceil(Math.abs(w*Math.cos(a))+Math.abs(h*Math.sin(a))), H=Math.ceil(Math.abs(w*Math.sin(a))+Math.abs(h*Math.cos(a)));
+  var c=document.createElement('canvas'); c.width=Math.max(1,W); c.height=Math.max(1,H); var q=c.getContext('2d');
+  q.translate(W/2,H/2); q.rotate(-a); q.drawImage(src,-w/2,-h/2); return c;
+}
+function frame(r,label){
+  g.save(); g.setLineDash([6,5]); g.strokeStyle='rgba(47,68,201,.9)'; g.lineWidth=1.5; g.strokeRect(r[0]+.5,r[1]+.5,r[2],r[3]); g.setLineDash([]);
+  g.fillStyle='rgba(47,68,201,1)'; g.beginPath(); g.arc(r[0],r[1],4,0,7); g.fill(); g.font='12px IBM Plex Mono, monospace'; g.fillText(label,r[0]+6,r[1]-6); g.restore();
+}
+function cross(){ g.strokeStyle='rgba(0,0,0,.35)'; g.lineWidth=1; g.beginPath(); g.moveTo(400,0); g.lineTo(400,480); g.moveTo(0,240); g.lineTo(800,240); g.stroke(); }
+function draw(){
+  g.fillStyle='#fff'; g.fillRect(0,0,800,480); cross();
+  el('btrotctl').style.display=mode==='rot'?'':'none'; el('bttxtctl').style.display=mode==='text'?'':'none';
+  if(mode==='text'){
+    var t=el('bttxt').value||' ', size=+el('btsize').value; el('btsizev').textContent=size;
+    g.font=size+'px "Comic Sans MS", "Comic Sans", cursive'; var w=Math.round(g.measureText(t).width), h=Math.round(size*1.4);
+    var x=400-Math.floor(w/2), y=240-Math.floor(h/2);
+    g.fillStyle='rgb(0,0,255)'; g.textBaseline='middle'; g.fillText(t,x,y+h/2); g.textBaseline='alphabetic';
+    frame([x,y,w,h],'('+x+', '+y+')');
+    el('btcode').textContent='text = font.render("'+t+'", True, (0, 0, 255))   # a Surface '+w+' × '+h+'\n'+
+      'x = 400 - text.get_width()  // 2    # 400 - '+w+' // 2 = '+x+'\n'+
+      'y = 300 - text.get_height() // 2    # (300 in the 800 × 600 window; here 240 - '+h+' // 2 = '+y+')\n'+
+      'screen.blit(text, (x, y))          # top-left corner at ('+x+', '+y+')\n\n'+
+      '# the same in one line:\nscreen.blit(text, text.get_rect(center=(400, 240)))';
+    return;
+  }
+  el('btangv').textContent=angle;
+  var img;
+  if(el('btorig').checked){ img=rotated(IMG,angle); prevImg=null; }
+  else { if(!prevImg){ prevImg=IMG; prevAng=0; } if(angle!==prevAng){ lastD=angle-prevAng; prevImg=rotated(prevImg,lastD); prevAng=angle; } img=prevImg; }
+  var cen=el('btcenter').checked, r=cen?[400-Math.floor(img.width/2),240-Math.floor(img.height/2),img.width,img.height]:[340,210,img.width,img.height];
+  g.drawImage(img,r[0],r[1]); frame(r,'('+r[0]+', '+r[1]+')  '+img.width+' × '+img.height);
+  el('btcode').textContent=(el('btorig').checked?'rotated = pygame.transform.rotate(image, angle)    # angle = '+angle+'; image stays 120 × 60\n':
+      'image = pygame.transform.rotate(image, '+lastD+')        # rotating the result again: now '+img.width+' × '+img.height+', and blurrier\nrotated = image\n')+
+    (cen?'rect = rotated.get_rect(center=(400, 240))\nscreen.blit(rotated, rect)                        # rect.topleft = ('+r[0]+', '+r[1]+')':
+         'screen.blit(rotated, (340, 210))                  # the top-left corner stays, the picture wobbles');
+}
+function setAngle(a){ angle=((a+180)%360+360)%360-180; el('btang').value=angle; draw(); }
+on('btang','input',function(){ setAngle(+el('btang').value); });
+['btcenter','btorig'].forEach(function(id){ on(id,'change',function(){ prevImg=null; draw(); }); });
+on('bttxt','input',draw); on('btsize','input',draw);
+on('btspin','click',function(){ if(spin){ clearInterval(spin); spin=null; el('btspin').textContent='▶ Spin (← / → like 02.py)'; return; }
+  el('btspin').textContent='❚❚ Stop'; spin=setInterval(function(){ setAngle(angle+3); },1000/30); });
+keys(cv,function(e){ if(mode!=='rot') return; if(e.key==='ArrowLeft') setAngle(angle+3); if(e.key==='ArrowRight') setAngle(angle-3); });
+each('#btmode button',function(b){ b.addEventListener('click',function(){ each('#btmode button',function(x){x.classList.remove('on');}); b.classList.add('on'); mode=b.getAttribute('data-m');
+  if(mode!=='rot'&&spin){ clearInterval(spin); spin=null; el('btspin').textContent='▶ Spin (← / → like 02.py)'; } draw(); }); });
+draw();
+})();
+})();
+
+</script>
+</body></html>

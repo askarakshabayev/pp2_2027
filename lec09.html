@@ -1,0 +1,1226 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Databases I</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<link rel="stylesheet" href="assets/notes.css?v=20261220155126">
+<link rel="stylesheet" href="assets/present.css?v=20261220155126">
+<link rel="stylesheet" href="assets/py.css?v=20261220155126">
+</head><body>
+<div class="wrap">
+
+<header class="masthead">
+  <div class="eyebrow">PP2 2027 · KBTU · Lecture 9</div>
+  <h1>Databases I — <em>PostgreSQL</em></h1>
+  <p class="dek">Talking to a PostgreSQL database from Python with psycopg2: connect, create tables, insert, update, query and delete rows — and why user input never goes into the SQL text.</p>
+  <div class="facts"><span class="fact">Length <b>~100 min</b></span><span class="fact">Beats <b>9</b></span><span class="fact">Live demos <b>3</b></span><span class="fact">Runnable examples <b>SQLite in the browser</b></span></div>
+</header>
+
+<div class="cols">
+
+<nav class="rail" aria-label="Running order">
+  <div class="rail-h">Running order</div>
+  <div class="part">I · Connecting</div>
+  <ol>
+    <li><a href="#b1"><span class="n">01</span><span>Setup</span><span class="t">8′</span></a></li>
+    <li><a href="#b2"><span class="n">02</span><span>Connect</span><span class="t">8′</span></a></li>
+  </ol>
+  <div class="part">II · Tables and rows</div>
+  <ol>
+    <li><a href="#b3"><span class="n">03</span><span>CREATE TABLE</span><span class="t">14′</span></a></li>
+    <li><a href="#b4"><span class="n">04</span><span>INSERT</span><span class="t">14′</span></a></li>
+    <li><a href="#b5"><span class="n">05</span><span>UPDATE</span><span class="t">10′</span></a></li>
+  </ol>
+  <div class="part">III · Reading</div>
+  <ol>
+    <li><a href="#b6"><span class="n">06</span><span>SELECT</span><span class="t">18′</span></a></li>
+  </ol>
+  <div class="part">IV · Deleting and safety</div>
+  <ol>
+    <li><a href="#b7"><span class="n">07</span><span>DELETE, DROP</span><span class="t">10′</span></a></li>
+    <li><a href="#b8"><span class="n">08</span><span>SQL injection</span><span class="t">10′</span></a></li>
+    <li><a href="#b9"><span class="n">09</span><span>Phone book from CSV</span><span class="t">8′</span></a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="beat" id="b1">
+  <div class="beat-head">
+    <div class="beat-n">01</div>
+    <div>
+      <h2>A database server, a driver, a database</h2>
+      <div class="sub"><span>8 min</span> <span>board</span> <span>shell</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>The pieces</h4><div class="tw"><table><thead><tr><th>Piece</th><th>What it is</th></tr></thead><tbody><tr><td class="k">PostgreSQL</td><td>a database <strong>server</strong> — a program that keeps the data and answers SQL queries, usually on port 5432</td></tr><tr><td class="k">database</td><td>a named set of tables inside the server, e.g. <span class="mono">pp2_db</span></td></tr><tr><td class="k">table</td><td>rows of the same shape: every row has the same columns</td></tr><tr><td class="k">psycopg2</td><td>the Python <strong>driver</strong>: it sends your SQL to the server and brings the rows back as tuples</td></tr></tbody></table></div><p style="margin-top:12px">Python never touches the data files: it sends text (SQL) over a connection, and the server does the work.</p></div>
+    <div class="card pad board"><h4>Install and create the database</h4><p>The driver, once per environment:</p><div style="margin-top:8px"></div><pre><span class="k">pip</span> install psycopg2-binary</pre><p style="margin-top:12px">A user and a database for the course — in <code>psql</code>, as the <span class="mono">postgres</span> superuser:</p><div style="margin-top:8px"></div><pre><span class="c">-- in psql, as the postgres superuser</span>
+<span class="k">CREATE</span> <span class="k">USER</span> pp2 <span class="k">WITH</span> <span class="k">PASSWORD</span> <span class="s">'pp2_password'</span>;
+<span class="k">CREATE</span> <span class="k">DATABASE</span> pp2_db OWNER pp2;</pre><p style="margin-top:12px">The lecture's examples connect with <span class="mono">user="postgres", password="secret"</span>, some with other names; use the user, password and database you actually created.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b2">
+  <div class="beat-head">
+    <div class="beat-n">02</div>
+    <div>
+      <h2>Connection and cursor</h2>
+      <div class="sub"><span>8 min</span> <span>code</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Two objects</h4><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li>A <strong>connection</strong> is the session with the server. It owns the transaction: <code>conn.commit()</code> saves, <code>conn.rollback()</code> discards.</li><li>A <strong>cursor</strong> runs statements: <code>cur.execute(sql)</code>, then <code>cur.fetchone()</code> / <code>cur.fetchall()</code> for the rows.</li><li>Close both when you are done: <code>cur.close()</code>, <code>conn.close()</code>.</li></ul></div>
+    <div class="card pad board"><h4>Connect</h4><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>,
+    port=5432,
+    dbname=<span class="s">"pp3"</span>,
+    user=<span class="s">"pp2_test"</span>,
+    password=<span class="s">"pp2_test"</span>
+)
+
+cur = conn.cursor()
+print(<span class="s">"Connected:"</span>, conn.status)   <span class="c"># 1 = CONNECTION_OK</span>
+
+cur.close()
+conn.close()</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Connected: 1</pre><p style="margin-top:12px"><code>conn.status</code> 1 means <span class="mono">STATUS_READY</span> — connected and idle.</p></div>
+    <div class="card pad board"><h4>With a context manager</h4><pre><span class="k">import</span> psycopg2
+<span class="k">from</span> contextlib <span class="k">import</span> closing
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>,
+    dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>,
+    password=<span class="s">"secret"</span>
+)
+
+<span class="k">with</span> conn:                      <span class="c"># auto commit/rollback</span>
+    <span class="k">with</span> closing(conn.cursor()) <span class="k">as</span> cur:
+        cur.execute(<span class="s">"SELECT version();"</span>)
+        print(cur.fetchone()[0])
+
+conn.close()</pre><p style="margin-top:12px"><code>with conn:</code> commits when the block ends normally and rolls back when it ends with an exception. It does <strong>not</strong> close the connection — that is why <code>conn.close()</code> is still there. <code>closing(…)</code> from <code>contextlib</code> is what closes the cursor.</p></div>
+    <div class="card pad board"><h4>A connection string</h4><pre><span class="k">import</span> psycopg2
+
+<span class="c"># DSN string — alternative to keyword arguments</span>
+conn = psycopg2.connect(<span class="s">"host=localhost dbname=pp2 user=pp2 password=pp2_password"</span>)</pre><p style="margin-top:12px">The same parameters as one DSN string <span class="mono">"key=value key=value"</span>.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b3">
+  <div class="beat-head">
+    <div class="beat-n">03</div>
+    <div>
+      <h2>Creating tables</h2>
+      <div class="sub"><span>14 min</span> <span>code</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Syntax and types</h4><pre><span class="k">CREATE</span> <span class="k">TABLE</span> table_name (
+    column_name  DATA_TYPE  CONSTRAINTS,
+    ...
+);</pre><div style="margin-top:12px"></div><div class="tw"><table><thead><tr><th>Type</th><th>Holds</th></tr></thead><tbody><tr><td class="k"><code>SERIAL</code></td><td>an auto-incrementing integer — a sequence plus an integer column</td></tr><tr><td class="k"><code>INTEGER</code></td><td>a whole number</td></tr><tr><td class="k"><code>VARCHAR(n)</code></td><td>a string of at most n characters</td></tr><tr><td class="k"><code>TEXT</code></td><td>a string of any length</td></tr><tr><td class="k"><code>FLOAT</code></td><td>a floating-point number</td></tr><tr><td class="k"><code>BOOLEAN</code></td><td><code>TRUE</code> / <code>FALSE</code></td></tr><tr><td class="k"><code>DATE</code></td><td>a calendar date</td></tr><tr><td class="k"><code>TIMESTAMP</code></td><td>a date and a time</td></tr></tbody></table></div></div>
+    <div class="card pad board"><h4>Constraints</h4><div class="tw"><table><thead><tr><th>Constraint</th><th>Means</th></tr></thead><tbody><tr><td class="k"><code>PRIMARY KEY</code></td><td>identifies the row: unique and never NULL</td></tr><tr><td class="k"><code>NOT NULL</code></td><td>the value is required</td></tr><tr><td class="k"><code>UNIQUE</code></td><td>no two rows may have the same value</td></tr><tr><td class="k"><code>DEFAULT …</code></td><td>the value when the INSERT does not give one</td></tr><tr><td class="k"><code>REFERENCES t(id)</code></td><td>must be an existing id in table t (a foreign key)</td></tr><tr><td class="k"><code>ON DELETE CASCADE</code></td><td>when that row of t is deleted, delete this row too</td></tr></tbody></table></div></div>
+    <div class="card pad board"><h4>The students table</h4><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+<span class="c"># Create a students table</span>
+cur.execute(<span class="s">"""
+    CREATE TABLE IF NOT EXISTS students (
+        id         SERIAL       PRIMARY KEY,
+        name       VARCHAR(100) NOT NULL,
+        email      VARCHAR(100) UNIQUE NOT NULL,
+        grade      FLOAT,
+        enrolled   BOOLEAN      DEFAULT TRUE,
+        created_at TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
+    );
+"""</span>)
+
+conn.commit()       <span class="c"># IMPORTANT: persist the changes</span>
+print(<span class="s">"Table created."</span>)
+
+cur.close()
+conn.close()</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Table created.</pre><p style="margin-top:12px"><code>IF NOT EXISTS</code> makes the script safe to run twice. And <code>conn.commit()</code> is not optional: without it the table disappears when the connection closes.</p></div>
+    <div class="card pad board"><h4>Tables that point at each other</h4><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+cur.execute(<span class="s">"""
+    CREATE TABLE IF NOT EXISTS courses (
+        id    SERIAL       PRIMARY KEY,
+        title VARCHAR(200) NOT NULL,
+        code  VARCHAR(20)  UNIQUE NOT NULL
+    );
+"""</span>)
+
+cur.execute(<span class="s">"""
+    CREATE TABLE IF NOT EXISTS enrollments (
+        id         SERIAL  PRIMARY KEY,
+        student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
+        course_id  INTEGER REFERENCES courses(id)  ON DELETE CASCADE,
+        score      FLOAT
+    );
+"""</span>)
+
+conn.commit()
+print(<span class="s">"Tables created."</span>)
+
+cur.close()
+conn.close()</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Tables created.</pre><p style="margin-top:12px">An <span class="mono">enrollments</span> row links one student to one course. Delete a student, and <code>ON DELETE CASCADE</code> removes their enrollments as well.</p></div>
+    <div class="card pad board"><h4>Task 1 · the books table</h4><details class="code"><summary>solution<span class="lines">23 lines</span></summary><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+cur.execute(<span class="s">"""
+    CREATE TABLE IF NOT EXISTS books (
+        id       SERIAL       PRIMARY KEY,
+        title    VARCHAR(200) NOT NULL,
+        author   VARCHAR(100) NOT NULL,
+        price    FLOAT,
+        in_stock BOOLEAN      DEFAULT TRUE
+    );
+"""</span>)
+
+conn.commit()
+print(<span class="s">"Table 'books' created."</span>)
+
+cur.close()
+conn.close()</pre></details><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Table 'books' created.</pre><p style="margin-top:12px">The same table in SQLite, which runs right here. Its types are looser: <code>INTEGER PRIMARY KEY</code> plays the role of <code>SERIAL</code>, and <code>VARCHAR(200)</code> is accepted but the length is not enforced.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> sqlite3
+
+conn = sqlite3.connect(<span class="s">":memory:"</span>)
+cur = conn.cursor()
+
+cur.execute(<span class="s">"""
+    CREATE TABLE IF NOT EXISTS books (
+        id       INTEGER      PRIMARY KEY,
+        title    VARCHAR(200) NOT NULL,
+        author   VARCHAR(100) NOT NULL,
+        price    FLOAT,
+        in_stock BOOLEAN      DEFAULT TRUE
+    );
+"""</span>)
+conn.commit()
+print(<span class="s">"Table 'books' created."</span>)
+
+<span class="c"># what columns does it have?</span>
+<span class="k">for</span> col <span class="k">in</span> cur.execute(<span class="s">"PRAGMA table_info(books);"</span>):
+    print(col[1], col[2])
+
+conn.close()</pre><textarea class="pr-ta" spellcheck="false" hidden>import sqlite3
+
+conn = sqlite3.connect(":memory:")
+cur = conn.cursor()
+
+cur.execute("""
+    CREATE TABLE IF NOT EXISTS books (
+        id       INTEGER      PRIMARY KEY,
+        title    VARCHAR(200) NOT NULL,
+        author   VARCHAR(100) NOT NULL,
+        price    FLOAT,
+        in_stock BOOLEAN      DEFAULT TRUE
+    );
+""")
+conn.commit()
+print("Table 'books' created.")
+
+# what columns does it have?
+for col in cur.execute("PRAGMA table_info(books);"):
+    print(col[1], col[2])
+
+conn.close()
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Table 'books' created.
+id INTEGER
+title VARCHAR(200)
+author VARCHAR(100)
+price FLOAT
+in_stock BOOLEAN</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b4">
+  <div class="beat-head">
+    <div class="beat-n">04</div>
+    <div>
+      <h2>Inserting rows</h2>
+      <div class="sub"><span>14 min</span> <span>demo: live table</span> <span>code</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad demo"><h4>Demo · the lecture's statements on a live table</h4><div class="ctl"><button class="pri" id="l9tplay">▶ Play</button><button id="l9tback">‹ Back</button><button id="l9tstep">Step ›</button><button id="l9treset">Reset</button></div><pre id="l9tsql" style="min-height:2.6em"></pre><div class="readout" style="margin:10px 0"><div class="stat"><div class="lab">statement</div><div class="val" id="l9tn" style="font-size:1rem">—</div></div><div class="stat good"><div class="lab">cur.rowcount</div><div class="val" id="l9trc" style="font-size:1rem">—</div></div><div class="stat"><div class="lab">rows in the table</div><div class="val" id="l9tcount" style="font-size:1rem">—</div></div></div><div id="l9ttab" style="overflow-x:auto"></div><div class="out-lbl" id="l9tresl">what Python gets back</div><pre class="out" id="l9tres" style="white-space:pre-wrap"></pre><div class="log" id="l9tlog" style="white-space:pre-line;margin-top:10px"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">The table <span class="mono">students</span> as PostgreSQL stores it. Green — a row just inserted; blue — cells just changed; red, struck out — rows just deleted. The rows are drawn in the order PostgreSQL keeps them: an updated row is written anew at the end, which is why a <code>SELECT</code> without <code>ORDER BY</code> can come back in a different order.</p></div>
+    <div class="card pad board"><h4>One row — values as parameters</h4><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+<span class="c"># Always use %s placeholders — NEVER format strings directly (SQL injection risk)</span>
+cur.execute(
+    <span class="s">"INSERT INTO students (name, email, grade) VALUES (%s, %s, %s);"</span>,
+    (<span class="s">"Alice"</span>, <span class="s">"alice@example.com"</span>, 90.5)
+)
+
+conn.commit()
+print(<span class="s">"Row inserted."</span>)
+
+cur.close()
+conn.close()</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Row inserted.</pre><p style="margin-top:12px">The SQL text has <code>%s</code> holes; the values come as a tuple in the second argument. psycopg2 quotes them correctly — never build the SQL with an f-string (beat 8 shows why).</p></div>
+    <div class="card pad board"><h4>Get the new id with RETURNING</h4><pre>cur.execute(
+    <span class="s">"INSERT INTO students (name, email, grade) VALUES (%s, %s, %s) RETURNING id;"</span>,
+    (<span class="s">"Bob"</span>, <span class="s">"bob@example.com"</span>, 78.0)
+)
+new_id = cur.fetchone()[0]
+conn.commit()
+print(<span class="s">f"Inserted with id = {new_id}"</span>)</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Inserted with id = 2</pre><p style="margin-top:12px"><code>RETURNING id</code> makes the INSERT give back the id that <code>SERIAL</code> generated, so you can use it right away — for example, to insert related rows.</p></div>
+    <div class="card pad board"><h4>Many rows: executemany</h4><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+students = [
+    (<span class="s">"Charlie"</span>, <span class="s">"charlie@example.com"</span>, 85.0),
+    (<span class="s">"Diana"</span>,   <span class="s">"diana@example.com"</span>,   92.5),
+    (<span class="s">"Eve"</span>,     <span class="s">"eve@example.com"</span>,     60.0),
+]
+
+cur.executemany(
+    <span class="s">"INSERT INTO students (name, email, grade) VALUES (%s, %s, %s);"</span>,
+    students
+)
+
+conn.commit()
+print(<span class="s">f"{cur.rowcount} rows inserted."</span>)
+
+cur.close()
+conn.close()</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">3 rows inserted.</pre><p style="margin-top:12px">One statement, a list of tuples; <code>cur.rowcount</code> is the total number of rows inserted.</p><div style="margin-top:8px"></div><details class="code"><summary>Task 2 · insert three books — solution<span class="lines">24 lines</span></summary><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+books = [
+    (<span class="s">"Clean Code"</span>,                <span class="s">"Robert Martin"</span>, 35.99),
+    (<span class="s">"The Pragmatic Programmer"</span>,  <span class="s">"David Thomas"</span>,  42.00),
+    (<span class="s">"Python Crash Course"</span>,       <span class="s">"Eric Matthes"</span>,  29.99),
+]
+
+cur.executemany(
+    <span class="s">"INSERT INTO books (title, author, price) VALUES (%s, %s, %s);"</span>,
+    books
+)
+
+conn.commit()
+print(<span class="s">f"{cur.rowcount} books inserted."</span>)
+
+cur.close()
+conn.close()</pre></details><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">3 books inserted.</pre></div>
+    <div class="card pad board"><h4>Try it</h4><p>The examples run on SQLite. Each one starts from the file <span class="mono">school.sql</span> below — the lecture's five students and three books, loaded into a fresh in-memory database with <code>executescript</code>. Two differences from psycopg2: placeholders are <code>?</code> instead of <code>%s</code>, and <code>cursor.execute</code> returns the cursor, so you can loop over it.</p><div style="margin-top:8px"></div><details class="code"><summary>school.sql<span class="lines">26 lines</span></summary><pre><span class="c">-- school.sql — the lecture's five students and three books, for SQLite</span>
+<span class="k">CREATE</span> <span class="k">TABLE</span> students (
+    id       <span class="k">INTEGER</span>      <span class="k">PRIMARY</span> <span class="k">KEY</span>,   <span class="c">-- SQLite's SERIAL</span>
+    name     <span class="k">VARCHAR</span>(100) <span class="k">NOT</span> <span class="k">NULL</span>,
+    email    <span class="k">VARCHAR</span>(100) <span class="k">UNIQUE</span> <span class="k">NOT</span> <span class="k">NULL</span>,
+    grade    <span class="k">FLOAT</span>,
+    enrolled <span class="k">BOOLEAN</span>      <span class="k">DEFAULT</span> <span class="k">TRUE</span>
+);
+<span class="k">INSERT</span> <span class="k">INTO</span> students (name, email, grade) <span class="k">VALUES</span>
+    (<span class="s">'Alice'</span>,   <span class="s">'alice@example.com'</span>,   90.5),
+    (<span class="s">'Bob'</span>,     <span class="s">'bob@example.com'</span>,     78.0),
+    (<span class="s">'Charlie'</span>, <span class="s">'charlie@example.com'</span>, 85.0),
+    (<span class="s">'Diana'</span>,   <span class="s">'diana@example.com'</span>,   92.5),
+    (<span class="s">'Eve'</span>,     <span class="s">'eve@example.com'</span>,     60.0);
+
+<span class="k">CREATE</span> <span class="k">TABLE</span> books (
+    id       <span class="k">INTEGER</span>      <span class="k">PRIMARY</span> <span class="k">KEY</span>,
+    title    <span class="k">VARCHAR</span>(200) <span class="k">NOT</span> <span class="k">NULL</span>,
+    author   <span class="k">VARCHAR</span>(100) <span class="k">NOT</span> <span class="k">NULL</span>,
+    price    <span class="k">FLOAT</span>,
+    in_stock <span class="k">BOOLEAN</span>      <span class="k">DEFAULT</span> <span class="k">TRUE</span>
+);
+<span class="k">INSERT</span> <span class="k">INTO</span> books (title, author, price) <span class="k">VALUES</span>
+    (<span class="s">'Clean Code'</span>,               <span class="s">'Robert Martin'</span>, 35.99),
+    (<span class="s">'The Pragmatic Programmer'</span>, <span class="s">'David Thomas'</span>,  42.00),
+    (<span class="s">'Python Crash Course'</span>,      <span class="s">'Eric Matthes'</span>,  29.99);</pre></details><div class="pyrun" data-files="{&quot;school.sql&quot;: &quot;-- school.sql \u2014 the lecture&#x27;s five students and three books, for SQLite\nCREATE TABLE students (\n    id       INTEGER      PRIMARY KEY,   -- SQLite&#x27;s SERIAL\n    name     VARCHAR(100) NOT NULL,\n    email    VARCHAR(100) UNIQUE NOT NULL,\n    grade    FLOAT,\n    enrolled BOOLEAN      DEFAULT TRUE\n);\nINSERT INTO students (name, email, grade) VALUES\n    (&#x27;Alice&#x27;,   &#x27;alice@example.com&#x27;,   90.5),\n    (&#x27;Bob&#x27;,     &#x27;bob@example.com&#x27;,     78.0),\n    (&#x27;Charlie&#x27;, &#x27;charlie@example.com&#x27;, 85.0),\n    (&#x27;Diana&#x27;,   &#x27;diana@example.com&#x27;,   92.5),\n    (&#x27;Eve&#x27;,     &#x27;eve@example.com&#x27;,     60.0);\n\nCREATE TABLE books (\n    id       INTEGER      PRIMARY KEY,\n    title    VARCHAR(200) NOT NULL,\n    author   VARCHAR(100) NOT NULL,\n    price    FLOAT,\n    in_stock BOOLEAN      DEFAULT TRUE\n);\nINSERT INTO books (title, author, price) VALUES\n    (&#x27;Clean Code&#x27;,               &#x27;Robert Martin&#x27;, 35.99),\n    (&#x27;The Pragmatic Programmer&#x27;, &#x27;David Thomas&#x27;,  42.00),\n    (&#x27;Python Crash Course&#x27;,      &#x27;Eric Matthes&#x27;,  29.99);\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> sqlite3
+
+conn = sqlite3.connect(<span class="s">":memory:"</span>)          <span class="c"># a fresh database in memory</span>
+conn.executescript(open(<span class="s">"school.sql"</span>).read())   <span class="c"># five students, three books</span>
+cur = conn.cursor()
+
+<span class="c"># one row — the values go separately, in a tuple</span>
+cur.execute(
+    <span class="s">"INSERT INTO students (name, email, grade) VALUES (?, ?, ?) RETURNING id;"</span>,
+    (<span class="s">"Farida"</span>, <span class="s">"farida@example.com"</span>, 88.0)
+)
+new_id = cur.fetchone()[0]
+conn.commit()
+print(<span class="s">f"Inserted with id = {new_id}"</span>)
+
+<span class="c"># many rows at once</span>
+cur.executemany(
+    <span class="s">"INSERT INTO students (name, email, grade) VALUES (?, ?, ?);"</span>,
+    [(<span class="s">"Gani"</span>, <span class="s">"gani@example.com"</span>, 71.0), (<span class="s">"Hana"</span>, <span class="s">"hana@example.com"</span>, 99.0)]
+)
+conn.commit()
+print(<span class="s">f"{cur.rowcount} rows inserted."</span>)
+
+<span class="c"># the same email twice breaks UNIQUE</span>
+<span class="k">try</span>:
+    cur.execute(<span class="s">"INSERT INTO students (name, email) VALUES (?, ?);"</span>, (<span class="s">"Alice 2"</span>, <span class="s">"alice@example.com"</span>))
+<span class="k">except</span> Exception <span class="k">as</span> e:
+    print(<span class="s">"Error:"</span>, e)</pre><textarea class="pr-ta" spellcheck="false" hidden>import sqlite3
+
+conn = sqlite3.connect(":memory:")          # a fresh database in memory
+conn.executescript(open("school.sql").read())   # five students, three books
+cur = conn.cursor()
+
+# one row — the values go separately, in a tuple
+cur.execute(
+    "INSERT INTO students (name, email, grade) VALUES (?, ?, ?) RETURNING id;",
+    ("Farida", "farida@example.com", 88.0)
+)
+new_id = cur.fetchone()[0]
+conn.commit()
+print(f"Inserted with id = {new_id}")
+
+# many rows at once
+cur.executemany(
+    "INSERT INTO students (name, email, grade) VALUES (?, ?, ?);",
+    [("Gani", "gani@example.com", 71.0), ("Hana", "hana@example.com", 99.0)]
+)
+conn.commit()
+print(f"{cur.rowcount} rows inserted.")
+
+# the same email twice breaks UNIQUE
+try:
+    cur.execute("INSERT INTO students (name, email) VALUES (?, ?);", ("Alice 2", "alice@example.com"))
+except Exception as e:
+    print("Error:", e)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Inserted with id = 6
+2 rows inserted.
+Error: UNIQUE constraint failed: students.email</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b5">
+  <div class="beat-head">
+    <div class="beat-n">05</div>
+    <div>
+      <h2>Updating rows</h2>
+      <div class="sub"><span>10 min</span> <span>code</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>UPDATE … SET … WHERE</h4><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+<span class="c"># Update a single student's grade</span>
+cur.execute(
+    <span class="s">"UPDATE students SET grade = %s WHERE email = %s;"</span>,
+    (95.0, <span class="s">"alice@example.com"</span>)
+)
+
+conn.commit()
+print(<span class="s">f"Rows updated: {cur.rowcount}"</span>)
+
+cur.close()
+conn.close()</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Rows updated: 1</pre><p style="margin-top:12px"><code>WHERE</code> picks the rows; without it <em>every</em> row changes. <code>cur.rowcount</code> tells you how many were hit — 0 means nothing matched.</p></div>
+    <div class="card pad board"><h4>Several columns, or a formula</h4><pre>cur.execute(
+    <span class="s">"UPDATE students SET grade = %s, enrolled = %s WHERE id = %s;"</span>,
+    (88.0, <span class="k">False</span>, 2)
+)
+conn.commit()</pre><div style="margin-top:8px"></div><pre><span class="c"># Give a 5-point bonus to everyone with grade &lt; 70</span>
+cur.execute(
+    <span class="s">"UPDATE students SET grade = grade + 5 WHERE grade &lt; %s;"</span>,
+    (70,)
+)
+conn.commit()
+print(<span class="s">f"Students given bonus: {cur.rowcount}"</span>)</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Students given bonus: 1</pre><p style="margin-top:12px"><code>grade = grade + 5</code> uses each row's own old value. Only Eve had less than 70.</p></div>
+    <div class="card pad board"><h4>Task 3 · books</h4><details class="code"><summary>solution<span class="lines">19 lines</span></summary><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+<span class="c"># 1. Mark expensive books as out of stock</span>
+cur.execute(<span class="s">"UPDATE books SET in_stock = FALSE WHERE price &gt; %s;"</span>, (40,))
+print(<span class="s">f"Out of stock: {cur.rowcount}"</span>)
+
+<span class="c"># 2. Apply 10% discount to all books</span>
+cur.execute(<span class="s">"UPDATE books SET price = price * 0.9;"</span>)
+print(<span class="s">f"Discounted: {cur.rowcount}"</span>)
+
+conn.commit()
+cur.close()
+conn.close()</pre></details><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Out of stock: 1
+Discounted: 3</pre><p style="margin-top:12px">Order matters: The Pragmatic Programmer costs 42.00 and goes out of stock; after the discount it would cost 37.80 and no longer match <code>price &gt; 40</code>.</p></div>
+    <div class="card pad board"><h4>Try it</h4><div class="pyrun" data-files="{&quot;school.sql&quot;: &quot;-- school.sql \u2014 the lecture&#x27;s five students and three books, for SQLite\nCREATE TABLE students (\n    id       INTEGER      PRIMARY KEY,   -- SQLite&#x27;s SERIAL\n    name     VARCHAR(100) NOT NULL,\n    email    VARCHAR(100) UNIQUE NOT NULL,\n    grade    FLOAT,\n    enrolled BOOLEAN      DEFAULT TRUE\n);\nINSERT INTO students (name, email, grade) VALUES\n    (&#x27;Alice&#x27;,   &#x27;alice@example.com&#x27;,   90.5),\n    (&#x27;Bob&#x27;,     &#x27;bob@example.com&#x27;,     78.0),\n    (&#x27;Charlie&#x27;, &#x27;charlie@example.com&#x27;, 85.0),\n    (&#x27;Diana&#x27;,   &#x27;diana@example.com&#x27;,   92.5),\n    (&#x27;Eve&#x27;,     &#x27;eve@example.com&#x27;,     60.0);\n\nCREATE TABLE books (\n    id       INTEGER      PRIMARY KEY,\n    title    VARCHAR(200) NOT NULL,\n    author   VARCHAR(100) NOT NULL,\n    price    FLOAT,\n    in_stock BOOLEAN      DEFAULT TRUE\n);\nINSERT INTO books (title, author, price) VALUES\n    (&#x27;Clean Code&#x27;,               &#x27;Robert Martin&#x27;, 35.99),\n    (&#x27;The Pragmatic Programmer&#x27;, &#x27;David Thomas&#x27;,  42.00),\n    (&#x27;Python Crash Course&#x27;,      &#x27;Eric Matthes&#x27;,  29.99);\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> sqlite3
+
+conn = sqlite3.connect(<span class="s">":memory:"</span>)          <span class="c"># a fresh database in memory</span>
+conn.executescript(open(<span class="s">"school.sql"</span>).read())   <span class="c"># five students, three books</span>
+cur = conn.cursor()
+
+cur.execute(<span class="s">"UPDATE students SET grade = ? WHERE email = ?;"</span>, (95.0, <span class="s">"alice@example.com"</span>))
+print(<span class="s">"Rows updated:"</span>, cur.rowcount)
+
+cur.execute(<span class="s">"UPDATE students SET grade = ?, enrolled = ? WHERE id = ?;"</span>, (88.0, <span class="k">False</span>, 2))
+print(<span class="s">"Rows updated:"</span>, cur.rowcount)
+
+cur.execute(<span class="s">"UPDATE students SET grade = grade + 5 WHERE grade &lt; ?;"</span>, (70,))
+print(<span class="s">"Students given bonus:"</span>, cur.rowcount)
+
+conn.commit()
+<span class="k">for</span> row <span class="k">in</span> cur.execute(<span class="s">"SELECT id, name, grade, enrolled FROM students;"</span>):
+    print(row)</pre><textarea class="pr-ta" spellcheck="false" hidden>import sqlite3
+
+conn = sqlite3.connect(":memory:")          # a fresh database in memory
+conn.executescript(open("school.sql").read())   # five students, three books
+cur = conn.cursor()
+
+cur.execute("UPDATE students SET grade = ? WHERE email = ?;", (95.0, "alice@example.com"))
+print("Rows updated:", cur.rowcount)
+
+cur.execute("UPDATE students SET grade = ?, enrolled = ? WHERE id = ?;", (88.0, False, 2))
+print("Rows updated:", cur.rowcount)
+
+cur.execute("UPDATE students SET grade = grade + 5 WHERE grade &lt; ?;", (70,))
+print("Students given bonus:", cur.rowcount)
+
+conn.commit()
+for row in cur.execute("SELECT id, name, grade, enrolled FROM students;"):
+    print(row)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Rows updated: 1
+Rows updated: 1
+Students given bonus: 1
+(1, 'Alice', 95.0, 1)
+(2, 'Bob', 88.0, 0)
+(3, 'Charlie', 85.0, 1)
+(4, 'Diana', 92.5, 1)
+(5, 'Eve', 65.0, 1)</pre></div><p class="pr-note">SQLite has no real BOOLEAN: <code>True</code> / <code>False</code> are stored as 1 / 0.</p></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b6">
+  <div class="beat-head">
+    <div class="beat-n">06</div>
+    <div>
+      <h2>Querying data</h2>
+      <div class="sub"><span>18 min</span> <span>demo: SELECT</span> <span>code</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad demo"><h4>Demo · build a SELECT</h4><div class="ctl"><label><input type="checkbox" id="l9qw"> WHERE grade &gt;= </label><input type="number" id="l9qwv" value="80" style="width:70px"><label style="margin-left:10px"><input type="checkbox" id="l9ql"> AND name LIKE </label><input type="text" id="l9qlv" value="A%" style="width:70px"></div><div class="ctl"><span>ORDER BY</span><div class="seg" id="l9qo"><button data-o="" class="on">none</button><button data-o="id">id</button><button data-o="name">name</button><button data-o="grade">grade</button></div><div class="seg" id="l9qd"><button data-d="ASC" class="on">ASC</button><button data-d="DESC">DESC</button></div></div><div class="ctl"><span>LIMIT</span><div class="seg" id="l9qlim"><button data-l="0" class="on">none</button><button data-l="2">2</button><button data-l="3">3</button><button data-l="4">4</button></div><span>OFFSET</span><button id="l9qprev">‹</button><span class="mono" id="l9qoff">0</span><button id="l9qnext">›</button></div><pre id="l9qsql"></pre><div id="l9qtab" style="overflow-x:auto;margin-top:10px"></div><div class="out-lbl">cur.fetchall()</div><pre class="out" id="l9qres" style="white-space:pre-wrap"></pre><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">PostgreSQL works in this order: <strong>WHERE</strong> throws rows out (grey), <strong>ORDER BY</strong> sorts the rest, <strong>OFFSET</strong> skips the first ones (faded), <strong>LIMIT</strong> keeps at most that many (green) — the rest are cut off. With ‹ › you turn the pages. Without <code>ORDER BY</code> pages are not reliable: the order is whatever the table happens to have.</p></div>
+    <div class="card pad board"><h4>fetchall and fetchone</h4><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+cur.execute(<span class="s">"SELECT id, name, grade FROM students;"</span>)
+rows = cur.fetchall()       <span class="c"># list of tuples</span>
+
+<span class="k">for</span> row <span class="k">in</span> rows:
+    print(row)              <span class="c"># (1, 'Alice', 95.0)</span>
+
+cur.close()
+conn.close()</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">(3, 'Charlie', 85.0)
+(4, 'Diana', 92.5)
+(1, 'Alice', 95.0)
+(2, 'Bob', 88.0)
+(5, 'Eve', 65.0)</pre><p style="margin-top:12px">Every row is a tuple. Note the order: Alice, Bob and Eve were updated in beat 5, and PostgreSQL wrote their new versions at the end — no <code>ORDER BY</code>, no promised order.</p><div style="margin-top:8px"></div><pre>cur.execute(<span class="s">"SELECT * FROM students WHERE email = %s;"</span>, (<span class="s">"alice@example.com"</span>,))
+row = cur.fetchone()
+<span class="k">if</span> row:
+    print(row)
+<span class="k">else</span>:
+    print(<span class="s">"Not found."</span>)</pre><p style="margin-top:12px"><code>fetchone()</code> gives one tuple, or <code>None</code> when there are no rows — always check before indexing it.</p></div>
+    <div class="card pad board"><h4>WHERE, ORDER BY, LIMIT / OFFSET</h4><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+<span class="c"># WHERE — filter rows</span>
+cur.execute(<span class="s">"SELECT name, grade FROM students WHERE grade &gt;= %s;"</span>, (85,))
+print(<span class="s">"High achievers:"</span>, cur.fetchall())
+
+<span class="c"># ORDER BY — sort results</span>
+cur.execute(<span class="s">"SELECT name, grade FROM students ORDER BY grade DESC;"</span>)
+print(<span class="s">"Ranked:"</span>, cur.fetchall())
+
+<span class="c"># LIMIT and OFFSET — pagination</span>
+cur.execute(<span class="s">"SELECT name FROM students ORDER BY name LIMIT %s OFFSET %s;"</span>, (2, 0))
+print(<span class="s">"Page 1:"</span>, cur.fetchall())
+
+cur.close()
+conn.close()</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">High achievers: [('Charlie', 85.0), ('Diana', 92.5), ('Alice', 95.0), ('Bob', 88.0)]
+Ranked: [('Alice', 95.0), ('Diana', 92.5), ('Bob', 88.0), ('Charlie', 85.0), ('Eve', 65.0)]
+Page 1: [('Alice',), ('Bob',)]</pre><p style="margin-top:12px">Page k of size n is <code>LIMIT n OFFSET (k − 1) · n</code>.</p></div>
+    <div class="card pad board"><h4>Aggregates</h4><pre>cur.execute(<span class="s">"SELECT COUNT(*), AVG(grade), MAX(grade), MIN(grade) FROM students;"</span>)
+count, avg, mx, mn = cur.fetchone()
+print(<span class="s">f"Count={count}  Avg={avg:.1f}  Max={mx}  Min={mn}"</span>)</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Count=5  Avg=85.1  Max=95.0  Min=65.0</pre><p style="margin-top:12px"><code>COUNT</code>, <code>AVG</code>, <code>MAX</code>, <code>MIN</code>, <code>SUM</code> turn many rows into one. On an empty table <code>AVG</code> returns <code>NULL</code> — in Python <code>None</code>, and <code>f"{avg:.1f}"</code> then fails.</p></div>
+    <div class="card pad board"><h4>Task 4 · books, Task 5 · LIKE</h4><details class="code"><summary>Task 4 — solution<span class="lines">27 lines</span></summary><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+<span class="c"># 1. All books sorted by price</span>
+cur.execute(<span class="s">"SELECT title, author, price FROM books ORDER BY price ASC;"</span>)
+print(<span class="s">"All books:"</span>)
+<span class="k">for</span> title, author, price <span class="k">in</span> cur.fetchall():
+    print(<span class="s">f"  {title} by {author} — ${price:.2f}"</span>)
+
+<span class="c"># 2. In-stock books only</span>
+cur.execute(<span class="s">"SELECT title, price FROM books WHERE in_stock = TRUE;"</span>)
+print(<span class="s">"\nIn stock:"</span>)
+<span class="k">for</span> title, price <span class="k">in</span> cur.fetchall():
+    print(<span class="s">f"  {title} — ${price:.2f}"</span>)
+
+<span class="c"># 3. Average price</span>
+cur.execute(<span class="s">"SELECT AVG(price) FROM books;"</span>)
+avg = cur.fetchone()[0]
+print(<span class="s">f"\nAverage price: ${avg:.2f}"</span>)
+
+cur.close()
+conn.close()</pre></details><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">All books:
+  Python Crash Course by Eric Matthes — $26.99
+  Clean Code by Robert Martin — $32.39
+  The Pragmatic Programmer by David Thomas — $37.80
+
+In stock:
+  Clean Code — $32.39
+  Python Crash Course — $26.99
+
+Average price: $32.39</pre><p style="margin-top:12px">The prices are already discounted by Task 3.</p><div style="margin-top:8px"></div><details class="code"><summary>Task 5 — solution<span class="lines">19 lines</span></summary><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+letter = <span class="s">"A"</span>
+cur.execute(
+    <span class="s">"SELECT name, grade FROM students WHERE name LIKE %s ORDER BY grade DESC;"</span>,
+    (letter + <span class="s">"%"</span>,)     <span class="c"># NEVER use f-string here!</span>
+)
+
+<span class="k">for</span> name, grade <span class="k">in</span> cur.fetchall():
+    print(<span class="s">f"{name}: {grade}"</span>)
+
+cur.close()
+conn.close()</pre></details><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Alice: 95.0</pre><p style="margin-top:12px"><code>LIKE 'A%'</code>: <code>%</code> is any sequence of characters, <code>_</code> exactly one. In PostgreSQL <code>LIKE</code> is case-sensitive (<code>'alice' LIKE 'A%'</code> is false); <code>ILIKE</code> ignores case. The <code>%</code> is added to the <em>value</em>, not to the SQL text.</p></div>
+    <div class="card pad board"><h4>Try it</h4><div class="pyrun" data-files="{&quot;school.sql&quot;: &quot;-- school.sql \u2014 the lecture&#x27;s five students and three books, for SQLite\nCREATE TABLE students (\n    id       INTEGER      PRIMARY KEY,   -- SQLite&#x27;s SERIAL\n    name     VARCHAR(100) NOT NULL,\n    email    VARCHAR(100) UNIQUE NOT NULL,\n    grade    FLOAT,\n    enrolled BOOLEAN      DEFAULT TRUE\n);\nINSERT INTO students (name, email, grade) VALUES\n    (&#x27;Alice&#x27;,   &#x27;alice@example.com&#x27;,   90.5),\n    (&#x27;Bob&#x27;,     &#x27;bob@example.com&#x27;,     78.0),\n    (&#x27;Charlie&#x27;, &#x27;charlie@example.com&#x27;, 85.0),\n    (&#x27;Diana&#x27;,   &#x27;diana@example.com&#x27;,   92.5),\n    (&#x27;Eve&#x27;,     &#x27;eve@example.com&#x27;,     60.0);\n\nCREATE TABLE books (\n    id       INTEGER      PRIMARY KEY,\n    title    VARCHAR(200) NOT NULL,\n    author   VARCHAR(100) NOT NULL,\n    price    FLOAT,\n    in_stock BOOLEAN      DEFAULT TRUE\n);\nINSERT INTO books (title, author, price) VALUES\n    (&#x27;Clean Code&#x27;,               &#x27;Robert Martin&#x27;, 35.99),\n    (&#x27;The Pragmatic Programmer&#x27;, &#x27;David Thomas&#x27;,  42.00),\n    (&#x27;Python Crash Course&#x27;,      &#x27;Eric Matthes&#x27;,  29.99);\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> sqlite3
+
+conn = sqlite3.connect(<span class="s">":memory:"</span>)          <span class="c"># a fresh database in memory</span>
+conn.executescript(open(<span class="s">"school.sql"</span>).read())   <span class="c"># five students, three books</span>
+cur = conn.cursor()
+
+cur.execute(<span class="s">"SELECT id, name, grade FROM students;"</span>)
+rows = cur.fetchall()            <span class="c"># a list of tuples</span>
+print(rows[0], <span class="s">"..."</span>, len(rows), <span class="s">"rows"</span>)
+
+cur.execute(<span class="s">"SELECT * FROM students WHERE email = ?;"</span>, (<span class="s">"alice@example.com"</span>,))
+print(cur.fetchone())            <span class="c"># one tuple</span>
+cur.execute(<span class="s">"SELECT * FROM students WHERE email = ?;"</span>, (<span class="s">"nobody@example.com"</span>,))
+print(cur.fetchone())            <span class="c"># None — no such row</span>
+
+cur.execute(<span class="s">"SELECT name, grade FROM students WHERE grade &gt;= ?;"</span>, (85,))
+print(<span class="s">"High achievers:"</span>, cur.fetchall())
+
+cur.execute(<span class="s">"SELECT name, grade FROM students ORDER BY grade DESC;"</span>)
+print(<span class="s">"Ranked:"</span>, cur.fetchall())
+
+<span class="k">for</span> page <span class="k">in</span> range(3):
+    cur.execute(<span class="s">"SELECT name FROM students ORDER BY name LIMIT ? OFFSET ?;"</span>, (2, page * 2))
+    print(<span class="s">f"Page {page + 1}:"</span>, cur.fetchall())
+
+cur.execute(<span class="s">"SELECT COUNT(*), AVG(grade), MAX(grade), MIN(grade) FROM students;"</span>)
+count, avg, mx, mn = cur.fetchone()
+print(<span class="s">f"Count={count}  Avg={avg:.1f}  Max={mx}  Min={mn}"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>import sqlite3
+
+conn = sqlite3.connect(":memory:")          # a fresh database in memory
+conn.executescript(open("school.sql").read())   # five students, three books
+cur = conn.cursor()
+
+cur.execute("SELECT id, name, grade FROM students;")
+rows = cur.fetchall()            # a list of tuples
+print(rows[0], "...", len(rows), "rows")
+
+cur.execute("SELECT * FROM students WHERE email = ?;", ("alice@example.com",))
+print(cur.fetchone())            # one tuple
+cur.execute("SELECT * FROM students WHERE email = ?;", ("nobody@example.com",))
+print(cur.fetchone())            # None — no such row
+
+cur.execute("SELECT name, grade FROM students WHERE grade &gt;= ?;", (85,))
+print("High achievers:", cur.fetchall())
+
+cur.execute("SELECT name, grade FROM students ORDER BY grade DESC;")
+print("Ranked:", cur.fetchall())
+
+for page in range(3):
+    cur.execute("SELECT name FROM students ORDER BY name LIMIT ? OFFSET ?;", (2, page * 2))
+    print(f"Page {page + 1}:", cur.fetchall())
+
+cur.execute("SELECT COUNT(*), AVG(grade), MAX(grade), MIN(grade) FROM students;")
+count, avg, mx, mn = cur.fetchone()
+print(f"Count={count}  Avg={avg:.1f}  Max={mx}  Min={mn}")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">(1, 'Alice', 90.5) ... 5 rows
+(1, 'Alice', 'alice@example.com', 90.5, 1)
+None
+High achievers: [('Alice', 90.5), ('Charlie', 85.0), ('Diana', 92.5)]
+Ranked: [('Diana', 92.5), ('Alice', 90.5), ('Charlie', 85.0), ('Bob', 78.0), ('Eve', 60.0)]
+Page 1: [('Alice',), ('Bob',)]
+Page 2: [('Charlie',), ('Diana',)]
+Page 3: [('Eve',)]
+Count=5  Avg=81.2  Max=92.5  Min=60.0</pre></div></div><div class="pyrun" data-files="{&quot;school.sql&quot;: &quot;-- school.sql \u2014 the lecture&#x27;s five students and three books, for SQLite\nCREATE TABLE students (\n    id       INTEGER      PRIMARY KEY,   -- SQLite&#x27;s SERIAL\n    name     VARCHAR(100) NOT NULL,\n    email    VARCHAR(100) UNIQUE NOT NULL,\n    grade    FLOAT,\n    enrolled BOOLEAN      DEFAULT TRUE\n);\nINSERT INTO students (name, email, grade) VALUES\n    (&#x27;Alice&#x27;,   &#x27;alice@example.com&#x27;,   90.5),\n    (&#x27;Bob&#x27;,     &#x27;bob@example.com&#x27;,     78.0),\n    (&#x27;Charlie&#x27;, &#x27;charlie@example.com&#x27;, 85.0),\n    (&#x27;Diana&#x27;,   &#x27;diana@example.com&#x27;,   92.5),\n    (&#x27;Eve&#x27;,     &#x27;eve@example.com&#x27;,     60.0);\n\nCREATE TABLE books (\n    id       INTEGER      PRIMARY KEY,\n    title    VARCHAR(200) NOT NULL,\n    author   VARCHAR(100) NOT NULL,\n    price    FLOAT,\n    in_stock BOOLEAN      DEFAULT TRUE\n);\nINSERT INTO books (title, author, price) VALUES\n    (&#x27;Clean Code&#x27;,               &#x27;Robert Martin&#x27;, 35.99),\n    (&#x27;The Pragmatic Programmer&#x27;, &#x27;David Thomas&#x27;,  42.00),\n    (&#x27;Python Crash Course&#x27;,      &#x27;Eric Matthes&#x27;,  29.99);\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> sqlite3
+
+conn = sqlite3.connect(<span class="s">":memory:"</span>)          <span class="c"># a fresh database in memory</span>
+conn.executescript(open(<span class="s">"school.sql"</span>).read())   <span class="c"># five students, three books</span>
+cur = conn.cursor()
+
+<span class="c"># Task 3 first, as in the lecture: mark expensive books, then a 10% discount</span>
+cur.execute(<span class="s">"UPDATE books SET in_stock = FALSE WHERE price &gt; ?;"</span>, (40,))
+cur.execute(<span class="s">"UPDATE books SET price = price * 0.9;"</span>)
+
+<span class="c"># Task 4</span>
+cur.execute(<span class="s">"SELECT title, author, price FROM books ORDER BY price ASC;"</span>)
+print(<span class="s">"All books:"</span>)
+<span class="k">for</span> title, author, price <span class="k">in</span> cur.fetchall():
+    print(<span class="s">f"  {title} by {author} — ${price:.2f}"</span>)
+
+cur.execute(<span class="s">"SELECT title, price FROM books WHERE in_stock = TRUE;"</span>)
+print(<span class="s">"\nIn stock:"</span>)
+<span class="k">for</span> title, price <span class="k">in</span> cur.fetchall():
+    print(<span class="s">f"  {title} — ${price:.2f}"</span>)
+
+cur.execute(<span class="s">"SELECT AVG(price) FROM books;"</span>)
+print(<span class="s">f"\nAverage price: ${cur.fetchone()[0]:.2f}"</span>)
+
+<span class="c"># Task 5 — names starting with a letter</span>
+letter = <span class="s">"D"</span>
+cur.execute(<span class="s">"SELECT name, grade FROM students WHERE name LIKE ? ORDER BY grade DESC;"</span>, (letter + <span class="s">"%"</span>,))
+print()
+<span class="k">for</span> name, grade <span class="k">in</span> cur.fetchall():
+    print(<span class="s">f"{name}: {grade}"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>import sqlite3
+
+conn = sqlite3.connect(":memory:")          # a fresh database in memory
+conn.executescript(open("school.sql").read())   # five students, three books
+cur = conn.cursor()
+
+# Task 3 first, as in the lecture: mark expensive books, then a 10% discount
+cur.execute("UPDATE books SET in_stock = FALSE WHERE price &gt; ?;", (40,))
+cur.execute("UPDATE books SET price = price * 0.9;")
+
+# Task 4
+cur.execute("SELECT title, author, price FROM books ORDER BY price ASC;")
+print("All books:")
+for title, author, price in cur.fetchall():
+    print(f"  {title} by {author} — ${price:.2f}")
+
+cur.execute("SELECT title, price FROM books WHERE in_stock = TRUE;")
+print("\nIn stock:")
+for title, price in cur.fetchall():
+    print(f"  {title} — ${price:.2f}")
+
+cur.execute("SELECT AVG(price) FROM books;")
+print(f"\nAverage price: ${cur.fetchone()[0]:.2f}")
+
+# Task 5 — names starting with a letter
+letter = "D"
+cur.execute("SELECT name, grade FROM students WHERE name LIKE ? ORDER BY grade DESC;", (letter + "%",))
+print()
+for name, grade in cur.fetchall():
+    print(f"{name}: {grade}")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">All books:
+  Python Crash Course by Eric Matthes — $26.99
+  Clean Code by Robert Martin — $32.39
+  The Pragmatic Programmer by David Thomas — $37.80
+
+In stock:
+  Clean Code — $32.39
+  Python Crash Course — $26.99
+
+Average price: $32.39
+
+Diana: 92.5</pre></div><p class="pr-note">One difference to remember: SQLite's <code>LIKE</code> ignores the case of Latin letters, PostgreSQL's does not.</p></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b7">
+  <div class="beat-head">
+    <div class="beat-n">07</div>
+    <div>
+      <h2>Deleting data</h2>
+      <div class="sub"><span>10 min</span> <span>code</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Delete some rows</h4><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+cur.execute(<span class="s">"DELETE FROM students WHERE email = %s;"</span>, (<span class="s">"eve@example.com"</span>,))
+conn.commit()
+print(<span class="s">f"Deleted: {cur.rowcount} row(s)"</span>)
+
+cur.close()
+conn.close()</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Deleted: 1 row(s)</pre><div style="margin-top:8px"></div><pre><span class="c"># Delete all students who are not enrolled</span>
+cur.execute(<span class="s">"DELETE FROM students WHERE enrolled = FALSE;"</span>)
+conn.commit()
+print(<span class="s">f"Removed unenrolled students: {cur.rowcount}"</span>)</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Removed unenrolled students: 1</pre><p style="margin-top:12px">Bob was the one with <code>enrolled = FALSE</code> since beat 5.</p></div>
+    <div class="card pad board"><h4>Delete everything</h4><pre><span class="c"># DELETE without WHERE removes every row</span>
+cur.execute(<span class="s">"DELETE FROM students;"</span>)
+conn.commit()
+
+<span class="c"># Faster alternative: TRUNCATE (also resets SERIAL counter)</span>
+<span class="c"># CASCADE: enrollments references students, without it PostgreSQL refuses</span>
+cur.execute(<span class="s">"TRUNCATE TABLE students RESTART IDENTITY CASCADE;"</span>)
+conn.commit()</pre><p style="margin-top:12px"><code>DELETE</code> without <code>WHERE</code> empties the table but keeps the <code>SERIAL</code> counter: the next student would get id 6. <code>TRUNCATE … RESTART IDENTITY</code> is faster and starts the ids again from 1.</p><p style="margin-top:12px">The lecture notes have <code>TRUNCATE TABLE students RESTART IDENTITY;</code> without <code>CASCADE</code>. On a database with the <span class="mono">enrollments</span> table PostgreSQL refuses it:</p><div class="out-lbl">without CASCADE</div><pre class="out">psycopg2.errors.FeatureNotSupported: cannot truncate a table referenced in a foreign key constraint
+DETAIL:  Table "enrollments" references "students".
+HINT:  Truncate table "enrollments" at the same time, or use TRUNCATE ... CASCADE.</pre><p style="margin-top:12px"><code>CASCADE</code> empties <span class="mono">enrollments</span> too.</p></div>
+    <div class="card pad board"><h4>Task 6 · then drop the table</h4><details class="code"><summary>Task 6 — solution<span class="lines">21 lines</span></summary><pre><span class="k">import</span> psycopg2
+
+conn = psycopg2.connect(
+    host=<span class="s">"localhost"</span>, dbname=<span class="s">"pp2_db"</span>,
+    user=<span class="s">"postgres"</span>, password=<span class="s">"secret"</span>
+)
+cur = conn.cursor()
+
+<span class="c"># 1. Delete out-of-stock books</span>
+cur.execute(<span class="s">"DELETE FROM books WHERE in_stock = FALSE;"</span>)
+deleted = cur.rowcount
+conn.commit()
+print(<span class="s">f"Deleted {deleted} book(s)."</span>)
+
+<span class="c"># 2. Count remaining</span>
+cur.execute(<span class="s">"SELECT COUNT(*) FROM books;"</span>)
+remaining = cur.fetchone()[0]
+print(<span class="s">f"Books remaining: {remaining}"</span>)
+
+cur.close()
+conn.close()</pre></details><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Deleted 1 book(s).
+Books remaining: 2</pre><div style="margin-top:8px"></div><pre>cur.execute(<span class="s">"DROP TABLE IF EXISTS books;"</span>)
+conn.commit()
+print(<span class="s">"Table dropped."</span>)</pre><div class="out-lbl">output on PostgreSQL 16, run in the order of this page</div><pre class="out">Table dropped.</pre><p style="margin-top:12px"><code>DROP TABLE</code> removes the table with its structure. In the lecture notes it comes before Task 6 — run Task 6 first, otherwise there is no <span class="mono">books</span> table to delete from.</p></div>
+    <div class="card pad board"><h4>Try it</h4><div class="pyrun" data-files="{&quot;school.sql&quot;: &quot;-- school.sql \u2014 the lecture&#x27;s five students and three books, for SQLite\nCREATE TABLE students (\n    id       INTEGER      PRIMARY KEY,   -- SQLite&#x27;s SERIAL\n    name     VARCHAR(100) NOT NULL,\n    email    VARCHAR(100) UNIQUE NOT NULL,\n    grade    FLOAT,\n    enrolled BOOLEAN      DEFAULT TRUE\n);\nINSERT INTO students (name, email, grade) VALUES\n    (&#x27;Alice&#x27;,   &#x27;alice@example.com&#x27;,   90.5),\n    (&#x27;Bob&#x27;,     &#x27;bob@example.com&#x27;,     78.0),\n    (&#x27;Charlie&#x27;, &#x27;charlie@example.com&#x27;, 85.0),\n    (&#x27;Diana&#x27;,   &#x27;diana@example.com&#x27;,   92.5),\n    (&#x27;Eve&#x27;,     &#x27;eve@example.com&#x27;,     60.0);\n\nCREATE TABLE books (\n    id       INTEGER      PRIMARY KEY,\n    title    VARCHAR(200) NOT NULL,\n    author   VARCHAR(100) NOT NULL,\n    price    FLOAT,\n    in_stock BOOLEAN      DEFAULT TRUE\n);\nINSERT INTO books (title, author, price) VALUES\n    (&#x27;Clean Code&#x27;,               &#x27;Robert Martin&#x27;, 35.99),\n    (&#x27;The Pragmatic Programmer&#x27;, &#x27;David Thomas&#x27;,  42.00),\n    (&#x27;Python Crash Course&#x27;,      &#x27;Eric Matthes&#x27;,  29.99);\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> sqlite3
+
+conn = sqlite3.connect(<span class="s">":memory:"</span>)          <span class="c"># a fresh database in memory</span>
+conn.executescript(open(<span class="s">"school.sql"</span>).read())   <span class="c"># five students, three books</span>
+cur = conn.cursor()
+
+cur.execute(<span class="s">"DELETE FROM students WHERE email = ?;"</span>, (<span class="s">"eve@example.com"</span>,))
+print(<span class="s">f"Deleted: {cur.rowcount} row(s)"</span>)
+
+cur.execute(<span class="s">"UPDATE students SET enrolled = FALSE WHERE name = 'Bob';"</span>)
+cur.execute(<span class="s">"DELETE FROM students WHERE enrolled = FALSE;"</span>)
+print(<span class="s">f"Removed unenrolled students: {cur.rowcount}"</span>)
+
+cur.execute(<span class="s">"DELETE FROM students;"</span>)              <span class="c"># every row; the table stays</span>
+print(<span class="s">f"Deleted the rest: {cur.rowcount}"</span>)
+cur.execute(<span class="s">"SELECT COUNT(*) FROM students;"</span>)
+print(<span class="s">"Students left:"</span>, cur.fetchone()[0])
+
+cur.execute(<span class="s">"DROP TABLE IF EXISTS students;"</span>)     <span class="c"># the table itself is gone</span>
+<span class="k">try</span>:
+    cur.execute(<span class="s">"SELECT * FROM students;"</span>)
+<span class="k">except</span> Exception <span class="k">as</span> e:
+    print(<span class="s">"Error:"</span>, e)
+conn.commit()</pre><textarea class="pr-ta" spellcheck="false" hidden>import sqlite3
+
+conn = sqlite3.connect(":memory:")          # a fresh database in memory
+conn.executescript(open("school.sql").read())   # five students, three books
+cur = conn.cursor()
+
+cur.execute("DELETE FROM students WHERE email = ?;", ("eve@example.com",))
+print(f"Deleted: {cur.rowcount} row(s)")
+
+cur.execute("UPDATE students SET enrolled = FALSE WHERE name = 'Bob';")
+cur.execute("DELETE FROM students WHERE enrolled = FALSE;")
+print(f"Removed unenrolled students: {cur.rowcount}")
+
+cur.execute("DELETE FROM students;")              # every row; the table stays
+print(f"Deleted the rest: {cur.rowcount}")
+cur.execute("SELECT COUNT(*) FROM students;")
+print("Students left:", cur.fetchone()[0])
+
+cur.execute("DROP TABLE IF EXISTS students;")     # the table itself is gone
+try:
+    cur.execute("SELECT * FROM students;")
+except Exception as e:
+    print("Error:", e)
+conn.commit()
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Deleted: 1 row(s)
+Removed unenrolled students: 1
+Deleted the rest: 3
+Students left: 0
+Error: no such table: students</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b8">
+  <div class="beat-head">
+    <div class="beat-n">08</div>
+    <div>
+      <h2>Never put input into the SQL text</h2>
+      <div class="sub"><span>10 min</span> <span>demo: injection</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad demo"><h4>Demo · f-string vs placeholder</h4><div class="ctl"><span>name typed by the user:</span><input type="text" id="l9iv" value="Alice" style="flex:1 1 240px"></div><div class="ctl"><button data-inj="Alice">Alice</button><button data-inj="O'Brien">O'Brien</button><button data-inj="x' OR '1'='1">x' OR '1'='1</button><button data-inj="x'; DROP TABLE students; --">x'; DROP TABLE students; --</button></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:6px"><div><div class="out-lbl" style="color:var(--mark)">f-string — the text PostgreSQL receives</div><pre id="l9if"></pre><div class="log" id="l9ifr" style="white-space:pre-line;margin-top:8px"></div></div><div><div class="out-lbl" style="color:var(--prime)">%s placeholder — the text PostgreSQL receives</div><pre id="l9ip"></pre><div class="log" id="l9ipr" style="white-space:pre-line;margin-top:8px"></div></div></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">With a placeholder psycopg2 quotes the value itself: it wraps it in <code>'…'</code> and doubles every <code>'</code> inside, so whatever the user types stays one string. The table has the five students of this lecture.</p></div>
+    <div class="card pad board"><h4>What happened on PostgreSQL</h4><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><code>x' OR '1'='1</code> — the quote closes the string early; <code>OR '1'='1'</code> is true for every row, so the query returns <strong>all</strong> students.</li><li><code>x'; DROP TABLE students; --</code> — psycopg2 sends the whole text, and PostgreSQL runs both statements. Checked on PostgreSQL 16: after the f-string query the table really is gone. <code>--</code> turns the leftover <code>';</code> into a comment.</li><li><code>O'Brien</code> is a perfectly normal name, and the f-string version fails with <span class="mono">syntax error at or near "Brien"</span>.</li><li>With <code>%s</code> every one of them is just a name that matches nobody.</li></ul></div>
+    <div class="card pad board"><h4>Try it</h4><div class="pyrun" data-files="{&quot;school.sql&quot;: &quot;-- school.sql \u2014 the lecture&#x27;s five students and three books, for SQLite\nCREATE TABLE students (\n    id       INTEGER      PRIMARY KEY,   -- SQLite&#x27;s SERIAL\n    name     VARCHAR(100) NOT NULL,\n    email    VARCHAR(100) UNIQUE NOT NULL,\n    grade    FLOAT,\n    enrolled BOOLEAN      DEFAULT TRUE\n);\nINSERT INTO students (name, email, grade) VALUES\n    (&#x27;Alice&#x27;,   &#x27;alice@example.com&#x27;,   90.5),\n    (&#x27;Bob&#x27;,     &#x27;bob@example.com&#x27;,     78.0),\n    (&#x27;Charlie&#x27;, &#x27;charlie@example.com&#x27;, 85.0),\n    (&#x27;Diana&#x27;,   &#x27;diana@example.com&#x27;,   92.5),\n    (&#x27;Eve&#x27;,     &#x27;eve@example.com&#x27;,     60.0);\n\nCREATE TABLE books (\n    id       INTEGER      PRIMARY KEY,\n    title    VARCHAR(200) NOT NULL,\n    author   VARCHAR(100) NOT NULL,\n    price    FLOAT,\n    in_stock BOOLEAN      DEFAULT TRUE\n);\nINSERT INTO books (title, author, price) VALUES\n    (&#x27;Clean Code&#x27;,               &#x27;Robert Martin&#x27;, 35.99),\n    (&#x27;The Pragmatic Programmer&#x27;, &#x27;David Thomas&#x27;,  42.00),\n    (&#x27;Python Crash Course&#x27;,      &#x27;Eric Matthes&#x27;,  29.99);\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> sqlite3
+
+conn = sqlite3.connect(<span class="s">":memory:"</span>)          <span class="c"># a fresh database in memory</span>
+conn.executescript(open(<span class="s">"school.sql"</span>).read())   <span class="c"># five students, three books</span>
+cur = conn.cursor()
+
+name = <span class="s">"x' OR '1'='1"</span>          <span class="c"># what a user typed into a search box</span>
+
+<span class="c"># WRONG: the input becomes part of the SQL text</span>
+sql = <span class="s">f"SELECT name, grade FROM students WHERE name = '{name}';"</span>
+print(sql)
+print(<span class="s">"f-string:"</span>, cur.execute(sql).fetchall())
+
+<span class="c"># RIGHT: the SQL text is fixed, the input travels separately as data</span>
+print(<span class="s">"placeholder:"</span>, cur.execute(<span class="s">"SELECT name, grade FROM students WHERE name = ?;"</span>, (name,)).fetchall())
+
+<span class="c"># a legal name with an apostrophe breaks the f-string version too</span>
+name = <span class="s">"O'Brien"</span>
+<span class="k">try</span>:
+    cur.execute(<span class="s">f"SELECT * FROM students WHERE name = '{name}';"</span>)
+<span class="k">except</span> Exception <span class="k">as</span> e:
+    print(<span class="s">"f-string with O'Brien:"</span>, e)
+print(<span class="s">"placeholder with O'Brien:"</span>, cur.execute(<span class="s">"SELECT * FROM students WHERE name = ?;"</span>, (name,)).fetchall())</pre><textarea class="pr-ta" spellcheck="false" hidden>import sqlite3
+
+conn = sqlite3.connect(":memory:")          # a fresh database in memory
+conn.executescript(open("school.sql").read())   # five students, three books
+cur = conn.cursor()
+
+name = "x' OR '1'='1"          # what a user typed into a search box
+
+# WRONG: the input becomes part of the SQL text
+sql = f"SELECT name, grade FROM students WHERE name = '{name}';"
+print(sql)
+print("f-string:", cur.execute(sql).fetchall())
+
+# RIGHT: the SQL text is fixed, the input travels separately as data
+print("placeholder:", cur.execute("SELECT name, grade FROM students WHERE name = ?;", (name,)).fetchall())
+
+# a legal name with an apostrophe breaks the f-string version too
+name = "O'Brien"
+try:
+    cur.execute(f"SELECT * FROM students WHERE name = '{name}';")
+except Exception as e:
+    print("f-string with O'Brien:", e)
+print("placeholder with O'Brien:", cur.execute("SELECT * FROM students WHERE name = ?;", (name,)).fetchall())
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">SELECT name, grade FROM students WHERE name = 'x' OR '1'='1';
+f-string: [('Alice', 90.5), ('Bob', 78.0), ('Charlie', 85.0), ('Diana', 92.5), ('Eve', 60.0)]
+placeholder: []
+f-string with O'Brien: near "Brien": syntax error
+placeholder with O'Brien: []</pre></div><p class="pr-note">SQLite's <code>execute</code> refuses two statements in one call, so the DROP trick fails here — PostgreSQL with psycopg2 runs them both.</p></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b9">
+  <div class="beat-head">
+    <div class="beat-n">09</div>
+    <div>
+      <h2>From the practice — a phone book from a CSV file</h2>
+      <div class="sub"><span>8 min</span> <span>code</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Read a CSV, insert every row</h4><p>The code from the practice session (<span class="mono">week9/phonebook.py</span>): <code>csv.DictReader</code> turns each line of the file into a dict keyed by the header.</p><div class="out-lbl">user.csv</div><pre class="out">fio,phone
+Alice,+77001112233
+Bob,+77009998877
+Asel,+77711234567
+Daulet,+77759876543</pre><div style="margin-top:8px"></div><pre><span class="k">with</span> open(<span class="s">'user.csv'</span>, <span class="s">'r'</span>) <span class="k">as</span> f:
+    reader = csv.DictReader(f)
+    conn = psycopg2.connect(
+        host=<span class="s">'localhost'</span>,
+        database=<span class="s">'phonebook_db'</span>,
+        user=<span class="s">'phonebook_db'</span>,
+        password=<span class="s">'phonebook_db'</span>
+
+    )
+    cur = conn.cursor()
+    <span class="k">for</span> row <span class="k">in</span> reader:
+        print(row)
+        cur.execute(<span class="s">"insert into phonebook (fio, phone) values (%s, %s)"</span>, (row[<span class="s">'fio'</span>], row[<span class="s">'phone'</span>]))
+
+    conn.commit()
+
+cur.close()
+conn.close()</pre><p style="margin-top:12px">The same with SQLite — <span class="mono">user.csv</span> is already next to the code:</p><div class="pyrun" data-files="{&quot;user.csv&quot;: &quot;fio,phone\nAlice,+77001112233\nBob,+77009998877\nAsel,+77711234567\nDaulet,+77759876543\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> csv
+<span class="k">import</span> sqlite3
+
+conn = sqlite3.connect(<span class="s">":memory:"</span>)
+cur = conn.cursor()
+cur.execute(<span class="s">"CREATE TABLE phonebook (id INTEGER PRIMARY KEY, fio VARCHAR(100), phone VARCHAR(20));"</span>)
+
+<span class="k">with</span> open(<span class="s">"user.csv"</span>, <span class="s">"r"</span>) <span class="k">as</span> f:
+    reader = csv.DictReader(f)          <span class="c"># each row is a dict: {'fio': ..., 'phone': ...}</span>
+    <span class="k">for</span> row <span class="k">in</span> reader:
+        cur.execute(<span class="s">"INSERT INTO phonebook (fio, phone) VALUES (?, ?)"</span>, (row[<span class="s">"fio"</span>], row[<span class="s">"phone"</span>]))
+conn.commit()
+
+<span class="k">for</span> row <span class="k">in</span> cur.execute(<span class="s">"SELECT * FROM phonebook;"</span>):
+    print(row)
+
+print(cur.execute(<span class="s">"SELECT fio FROM phonebook WHERE phone LIKE ?;"</span>, (<span class="s">"+7700%"</span>,)).fetchall())</pre><textarea class="pr-ta" spellcheck="false" hidden>import csv
+import sqlite3
+
+conn = sqlite3.connect(":memory:")
+cur = conn.cursor()
+cur.execute("CREATE TABLE phonebook (id INTEGER PRIMARY KEY, fio VARCHAR(100), phone VARCHAR(20));")
+
+with open("user.csv", "r") as f:
+    reader = csv.DictReader(f)          # each row is a dict: {'fio': ..., 'phone': ...}
+    for row in reader:
+        cur.execute("INSERT INTO phonebook (fio, phone) VALUES (?, ?)", (row["fio"], row["phone"]))
+conn.commit()
+
+for row in cur.execute("SELECT * FROM phonebook;"):
+    print(row)
+
+print(cur.execute("SELECT fio FROM phonebook WHERE phone LIKE ?;", ("+7700%",)).fetchall())
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">(1, 'Alice', '+77001112233')
+(2, 'Bob', '+77009998877')
+(3, 'Asel', '+77711234567')
+(4, 'Daulet', '+77759876543')
+[('Alice',), ('Bob',)]</pre></div></div></div>
+    <div class="card pad board"><h4>Key takeaways</h4><div class="tw"><table><thead><tr><th>Task</th><th>How</th></tr></thead><tbody><tr><td class="k">open a session</td><td><code>psycopg2.connect(host=…, dbname=…, user=…, password=…)</code></td></tr><tr><td class="k">save changes</td><td><code>conn.commit()</code> after INSERT / UPDATE / DELETE / CREATE</td></tr><tr><td class="k">one row in, get its id</td><td><code>INSERT … RETURNING id</code>, then <code>cur.fetchone()[0]</code></td></tr><tr><td class="k">many rows in</td><td><code>cur.executemany(sql, list_of_tuples)</code></td></tr><tr><td class="k">how many rows changed</td><td><code>cur.rowcount</code></td></tr><tr><td class="k">read</td><td><code>fetchone()</code> — a tuple or None; <code>fetchall()</code> — a list of tuples</td></tr><tr><td class="k">filter, sort, page</td><td><code>WHERE</code>, <code>ORDER BY</code>, <code>LIMIT … OFFSET …</code></td></tr><tr><td class="k">empty a table</td><td><code>DELETE FROM t;</code> or <code>TRUNCATE t RESTART IDENTITY [CASCADE];</code></td></tr><tr><td class="k">remove a table</td><td><code>DROP TABLE IF EXISTS t;</code></td></tr><tr><td class="k">user input</td><td>always as parameters: <code>cur.execute(sql, (value,))</code> — never f-strings or <code>.format()</code></td></tr></tbody></table></div></div>
+  </div>
+</section>
+</main>
+</div>
+
+<footer>
+  <span>PP2 2027 · KBTU · Lecture 9 — Databases I (PostgreSQL)</span>
+  <span><a href="index.html">All lectures</a></span>
+</footer>
+</div>
+
+<button class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">◐</button>
+<script src="assets/notes.js?v=20261220155126"></script>
+<script src="assets/present.js?v=20261220155126"></script>
+<script src="assets/py.js?v=20261220155126"></script>
+<script>
+
+(function(){
+var N=window.NOTES, el=N.el, on=N.on, each=N.each;
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function fl(v){ return v===null?'None':(Number.isInteger(v)?v+'.0':String(v)); }
+function pyrow(a,cols){ return '('+a.map(function(x,i){ return typeof x==='string'?"'"+x+"'":(typeof x==='boolean'?(x?'True':'False'):(cols&&cols[i]==='grade'?fl(x):String(x))); }).join(', ')+(a.length===1?',':'')+')'; }
+
+/* ---------- 1 · the lecture's statements on a live table ---------- */
+(function(){
+if(!el('l9ttab')) return;
+var COLS=['id','name','email','grade','enrolled'];
+function ins(list,ret){ return function(T){
+  var ids=[]; list.forEach(function(r){ T.seq++; T.rows.push({id:T.seq,name:r[0],email:r[1],grade:r[2],enrolled:true}); ids.push(T.seq); T.mark.ins[T.seq]=1; });
+  return {rc:list.length, res:ret?'cur.fetchone()  →  ('+ids[0]+',)':null}; }; }
+function upd(where,set){ return function(T){
+  var hit=T.rows.filter(where);
+  hit.forEach(function(r){ var nv=set(r); Object.keys(nv).forEach(function(k){ if(r[k]!==nv[k]) T.mark.ch[r.id+':'+k]=1; r[k]=nv[k]; }); });
+  T.rows=T.rows.filter(function(r){ return hit.indexOf(r)<0; }).concat(hit);   /* the new row version goes to the end */
+  return {rc:hit.length}; }; }
+function del(where){ return function(T){
+  var hit=T.rows.filter(where); hit.forEach(function(r){ T.mark.del.push(r); });
+  T.rows=T.rows.filter(function(r){ return hit.indexOf(r)<0; }); return {rc:hit.length}; }; }
+function sel(cols,where,order,lim,off){ return function(T){
+  var r=T.rows.filter(where||function(){return true;});
+  if(order) r=r.slice().sort(order);
+  if(lim) r=r.slice(off||0,(off||0)+lim);
+  r.forEach(function(x){ T.mark.sel[x.id]=1; });
+  return {rc:r.length, res:'cur.fetchall()  →  ['+r.map(function(x){ return pyrow(cols.map(function(c){ return x[c]; }),cols); }).join(', ')+']'}; }; }
+var STEPS=[
+ {sql:"CREATE TABLE IF NOT EXISTS students (\n    id SERIAL PRIMARY KEY, name VARCHAR(100) NOT NULL,\n    email VARCHAR(100) UNIQUE NOT NULL, grade FLOAT,\n    enrolled BOOLEAN DEFAULT TRUE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);",
+  run:function(T){ return {rc:-1}; }, msg:'An empty table. created_at is not drawn here — it fills itself with the time of the INSERT. rowcount is −1 for statements that return no rows.'},
+ {sql:"INSERT INTO students (name, email, grade) VALUES (%s, %s, %s);\n-- ('Alice', 'alice@example.com', 90.5)", run:ins([['Alice','alice@example.com',90.5]]),
+  msg:'SERIAL gave the first id, 1; enrolled took its DEFAULT, TRUE.'},
+ {sql:"INSERT INTO students (name, email, grade) VALUES (%s, %s, %s) RETURNING id;\n-- ('Bob', 'bob@example.com', 78.0)", run:ins([['Bob','bob@example.com',78.0]],true),
+  msg:'RETURNING id hands the generated id back — fetchone() reads it.'},
+ {sql:"executemany(\"INSERT INTO students (name, email, grade) VALUES (%s, %s, %s);\", students)\n-- 3 tuples: Charlie, Diana, Eve",
+  run:ins([['Charlie','charlie@example.com',85.0],['Diana','diana@example.com',92.5],['Eve','eve@example.com',60.0]]), msg:'One call, three rows; rowcount counts all of them.'},
+ {sql:"UPDATE students SET grade = %s WHERE email = %s;\n-- (95.0, 'alice@example.com')", run:upd(function(r){ return r.email==='alice@example.com'; },function(){ return {grade:95.0}; }),
+  msg:'WHERE matched one row. PostgreSQL does not overwrite a row in place: it writes the new version at the end of the table.'},
+ {sql:"UPDATE students SET grade = %s, enrolled = %s WHERE id = %s;\n-- (88.0, False, 2)", run:upd(function(r){ return r.id===2; },function(){ return {grade:88.0,enrolled:false}; }),
+  msg:'Two columns at once, the row picked by its id.'},
+ {sql:"UPDATE students SET grade = grade + 5 WHERE grade < %s;\n-- (70,)", run:upd(function(r){ return r.grade<70; },function(r){ return {grade:r.grade+5}; }),
+  msg:'The new value is computed from each row\'s own old value. Only Eve had less than 70.'},
+ {sql:"SELECT id, name, grade FROM students;", run:sel(['id','name','grade']),
+  msg:'No ORDER BY: the rows come in the order the table keeps them — Charlie and Diana first, then the three updated rows. This is the real output from PostgreSQL 16.'},
+ {sql:"SELECT name, grade FROM students WHERE grade >= %s;\n-- (85,)", run:sel(['name','grade'],function(r){ return r.grade>=85; }),
+  msg:'WHERE keeps four rows; Eve (65) is filtered out.'},
+ {sql:"SELECT name, grade FROM students ORDER BY grade DESC;", run:sel(['name','grade'],null,function(a,b){ return b.grade-a.grade; }), msg:'Sorted, highest grade first.'},
+ {sql:"SELECT name FROM students ORDER BY name LIMIT %s OFFSET %s;\n-- (2, 0)", run:sel(['name'],null,function(a,b){ return a.name<b.name?-1:1; },2,0),
+  msg:'Page 1 of size 2: sort by name, skip 0, take 2. Each tuple has one element — hence the comma in (\'Alice\',).'},
+ {sql:"SELECT COUNT(*), AVG(grade), MAX(grade), MIN(grade) FROM students;", run:function(T){
+    var g=T.rows.map(function(r){ return r.grade; }), s=g.reduce(function(a,b){ return a+b; },0);
+    T.rows.forEach(function(r){ T.mark.sel[r.id]=1; });
+    return {rc:1, res:'cur.fetchone()  →  ('+g.length+', '+(s/g.length)+', '+fl(Math.max.apply(null,g))+', '+fl(Math.min.apply(null,g))+')\nprint(...)  →  Count='+g.length+'  Avg='+(s/g.length).toFixed(1)+'  Max='+fl(Math.max.apply(null,g))+'  Min='+fl(Math.min.apply(null,g))}; },
+  msg:'All five rows collapse into one row of four numbers.'},
+ {sql:"SELECT name, grade FROM students WHERE name LIKE %s ORDER BY grade DESC;\n-- ('A%',)", run:sel(['name','grade'],function(r){ return r.name.charAt(0)==='A'; },function(a,b){ return b.grade-a.grade; }),
+  msg:'% in LIKE means "anything". Only Alice starts with a capital A.'},
+ {sql:"DELETE FROM students WHERE email = %s;\n-- ('eve@example.com',)", run:del(function(r){ return r.email==='eve@example.com'; }), msg:'One row removed.'},
+ {sql:"DELETE FROM students WHERE enrolled = FALSE;", run:del(function(r){ return r.enrolled===false; }), msg:'Bob was set to enrolled = FALSE three steps ago.'},
+ {sql:"DELETE FROM students;", run:del(function(){ return true; }), msg:'No WHERE — every row goes. The table itself stays.'},
+ {sql:"INSERT INTO students (name, email, grade) VALUES (%s, %s, %s) RETURNING id;\n-- ('Alice', 'alice@example.com', 90.5)", run:ins([['Alice','alice@example.com',90.5]],true),
+  msg:'The table was empty, but DELETE did not reset the SERIAL counter: the new row gets id 6.'},
+ {sql:"TRUNCATE TABLE students RESTART IDENTITY CASCADE;", run:function(T){ T.rows.forEach(function(r){ T.mark.del.push(r); }); T.rows=[]; T.seq=0; return {rc:-1}; },
+  msg:'TRUNCATE empties the table at once and RESTART IDENTITY sets the counter back. CASCADE is needed because enrollments references students.'},
+ {sql:"INSERT INTO students (name, email, grade) VALUES (%s, %s, %s) RETURNING id;\n-- ('Alice', 'alice@example.com', 90.5)", run:ins([['Alice','alice@example.com',90.5]],true),
+  msg:'And the ids start from 1 again.'}
+];
+var S=[], at=0, timer=null;
+function build(){
+  var T={rows:[],seq:0}; S=[{rows:[],mark:{ins:{},ch:{},del:[],sel:{}},sql:'-- press Step to run the lecture\'s statements one by one',rc:null,res:null,msg:'Each step is one cur.execute(...) from the lecture, in the lecture\'s order.'}];
+  STEPS.forEach(function(st){
+    T.mark={ins:{},ch:{},del:[],sel:{}}; var r=st.run(T);
+    S.push({rows:T.rows.map(function(x){ return Object.assign({},x); }),mark:T.mark,sql:st.sql,rc:r.rc,res:r.res,msg:st.msg});
+  });
+}
+function cell(r,c,m){ var v=r[c], t=c==='grade'?fl(v):(c==='enrolled'?(v?'true':'false'):esc(v));
+  return '<td style="padding:4px 10px;border-top:1px solid var(--line-soft);'+(m.ch[r.id+':'+c]?'background:var(--accent-soft);color:var(--accent-ink);font-weight:600':'')+'">'+t+'</td>'; }
+function draw(){
+  var s=S[at], m=s.mark, h='<table style="border-collapse:collapse;font-family:\'IBM Plex Mono\',monospace;font-size:.85rem;width:100%"><tr>'+
+    COLS.map(function(c){ return '<th style="text-align:left;padding:4px 10px;color:var(--ink-3);font-weight:600">'+c+'</th>'; }).join('')+'</tr>';
+  s.rows.forEach(function(r){
+    var bg=m.ins[r.id]?'background:var(--prime-soft)':(m.sel[r.id]?'box-shadow:inset 3px 0 0 var(--prime)':'');
+    h+='<tr style="'+bg+'">'+COLS.map(function(c){ return cell(r,c,m); }).join('')+'</tr>'; });
+  m.del.forEach(function(r){ h+='<tr style="background:var(--mark-soft);color:var(--mark);text-decoration:line-through">'+COLS.map(function(c){ return '<td style="padding:4px 10px">'+(c==='grade'?fl(r[c]):(c==='enrolled'?String(r[c]):esc(r[c])))+'</td>'; }).join('')+'</tr>'; });
+  if(!s.rows.length && !m.del.length) h+='<tr><td colspan="5" style="padding:8px 10px;color:var(--ink-3)">no rows</td></tr>';
+  el('l9ttab').innerHTML=h+'</table>';
+  el('l9tsql').textContent=s.sql;
+  el('l9tn').textContent=at+' / '+(S.length-1);
+  el('l9trc').textContent=s.rc===null?'—':s.rc;
+  el('l9tcount').textContent=s.rows.length;
+  el('l9tres').textContent=s.res||(s.rc===null?'—':'nothing to fetch — check cur.rowcount, and conn.commit() to keep the change');
+  el('l9tlog').textContent=s.msg;
+}
+function go(i){ at=Math.max(0,Math.min(S.length-1,i)); draw(); if(at===S.length-1) stop(); }
+function stop(){ if(timer){ clearInterval(timer); timer=null; } el('l9tplay').textContent='▶ Play'; }
+on('l9tstep','click',function(){ stop(); go(at+1); });
+on('l9tback','click',function(){ stop(); go(at-1); });
+on('l9treset','click',function(){ stop(); go(0); });
+on('l9tplay','click',function(){ if(timer){ stop(); return; } if(at===S.length-1) go(0); el('l9tplay').textContent='❚❚ Pause'; timer=setInterval(function(){ go(at+1); },1600); });
+build(); go(0);
+})();
+
+/* ---------- 2 · build a SELECT ---------- */
+(function(){
+if(!el('l9qtab')) return;
+var ROWS=[[1,'Alice',95.0],[2,'Bob',88.0],[3,'Charlie',85.0],[4,'Diana',92.5],[5,'Eve',65.0],[6,'Farida',88.0],[7,'Aibek',71.5],[8,'Gani',79.0],[9,'Arman',90.0],[10,'Dana',58.0]];
+var Q={order:'',dir:'ASC',lim:0,off:0};
+function seg(id,attr,key){ each('#'+id+' button',function(b){ b.addEventListener('click',function(){
+  each('#'+id+' button',function(x){ x.classList.remove('on'); }); b.classList.add('on');
+  var v=b.getAttribute(attr); Q[key]=key==='lim'?+v:v; if(key==='lim') Q.off=0; draw(); }); }); }
+function like(s,pat){ var rx='^'+pat.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/%/g,'.*').replace(/_/g,'.')+'$'; return new RegExp(rx).test(s); }
+function draw(){
+  var w=el('l9qw').checked, wv=parseFloat(el('l9qwv').value), l=el('l9ql').checked, lv=el('l9qlv').value;
+  if(isNaN(wv)) wv=0;
+  var conds=[], params=[];
+  if(w){ conds.push('grade >= %s'); params.push(String(wv)); }
+  if(l){ conds.push('name LIKE %s'); params.push("'"+lv.replace(/'/g,"''")+"'"); }
+  var sql='SELECT id, name, grade FROM students'+(conds.length?'\nWHERE '+conds.join(' AND '):'')+(Q.order?'\nORDER BY '+Q.order+' '+Q.dir:'')+(Q.lim?'\nLIMIT %s OFFSET %s':'')+';';
+  if(Q.lim){ params.push(String(Q.lim)); params.push(String(Q.off)); }
+  var shown=sql; params.forEach(function(p){ shown=shown.replace('%s',p); });
+  el('l9qsql').textContent='cur.execute("""'+sql+'""",\n            ('+params.join(', ')+(params.length===1?',':'')+'))\n\n-- what PostgreSQL runs:\n'+shown;
+  var pass=ROWS.filter(function(r){ return (!w||r[2]>=wv)&&(!l||like(r[1],lv)); });
+  var fail=ROWS.filter(function(r){ return pass.indexOf(r)<0; });
+  if(Q.order){ var ci={id:0,name:1,grade:2}[Q.order], d=Q.dir==='DESC'?-1:1;
+    pass=pass.slice().sort(function(a,b){ return (a[ci]<b[ci]?-1:a[ci]>b[ci]?1:a[0]-b[0])*d; }); }
+  var h='<table style="border-collapse:collapse;font-family:\'IBM Plex Mono\',monospace;font-size:.85rem;width:100%"><tr><th style="text-align:left;padding:3px 10px;color:var(--ink-3)">id</th><th style="text-align:left;padding:3px 10px;color:var(--ink-3)">name</th><th style="text-align:left;padding:3px 10px;color:var(--ink-3)">grade</th><th style="text-align:left;padding:3px 10px;color:var(--ink-3)"></th></tr>', res=[];
+  pass.forEach(function(r,i){
+    var st, tag;
+    if(Q.lim && i<Q.off){ st='opacity:.45'; tag='skipped by OFFSET'; }
+    else if(Q.lim && i>=Q.off+Q.lim){ st='opacity:.45'; tag='cut off by LIMIT'; }
+    else { st='background:var(--prime-soft);color:var(--prime)'; tag='returned'; res.push(r); }
+    h+='<tr style="'+st+'"><td style="padding:3px 10px">'+r[0]+'</td><td style="padding:3px 10px">'+r[1]+'</td><td style="padding:3px 10px">'+fl(r[2])+'</td><td style="padding:3px 10px;font-size:.75rem">'+tag+'</td></tr>'; });
+  fail.forEach(function(r){ h+='<tr style="color:var(--ink-3);text-decoration:line-through"><td style="padding:3px 10px">'+r[0]+'</td><td style="padding:3px 10px">'+r[1]+'</td><td style="padding:3px 10px">'+fl(r[2])+'</td><td style="padding:3px 10px;font-size:.75rem;text-decoration:none">removed by WHERE</td></tr>'; });
+  el('l9qtab').innerHTML=h+'</table>';
+  el('l9qres').textContent='['+res.map(function(r){ return pyrow(r,['id','name','grade']); }).join(', ')+']'+(Q.lim&&!res.length?'   ← an empty page: OFFSET went past the last row':'');
+  el('l9qoff').textContent=Q.off;
+}
+seg('l9qo','data-o','order'); seg('l9qd','data-d','dir'); seg('l9qlim','data-l','lim');
+['l9qw','l9qwv','l9ql','l9qlv'].forEach(function(id){ on(id,'input',function(){ Q.off=0; draw(); }); on(id,'change',function(){ Q.off=0; draw(); }); });
+on('l9qprev','click',function(){ if(Q.lim){ Q.off=Math.max(0,Q.off-Q.lim); draw(); } });
+on('l9qnext','click',function(){ if(Q.lim){ Q.off+=Q.lim; draw(); } });
+draw();
+})();
+
+/* ---------- 3 · f-string vs placeholder ---------- */
+(function(){
+if(!el('l9iv')) return;
+var NAMES=['Alice','Bob','Charlie','Diana','Eve'];
+function quotesBalanced(s){ return (s.match(/'/g)||[]).length%2===0; }
+function draw(){
+  var v=el('l9iv').value;
+  var fsql="SELECT * FROM students WHERE name = '"+v+"';";
+  var psql="SELECT * FROM students WHERE name = '"+v.replace(/'/g,"''")+"';";
+  el('l9if').textContent=fsql; el('l9ip').textContent=psql;
+  var exact=NAMES.indexOf(v)>=0;
+  el('l9ipr').textContent='One string, compared as it is.\n'+(exact?'→ 1 row: '+v:'→ 0 rows — nobody is called that.');
+  var r;
+  if(v.indexOf("'")<0) r='The same as the placeholder version — this input happens to be harmless.\n'+(exact?'→ 1 row: '+v:'→ 0 rows.');
+  else if(/^[^']*'\s*;/.test(v)){
+    var rest=v.replace(/^[^']*'\s*;\s*/,'');
+    r='The quote closes the string, the ; ends the statement — PostgreSQL now gets TWO statements and runs both:\n  1) SELECT * FROM students WHERE name = \''+v.split("'")[0]+'\';\n  2) '+rest.replace(/\s*--.*$/,'')+(/--/.test(rest)?'\n  and -- comments out the leftover \';':'')+(/DROP\s+TABLE/i.test(rest)?'\n→ the students table is deleted.':'');
+  }
+  else if(/'\s*OR\s*'([^']*)'\s*=\s*'\1$/i.test(v)) r='The quote closes the string; the rest becomes SQL: … name = \''+v.split("'")[0]+'\' OR \'1\'=\'1\'\nThe OR part is true for every row.\n→ '+NAMES.length+' rows: '+NAMES.join(', ')+' — everybody.';
+  else {
+    var tail=v.slice(v.indexOf("'")+1), w=tail.match(/^\s*([A-Za-z_][A-Za-z_0-9]*|\d+)/);
+    if(w) r='The quote ends the string early, and what follows is not valid SQL.\n→ ERROR:  syntax error at or near "'+w[1]+'"';
+    else if(!quotesBalanced(fsql)) r='The quotes no longer pair up.\n→ ERROR:  unterminated quoted string';
+    else r='The quote ends the string early; PostgreSQL reads the rest as SQL — most likely an error.';
+  }
+  el('l9ifr').textContent=r;
+}
+on('l9iv','input',draw);
+each('[data-inj]',function(b){ b.addEventListener('click',function(){ el('l9iv').value=b.getAttribute('data-inj'); draw(); }); });
+draw();
+})();
+})();
+
+</script>
+</body></html>

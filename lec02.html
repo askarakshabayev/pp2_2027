@@ -1,0 +1,1839 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control Flow and Collections</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<link rel="stylesheet" href="assets/notes.css?v=20261220155126">
+<link rel="stylesheet" href="assets/present.css?v=20261220155126">
+<link rel="stylesheet" href="assets/py.css?v=20261220155126">
+</head><body>
+<div class="wrap">
+
+<header class="masthead">
+  <div class="eyebrow">PP2 2027 · KBTU · Lecture 2</div>
+  <h1>Control Flow and <em>Collections</em></h1>
+  <p class="dek">Reading input, operators, if, while and for — and the four collections every Python program uses: lists, tuples, sets and dictionaries, with comprehensions to build them in one line.</p>
+  <div class="facts"><span class="fact">Length <b>~100 min</b></span><span class="fact">Beats <b>10</b></span><span class="fact">Live demos <b>3</b></span><span class="fact">Runnable examples <b>Python in the browser</b></span></div>
+</header>
+
+<div class="cols">
+
+<nav class="rail" aria-label="Running order">
+  <div class="rail-h">Running order</div>
+  <div class="part">I · Input and operators</div>
+  <ol>
+    <li><a href="#b1"><span class="n">01</span><span>Input and output</span><span class="t">10′</span></a></li>
+    <li><a href="#b2"><span class="n">02</span><span>Operators</span><span class="t">10′</span></a></li>
+  </ol>
+  <div class="part">II · Control flow</div>
+  <ol>
+    <li><a href="#b3"><span class="n">03</span><span>if and while</span><span class="t">10′</span></a></li>
+    <li><a href="#b4"><span class="n">04</span><span>for and range</span><span class="t">10′</span></a></li>
+  </ol>
+  <div class="part">III · Lists and tuples</div>
+  <ol>
+    <li><a href="#b5"><span class="n">05</span><span>Lists</span><span class="t">18′</span></a></li>
+    <li><a href="#b6"><span class="n">06</span><span>Tuples</span><span class="t">7′</span></a></li>
+    <li><a href="#b7"><span class="n">07</span><span>Comprehensions</span><span class="t">10′</span></a></li>
+  </ol>
+  <div class="part">IV · Sets and dictionaries</div>
+  <ol>
+    <li><a href="#b8"><span class="n">08</span><span>Sets</span><span class="t">10′</span></a></li>
+    <li><a href="#b9"><span class="n">09</span><span>Dictionaries</span><span class="t">12′</span></a></li>
+    <li><a href="#b10"><span class="n">10</span><span>2D lists and summary</span><span class="t">5′</span></a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="beat" id="b1">
+  <div class="beat-head">
+    <div class="beat-n">01</div>
+    <div>
+      <h2>Reading input</h2>
+      <div class="sub"><span>10 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>One number per line</h4><p><code>input()</code> reads one whole line and returns it as a string, so each number on its own line needs its own <code>input()</code> and an <code>int()</code>:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = int(input())
+b = int(input())
+
+print(a + b)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = int(input())
+b = int(input())
+
+print(a + b)
+</textarea><div class="pr-in"><div class="out-lbl">input</div><textarea class="pr-stdin" spellcheck="false" rows="2">2
+3</textarea></div><div class="pr-out"><div class="out-lbl">output</div><pre class="out">5</pre></div></div></div>
+    <div class="card pad board"><h4>Several numbers on one line</h4><p>When the input is <span class="mono">2 3</span> on one line, <code>split()</code> cuts the line into words — still strings:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Input: 2 3</span>
+a, b = input().split()
+
+print(int(a) + int(b))</pre><textarea class="pr-ta" spellcheck="false" hidden># Input: 2 3
+a, b = input().split()
+
+print(int(a) + int(b))
+</textarea><div class="pr-in"><div class="out-lbl">input</div><textarea class="pr-stdin" spellcheck="false" rows="1">2 3</textarea></div><div class="pr-out"><div class="out-lbl">output</div><pre class="out">5</pre></div></div><p style="margin-top:12px"><code>map(int, …)</code> applies <code>int</code> to every word, and the two results unpack into <code>a</code> and <code>b</code>:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a, b = map(int, input().split())
+print(a + b)</pre><textarea class="pr-ta" spellcheck="false" hidden>a, b = map(int, input().split())
+print(a + b)
+</textarea><div class="pr-in"><div class="out-lbl">input</div><textarea class="pr-stdin" spellcheck="false" rows="1">2 3</textarea></div><div class="pr-out"><div class="out-lbl">output</div><pre class="out">5</pre></div></div><p style="margin-top:12px">The number of variables must match the number of values. <code>_</code> is the usual name for a value you do not need:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># a, b = input().split() # 4 5 =&gt; ['4', '5']</span>
+<span class="c"># a = int(a)</span>
+<span class="c"># b = int(b)</span>
+
+a, b, _ = map(int, input().split()) <span class="c"># ["4", "5", "6"]</span>
+print(a + b)
+<span class="c"># a, b, c = [5, 6, 7]</span></pre><textarea class="pr-ta" spellcheck="false" hidden># a, b = input().split() # 4 5 =&gt; ['4', '5']
+# a = int(a)
+# b = int(b)
+
+a, b, _ = map(int, input().split()) # ["4", "5", "6"]
+print(a + b)
+# a, b, c = [5, 6, 7]
+</textarea><div class="pr-in"><div class="out-lbl">input</div><textarea class="pr-stdin" spellcheck="false" rows="1">4 5 6</textarea></div><div class="pr-out"><div class="out-lbl">output</div><pre class="out">9</pre></div></div></div>
+    <div class="card pad board"><h4>map gives values one at a time</h4><p><code>map</code> does not build a list: printing it shows only <span class="mono">&lt;map object …&gt;</span>. Loop over it, or wrap it in <code>list(…)</code>. <code>end=' '</code> makes <code>print</code> finish with a space instead of a new line.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = map(int, input().split())
+
+<span class="c"># print(a)  # This would show a map object</span>
+
+<span class="k">for</span> x <span class="k">in</span> a:
+    print(x, end=<span class="s">' '</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = map(int, input().split())
+
+# print(a)  # This would show a map object
+
+for x in a:
+    print(x, end=' ')
+</textarea><div class="pr-in"><div class="out-lbl">input</div><textarea class="pr-stdin" spellcheck="false" rows="1">10 20 30 40</textarea></div><div class="pr-out"><div class="out-lbl">output</div><pre class="out">10 20 30 40</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = map(int, input().split())
+print(a)
+print(list(a))
+print(list(a))   <span class="c"># empty: the values were already used</span></pre><textarea class="pr-ta" spellcheck="false" hidden>a = map(int, input().split())
+print(a)
+print(list(a))
+print(list(a))   # empty: the values were already used
+</textarea><div class="pr-in"><div class="out-lbl">input</div><textarea class="pr-stdin" spellcheck="false" rows="1">1 2 3</textarea></div><div class="pr-out"><div class="out-lbl">output</div><pre class="out">&lt;map object at 0x102cbaac0&gt;
+[1, 2, 3]
+[]</pre></div><p class="pr-note">A <code>map</code> can be read only once — the second <code>list(a)</code> is empty.</p></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b2">
+  <div class="beat-head">
+    <div class="beat-n">02</div>
+    <div>
+      <h2>Arithmetic, bitwise and logical operators</h2>
+      <div class="sub"><span>10 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Arithmetic</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = 10
+b = 7
+
+print(a + b)
+print(a / b) <span class="c"># float</span>
+print(a // b)
+print(a - b)
+print(a * b)
+print(a ** b) <span class="c"># a ^ b</span>
+print(a % b)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = 10
+b = 7
+
+print(a + b)
+print(a / b) # float
+print(a // b)
+print(a - b)
+print(a * b)
+print(a ** b) # a ^ b
+print(a % b)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">17
+1.4285714285714286
+1
+3
+70
+10000000
+3</pre></div></div><div class="tw"><table><thead><tr><th>Operator</th><th>Meaning</th><th>10 and 7</th></tr></thead><tbody><tr><td class="k"><code>/</code></td><td>division, always a float</td><td>1.428…</td></tr><tr><td class="k"><code>//</code></td><td>integer division (rounds down)</td><td>1</td></tr><tr><td class="k"><code>%</code></td><td>remainder</td><td>3</td></tr><tr><td class="k"><code>**</code></td><td>power</td><td>10 000 000</td></tr></tbody></table></div><p style="margin-top:12px">Every operator has a short form that updates the variable: <code>a += 10</code> is <code>a = a + 10</code>.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = 5
+<span class="c"># a = a + 10</span>
+a += 10
+a *= 10
+a /= 10
+a %= 10
+
+print(a)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = 5
+# a = a + 10
+a += 10
+a *= 10
+a /= 10
+a %= 10
+
+print(a)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">5.0</pre></div></div></div>
+    <div class="card pad board"><h4>Bitwise operators work on the binary digits</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = 2
+<span class="c"># a += 10  # a = a + 10</span>
+
+<span class="c"># Left shift: multiply by 2^n</span>
+a &lt;&lt;= 3  <span class="c"># a = a &lt;&lt; 3</span>
+
+print(a)  <span class="c"># 16</span>
+
+<span class="c"># 2 -&gt; 10 (binary)</span>
+<span class="c"># 2 &lt;&lt; 3 =&gt; 10000 (binary) =&gt; 16 (decimal)</span>
+
+a = 5
+<span class="c"># Right shift: divide by 2^n</span>
+a &gt;&gt;= 1
+print(a)  <span class="c"># 2</span>
+
+<span class="c"># 5 -&gt; 101 (binary)</span>
+<span class="c"># 5 &gt;&gt; 1 =&gt; 10 (binary) -&gt; 2 (decimal)</span></pre><textarea class="pr-ta" spellcheck="false" hidden>a = 2
+# a += 10  # a = a + 10
+
+# Left shift: multiply by 2^n
+a &lt;&lt;= 3  # a = a &lt;&lt; 3
+
+print(a)  # 16
+
+# 2 -&gt; 10 (binary)
+# 2 &lt;&lt; 3 =&gt; 10000 (binary) =&gt; 16 (decimal)
+
+a = 5
+# Right shift: divide by 2^n
+a &gt;&gt;= 1
+print(a)  # 2
+
+# 5 -&gt; 101 (binary)
+# 5 &gt;&gt; 1 =&gt; 10 (binary) -&gt; 2 (decimal)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">16
+2</pre></div></div><p style="margin-top:12px"><code>&lt;&lt; n</code> shifts the bits left — multiplies by 2ⁿ; <code>&gt;&gt; n</code> shifts right — divides by 2ⁿ, rounding down.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = 5  <span class="c"># 101</span>
+b = 3  <span class="c"># 011</span>
+       <span class="c"># 011 =&gt; 3</span>
+
+a &amp;= b  <span class="c"># Bitwise AND</span>
+
+<span class="c"># AND Truth Table:</span>
+<span class="c"># 1 &amp; 1 = 1</span>
+<span class="c"># 1 &amp; 0 = 0</span>
+<span class="c"># 0 &amp; 1 = 0</span>
+<span class="c"># 0 &amp; 0 = 0</span>
+
+<span class="c"># 5 = 101</span>
+<span class="c"># 3 = 011</span>
+<span class="c">#     001 =&gt; 1</span>
+
+print(a)  <span class="c"># 1</span></pre><textarea class="pr-ta" spellcheck="false" hidden>a = 5  # 101
+b = 3  # 011
+       # 011 =&gt; 3
+
+a &amp;= b  # Bitwise AND
+
+# AND Truth Table:
+# 1 &amp; 1 = 1
+# 1 &amp; 0 = 0
+# 0 &amp; 1 = 0
+# 0 &amp; 0 = 0
+
+# 5 = 101
+# 3 = 011
+#     001 =&gt; 1
+
+print(a)  # 1
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">1</pre></div></div><div class="tw"><table><thead><tr><th></th><th>5</th><th>3</th><th>result</th></tr></thead><tbody><tr><td class="k">binary</td><td>101</td><td>011</td><td></td></tr><tr><td class="k"><code>5 &amp; 3</code> — 1 where both are 1</td><td></td><td></td><td>001 = 1</td></tr><tr><td class="k"><code>5 | 3</code> — 1 where at least one is 1</td><td></td><td></td><td>111 = 7</td></tr><tr><td class="k"><code>5 ^ 3</code> — 1 where they differ</td><td></td><td></td><td>110 = 6</td></tr></tbody></table></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">print(5 &amp; 3, 5 | 3, 5 ^ 3)
+print(bin(5), bin(3), bin(5 &amp; 3))</pre><textarea class="pr-ta" spellcheck="false" hidden>print(5 &amp; 3, 5 | 3, 5 ^ 3)
+print(bin(5), bin(3), bin(5 &amp; 3))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">1 7 6
+0b101 0b11 0b1</pre></div></div></div>
+    <div class="card pad board"><h4>Logical operators: and, or, not</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = 5
+b = 6
+c = 7
+print(<span class="k">not</span> (a &gt; b <span class="k">and</span> a &gt; c))  <span class="c"># True</span>
+
+<span class="c"># a &gt; b is False</span>
+<span class="c"># a &gt; c is False</span>
+<span class="c"># False and False = False</span>
+<span class="c"># not False = True</span></pre><textarea class="pr-ta" spellcheck="false" hidden>a = 5
+b = 6
+c = 7
+print(not (a &gt; b and a &gt; c))  # True
+
+# a &gt; b is False
+# a &gt; c is False
+# False and False = False
+# not False = True
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">True</pre></div></div><p style="margin-top:12px"><code>a &gt; b</code> is False and <code>a &gt; c</code> is False; False <code>and</code> False is False; <code>not</code> False is True.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b3">
+  <div class="beat-head">
+    <div class="beat-n">03</div>
+    <div>
+      <h2>if / elif / else and the while loop</h2>
+      <div class="sub"><span>10 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>The largest of three numbers</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a, b, c = map(int, input().split())
+
+<span class="c"># Comparison operators:</span>
+<span class="c"># a == b  (equal)</span>
+<span class="c"># a != b  (not equal)</span>
+<span class="c"># a &lt; b   (less than)</span>
+<span class="c"># a &lt;= b  (less than or equal)</span>
+<span class="c"># a &gt; b   (greater than)</span>
+<span class="c"># a &gt;= b  (greater than or equal)</span>
+
+<span class="k">if</span> a &gt;= b <span class="k">and</span> a &gt;= c:
+    print(a)
+<span class="k">elif</span> b &gt;= a <span class="k">and</span> b &gt;= c:
+    print(b)
+<span class="k">else</span>:
+    print(c)</pre><textarea class="pr-ta" spellcheck="false" hidden>a, b, c = map(int, input().split())
+
+# Comparison operators:
+# a == b  (equal)
+# a != b  (not equal)
+# a &lt; b   (less than)
+# a &lt;= b  (less than or equal)
+# a &gt; b   (greater than)
+# a &gt;= b  (greater than or equal)
+
+if a &gt;= b and a &gt;= c:
+    print(a)
+elif b &gt;= a and b &gt;= c:
+    print(b)
+else:
+    print(c)
+</textarea><div class="pr-in"><div class="out-lbl">input</div><textarea class="pr-stdin" spellcheck="false" rows="1">4 9 2</textarea></div><div class="pr-out"><div class="out-lbl">output</div><pre class="out">9</pre></div><p class="pr-note">Try <span class="mono">7 7 1</span> — the <code>&gt;=</code> makes ties work.</p></div><div class="tw"><table><thead><tr><th>Comparison</th><th>Meaning</th></tr></thead><tbody><tr><td class="k"><code>==</code></td><td>equal</td></tr><tr><td class="k"><code>!=</code></td><td>not equal</td></tr><tr><td class="k"><code>&lt;</code>  <code>&lt;=</code></td><td>less, less or equal</td></tr><tr><td class="k"><code>&gt;</code>  <code>&gt;=</code></td><td>greater, greater or equal</td></tr></tbody></table></div></div>
+    <div class="card pad board"><h4>while — repeat while the condition is True</h4><p><code>continue</code> jumps to the next check of the condition, so the even numbers are skipped:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">i = 0
+
+<span class="c"># Example with break</span>
+<span class="c"># while i &lt; 10:</span>
+<span class="c">#     i += 1</span>
+<span class="c">#     print(i)</span>
+<span class="c">#     if i == 5:</span>
+<span class="c">#         break  # Exit loop when i equals 5</span>
+
+<span class="c"># Example with continue</span>
+<span class="k">while</span> i &lt; 10:
+    i += 1
+    <span class="k">if</span> i % 2 == 0:
+        <span class="k">continue</span>  <span class="c"># Skip even numbers</span>
+    print(i)
+<span class="k">else</span>:
+    print(<span class="s">"end"</span>)  <span class="c"># Executes when loop completes normally</span></pre><textarea class="pr-ta" spellcheck="false" hidden>i = 0
+
+# Example with break
+# while i &lt; 10:
+#     i += 1
+#     print(i)
+#     if i == 5:
+#         break  # Exit loop when i equals 5
+
+# Example with continue
+while i &lt; 10:
+    i += 1
+    if i % 2 == 0:
+        continue  # Skip even numbers
+    print(i)
+else:
+    print("end")  # Executes when loop completes normally
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">1
+3
+5
+7
+9
+end</pre></div></div><p style="margin-top:12px"><code>break</code> leaves the loop at once. The <code>else</code> of a loop runs only when the loop ended normally — after a <code>break</code> it is skipped:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">i = 0
+<span class="k">while</span> i &lt; 10:
+    i += 1
+    print(i)
+    <span class="k">if</span> i == 5:
+        <span class="k">break</span>  <span class="c"># Exit loop when i equals 5</span>
+<span class="k">else</span>:
+    print(<span class="s">"end"</span>)  <span class="c"># skipped: the loop ended by break</span></pre><textarea class="pr-ta" spellcheck="false" hidden>i = 0
+while i &lt; 10:
+    i += 1
+    print(i)
+    if i == 5:
+        break  # Exit loop when i equals 5
+else:
+    print("end")  # skipped: the loop ended by break
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">1
+2
+3
+4
+5</pre></div></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><code>break</code> — exit the loop immediately;</li><li><code>continue</code> — skip to the next iteration;</li><li><code>else</code> — runs when the loop completes without <code>break</code>.</li></ul></div>
+  </div>
+</section>
+
+<section class="beat" id="b4">
+  <div class="beat-head">
+    <div class="beat-n">04</div>
+    <div>
+      <h2>The for loop and range</h2>
+      <div class="sub"><span>10 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>for goes through a sequence</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [12, 3, 8, 10, 13]
+
+<span class="k">for</span> x <span class="k">in</span> a:
+    print(x)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = [12, 3, 8, 10, 13]
+
+for x in a:
+    print(x)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">12
+3
+8
+10
+13</pre></div></div><p style="margin-top:12px">Any sequence works — a string gives its characters:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># You can iterate through any sequence, including strings</span>
+<span class="k">for</span> x <span class="k">in</span> <span class="s">"banana"</span>:
+    print(x)  <span class="c"># Prints each character: b, a, n, a, n, a</span></pre><textarea class="pr-ta" spellcheck="false" hidden># You can iterate through any sequence, including strings
+for x in "banana":
+    print(x)  # Prints each character: b, a, n, a, n, a
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">b
+a
+n
+a
+n
+a</pre></div></div><p style="margin-top:12px">A loop inside a loop runs the inner one completely for every value of the outer one: 3 × 3 = 9 lines.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [1, 2, 3]
+b = [3, 4, 5]
+
+<span class="k">for</span> x <span class="k">in</span> a:
+    <span class="k">for</span> y <span class="k">in</span> b:
+        print(x, y)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = [1, 2, 3]
+b = [3, 4, 5]
+
+for x in a:
+    for y in b:
+        print(x, y)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">1 3
+1 4
+1 5
+2 3
+2 4
+2 5
+3 3
+3 4
+3 5</pre></div></div></div>
+    <div class="card pad board"><h4>range(start, stop, step)</h4><p><code>range</code> produces numbers from <code>start</code> up to, but <strong>not including</strong>, <code>stop</code> — exactly like a slice. With one argument it starts at 0; a negative step counts down.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># range(start, stop, step)</span>
+<span class="k">for</span> x <span class="k">in</span> range(1, 20, 5):
+    print(x)  <span class="c"># Prints: 1, 6, 11, 16</span></pre><textarea class="pr-ta" spellcheck="false" hidden># range(start, stop, step)
+for x in range(1, 20, 5):
+    print(x)  # Prints: 1, 6, 11, 16
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">1
+6
+11
+16</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># range(start, stop)</span>
+<span class="k">for</span> x <span class="k">in</span> range(2, 6):
+    print(x)  <span class="c"># 2, 3, 4, 5</span>
+
+<span class="c"># range(start, stop, step)</span>
+<span class="k">for</span> x <span class="k">in</span> range(2, 30, 3):
+    print(x)  <span class="c"># 2, 5, 8, 11, 14, 17, 20, 23, 26, 29</span>
+
+<span class="c"># Counting backwards</span>
+<span class="k">for</span> x <span class="k">in</span> range(10, 0, -1):
+    print(x)  <span class="c"># 10, 9, 8, 7, 6, 5, 4, 3, 2, 1</span></pre><textarea class="pr-ta" spellcheck="false" hidden># range(start, stop)
+for x in range(2, 6):
+    print(x)  # 2, 3, 4, 5
+
+# range(start, stop, step)
+for x in range(2, 30, 3):
+    print(x)  # 2, 5, 8, 11, 14, 17, 20, 23, 26, 29
+
+# Counting backwards
+for x in range(10, 0, -1):
+    print(x)  # 10, 9, 8, 7, 6, 5, 4, 3, 2, 1
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">2
+3
+4
+5
+2
+5
+8
+11
+14
+17
+20
+23
+26
+29
+10
+9
+8
+7
+6
+5
+4
+3
+2
+1</pre></div></div><p style="margin-top:12px"><code>range(len(a))</code> gives the indices 0 … len(a) − 1, useful when the position matters:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [12, 5, 6, 10]
+
+<span class="k">for</span> i <span class="k">in</span> range(len(a)):  <span class="c"># 0 to len(a)-1</span>
+    print(a[i])</pre><textarea class="pr-ta" spellcheck="false" hidden>a = [12, 5, 6, 10]
+
+for i in range(len(a)):  # 0 to len(a)-1
+    print(a[i])
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">12
+5
+6
+10</pre></div></div><p style="margin-top:12px">A loop body cannot be empty; <code>pass</code> is a placeholder that does nothing:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Use pass when you need a loop with no content yet</span>
+<span class="k">for</span> x <span class="k">in</span> [0, 1, 2]:
+    <span class="k">pass</span>  <span class="c"># Placeholder for future code</span>
+<span class="c"># This prevents syntax errors when defining empty loops</span></pre><textarea class="pr-ta" spellcheck="false" hidden># Use pass when you need a loop with no content yet
+for x in [0, 1, 2]:
+    pass  # Placeholder for future code
+# This prevents syntax errors when defining empty loops
+</textarea><div class="pr-out" hidden><div class="out-lbl">output</div><pre class="out"></pre></div></div></div>
+    <div class="card pad board"><h4>Which loop when</h4><pre><span class="c"># While loop: when you don't know the number of iterations in advance</span>
+<span class="k">while</span> condition:
+    ...
+
+<span class="c"># For loop: when iterating over a sequence</span>
+<span class="k">for</span> item <span class="k">in</span> sequence:
+    ...
+
+<span class="c"># For loop with range: when you know the number of iterations</span>
+<span class="k">for</span> i <span class="k">in</span> range(n):
+    ...</pre></div>
+  </div>
+</section>
+
+<section class="beat" id="b5">
+  <div class="beat-head">
+    <div class="beat-n">05</div>
+    <div>
+      <h2>Lists — ordered and changeable</h2>
+      <div class="sub"><span>18 min</span> <span>demo: list methods</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Any types, even other lists</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">list1 = [<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>]
+list2 = [1, 5, 10, 20]
+list3 = [<span class="k">True</span>, <span class="k">False</span>, <span class="k">False</span>]
+list4 = [<span class="s">"abc"</span>, 34, <span class="k">True</span>, 40, <span class="s">"name"</span>, [1, 2, 3]]
+
+print(list4[5][2])  <span class="c"># Accessing nested list: 3</span></pre><textarea class="pr-ta" spellcheck="false" hidden>list1 = ["apple", "banana", "cherry"]
+list2 = [1, 5, 10, 20]
+list3 = [True, False, False]
+list4 = ["abc", 34, True, 40, "name", [1, 2, 3]]
+
+print(list4[5][2])  # Accessing nested list: 3
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">3</pre></div></div><p style="margin-top:12px"><code>list4[5]</code> is the inner list <span class="mono">[1, 2, 3]</span>, and <code>[2]</code> takes its third element.</p><p style="margin-top:12px">Indexing and slicing work exactly as for strings — negative indices count from the end:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">thislist = [<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>, <span class="s">"orange"</span>, <span class="s">"kiwi"</span>]
+
+<span class="c"># Negative indexing starts from the end</span>
+print(thislist[-1])  <span class="c"># kiwi (last item)</span>
+print(thislist[-2])  <span class="c"># orange (second from end)</span>
+print(thislist[-3])  <span class="c"># cherry</span></pre><textarea class="pr-ta" spellcheck="false" hidden>thislist = ["apple", "banana", "cherry", "orange", "kiwi"]
+
+# Negative indexing starts from the end
+print(thislist[-1])  # kiwi (last item)
+print(thislist[-2])  # orange (second from end)
+print(thislist[-3])  # cherry
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">kiwi
+orange
+cherry</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">thislist = [<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>, <span class="s">"orange"</span>, <span class="s">"kiwi"</span>, <span class="s">"melon"</span>, <span class="s">"mango"</span>]
+
+<span class="c"># Slicing with step</span>
+print(thislist[::2])    <span class="c"># ['apple', 'cherry', 'kiwi', 'mango'] (every 2nd item)</span>
+print(thislist[1::2])   <span class="c"># ['banana', 'orange', 'melon'] (start at index 1, every 2nd)</span>
+print(thislist[::-1])   <span class="c"># Reverse the list</span>
+print(thislist[1:5:2])  <span class="c"># ['banana', 'orange'] (from index 1 to 5, step 2)</span></pre><textarea class="pr-ta" spellcheck="false" hidden>thislist = ["apple", "banana", "cherry", "orange", "kiwi", "melon", "mango"]
+
+# Slicing with step
+print(thislist[::2])    # ['apple', 'cherry', 'kiwi', 'mango'] (every 2nd item)
+print(thislist[1::2])   # ['banana', 'orange', 'melon'] (start at index 1, every 2nd)
+print(thislist[::-1])   # Reverse the list
+print(thislist[1:5:2])  # ['banana', 'orange'] (from index 1 to 5, step 2)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['apple', 'cherry', 'kiwi', 'mango']
+['banana', 'orange', 'melon']
+['mango', 'melon', 'kiwi', 'orange', 'cherry', 'banana', 'apple']
+['banana', 'orange']</pre></div></div></div>
+    <div class="card pad demo"><h4>Demo · list methods, one call at a time</h4><div class="ctl"><span class="mono" style="color:var(--ink-3)">i</span><input type="text" id="l2i" value="1" style="width:56px" aria-label="index i"><span class="mono" style="color:var(--ink-3)">j</span><input type="text" id="l2j" value="3" style="width:56px" aria-label="index j"><span class="mono" style="color:var(--ink-3)">x</span><input type="text" id="l2x" value="99" style="width:150px" aria-label="value x"></div><div class="ctl"><button data-l2="append">a.append(x)</button><button data-l2="insert">a.insert(i, x)</button><button data-l2="extend">a.extend([x, x])</button><button data-l2="pop">a.pop()</button><button data-l2="popi">a.pop(i)</button><button data-l2="remove">a.remove(x)</button><button data-l2="index">a.index(x)</button><button data-l2="count">a.count(x)</button></div><div class="ctl"><button data-l2="sort">a.sort()</button><button data-l2="reverse">a.reverse()</button><button data-l2="slice">a[i:j] = [x]</button><button data-l2="clear">a.clear()</button><button class="pri" data-l2="alias">b = a</button><button class="pri" data-l2="copy">b = a.copy()</button><button data-l2="reset">Reset</button></div><div style="font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin:10px 0 6px">a</div><div class="cells" id="l2a"></div><div style="font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin:12px 0 6px" id="l2blab">b</div><div class="cells" id="l2b"></div><pre class="out" id="l2log" style="margin-top:12px;min-height:4.5em;max-height:220px;overflow:auto"></pre><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Blue cells changed in the last call. <code>x</code> is read like Python: <span class="mono">99</span> is a number, <span class="mono">kiwi</span> becomes the string <span class="mono">'kiwi'</span>. Press <strong>b = a</strong> and then change <code>a</code>: <code>b</code> changes too, because both names point to the same list. With <strong>b = a.copy()</strong> they are two separate lists.</p></div>
+    <div class="card pad board"><h4>Changing a list</h4><p>Unlike strings, lists can be changed in place. A slice on the left of <code>=</code> replaces that part — the new part may be longer or shorter:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">thislist = [<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>, <span class="s">"orange"</span>, <span class="s">"kiwi"</span>, <span class="s">"mango"</span>]
+
+<span class="c"># Replace multiple items with slicing</span>
+thislist[1:3] = [<span class="s">"blackcurrant"</span>, <span class="s">"watermelon"</span>]
+print(thislist)  <span class="c"># ['apple', 'blackcurrant', 'watermelon', 'orange', 'kiwi', 'mango']</span>
+
+<span class="c"># Replace with more items</span>
+thislist[1:2] = [<span class="s">"grape"</span>, <span class="s">"strawberry"</span>]
+print(thislist)  <span class="c"># ['apple', 'grape', 'strawberry', 'watermelon', 'orange', 'kiwi', 'mango']</span></pre><textarea class="pr-ta" spellcheck="false" hidden>thislist = ["apple", "banana", "cherry", "orange", "kiwi", "mango"]
+
+# Replace multiple items with slicing
+thislist[1:3] = ["blackcurrant", "watermelon"]
+print(thislist)  # ['apple', 'blackcurrant', 'watermelon', 'orange', 'kiwi', 'mango']
+
+# Replace with more items
+thislist[1:2] = ["grape", "strawberry"]
+print(thislist)  # ['apple', 'grape', 'strawberry', 'watermelon', 'orange', 'kiwi', 'mango']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['apple', 'blackcurrant', 'watermelon', 'orange', 'kiwi', 'mango']
+['apple', 'grape', 'strawberry', 'watermelon', 'orange', 'kiwi', 'mango']</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">thislist = [<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>]
+
+<span class="c"># Check if item exists</span>
+<span class="k">if</span> <span class="s">"apple"</span> <span class="k">in</span> thislist:
+    print(<span class="s">"Yes, 'apple' is in the list"</span>)
+
+<span class="k">if</span> <span class="s">"orange"</span> <span class="k">not</span> <span class="k">in</span> thislist:
+    print(<span class="s">"No, 'orange' is not in the list"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>thislist = ["apple", "banana", "cherry"]
+
+# Check if item exists
+if "apple" in thislist:
+    print("Yes, 'apple' is in the list")
+
+if "orange" not in thislist:
+    print("No, 'orange' is not in the list")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Yes, 'apple' is in the list
+No, 'orange' is not in the list</pre></div></div></div>
+    <div class="card pad board"><h4>Methods</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = []
+<span class="k">for</span> x <span class="k">in</span> range(0, 20, 2):
+    a.append(x)
+print(a)
+
+a.pop(1)      <span class="c"># removes the element at index 1 (the 2)</span>
+print(a)
+a.pop(5)      <span class="c"># index 5 of the NEW list (the 12)</span>
+print(a)
+
+print(a.pop())   <span class="c"># no index: removes and returns the last one</span>
+print(a)
+
+a.clear()
+print(a)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = []
+for x in range(0, 20, 2):
+    a.append(x)
+print(a)
+
+a.pop(1)      # removes the element at index 1 (the 2)
+print(a)
+a.pop(5)      # index 5 of the NEW list (the 12)
+print(a)
+
+print(a.pop())   # no index: removes and returns the last one
+print(a)
+
+a.clear()
+print(a)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[0, 2, 4, 6, 8, 10, 12, 14, 16, 18]
+[0, 4, 6, 8, 10, 12, 14, 16, 18]
+[0, 4, 6, 8, 10, 14, 16, 18]
+18
+[0, 4, 6, 8, 10, 14, 16]
+[]</pre></div></div><p style="margin-top:12px"><code>count</code> compares values exactly — the number <code>1</code> and the string <code>"1"</code> are different:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [1, 2, 3, 1, 2, 3, 1, 2, 3]
+a = [1, <span class="s">"abc"</span>, <span class="s">"2"</span>, <span class="s">"1"</span>, <span class="s">"hello"</span>, 2, <span class="s">"1"</span>]
+
+x = a.count(<span class="s">"1"</span>)  <span class="c"># Count occurrences of "1"</span>
+print(x)  <span class="c"># 3</span></pre><textarea class="pr-ta" spellcheck="false" hidden>a = [1, 2, 3, 1, 2, 3, 1, 2, 3]
+a = [1, "abc", "2", "1", "hello", 2, "1"]
+
+x = a.count("1")  # Count occurrences of "1"
+print(x)  # 3
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">2</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [0, 1, 2, 3, 4, 5] * 5
+print(a)  <span class="c"># [0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5, ...]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>a = [0, 1, 2, 3, 4, 5] * 5
+print(a)  # [0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5, ...]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5]</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [1, 2, 3]
+b = [5, 6, 7]
+
+<span class="c"># extend(): Add all elements from another list</span>
+a.extend(b)
+
+<span class="c"># insert(): Add element at specific index</span>
+a.insert(1, <span class="s">"hello"</span>)  <span class="c"># Insert "hello" at index 1</span>
+a.insert(4, <span class="s">"hello"</span>)  <span class="c"># Insert "hello" at index 4</span>
+
+<span class="c"># remove(): Remove first occurrence of value</span>
+a.remove(<span class="s">"hello"</span>)  <span class="c"># Removes first "hello"</span>
+
+<span class="c"># index(): Find index of element</span>
+<span class="c"># p = a.index(6)</span>
+<span class="c"># print(p)</span>
+
+print(a)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = [1, 2, 3]
+b = [5, 6, 7]
+
+# extend(): Add all elements from another list
+a.extend(b)
+
+# insert(): Add element at specific index
+a.insert(1, "hello")  # Insert "hello" at index 1
+a.insert(4, "hello")  # Insert "hello" at index 4
+
+# remove(): Remove first occurrence of value
+a.remove("hello")  # Removes first "hello"
+
+# index(): Find index of element
+# p = a.index(6)
+# print(p)
+
+print(a)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[1, 2, 3, 'hello', 5, 6, 7]</pre></div></div><p style="margin-top:12px"><code>index</code> finds the first position of a value — and raises an error if it is not there:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [1, 2, 3, 5, 6, 7]
+print(a.index(6))
+print(a.index(4))</pre><textarea class="pr-ta" spellcheck="false" hidden>a = [1, 2, 3, 5, 6, 7]
+print(a.index(6))
+print(a.index(4))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">4
+Traceback (most recent call last):
+  File "main.py", line 3, in &lt;module&gt;
+    print(a.index(4))
+          ~~~~~~~^^^
+ValueError: list.index(x): x not in list</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [12, 1, 45, 16, 57]
+
+<span class="c"># sort(): Sort list in ascending order</span>
+<span class="c"># a.sort()</span>
+
+<span class="c"># reverse(): Reverse the list</span>
+a.reverse()
+print(a)  <span class="c"># [57, 16, 45, 1, 12]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>a = [12, 1, 45, 16, 57]
+
+# sort(): Sort list in ascending order
+# a.sort()
+
+# reverse(): Reverse the list
+a.reverse()
+print(a)  # [57, 16, 45, 1, 12]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[57, 16, 45, 1, 12]</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [12, 1, 45, 16, 57]
+a.sort()
+print(a)
+a.sort(reverse=<span class="k">True</span>)
+print(a)
+
+b = [12, 1, 45]
+print(sorted(b), b)   <span class="c"># sorted() returns a new list, b is unchanged</span></pre><textarea class="pr-ta" spellcheck="false" hidden>a = [12, 1, 45, 16, 57]
+a.sort()
+print(a)
+a.sort(reverse=True)
+print(a)
+
+b = [12, 1, 45]
+print(sorted(b), b)   # sorted() returns a new list, b is unchanged
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[1, 12, 16, 45, 57]
+[57, 45, 16, 12, 1]
+[1, 12, 45] [12, 1, 45]</pre></div></div></div>
+    <div class="card pad board"><h4>Two names, one list</h4><p><code>b = a</code> does not copy anything: both names refer to the same list, so a change through one is seen through the other. <code>id()</code> shows it is one object:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [1, 2, 3]  <span class="c"># a points to list [1, 2, 3]</span>
+b = a          <span class="c"># b points to the SAME list</span>
+
+a.append(4)
+b.append(5)
+
+print(hex(id(a)))  <span class="c"># Same memory address</span>
+print(hex(id(b)))  <span class="c"># Same memory address</span>
+
+<span class="c"># Both a and b refer to [1, 2, 3, 4, 5]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>a = [1, 2, 3]  # a points to list [1, 2, 3]
+b = a          # b points to the SAME list
+
+a.append(4)
+b.append(5)
+
+print(hex(id(a)))  # Same memory address
+print(hex(id(b)))  # Same memory address
+
+# Both a and b refer to [1, 2, 3, 4, 5]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">0x10381d640
+0x10381d640</pre></div></div><p style="margin-top:12px"><code>copy()</code> makes a second, independent list:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [1, 2, 3]
+b = a.copy()  <span class="c"># Create a separate copy</span>
+
+a.append(4)
+b.append(5)
+
+print(a)  <span class="c"># [1, 2, 3, 4]</span>
+print(b)  <span class="c"># [1, 2, 3, 5]</span>
+
+print(hex(id(a)))  <span class="c"># Different memory address</span>
+print(hex(id(b)))  <span class="c"># Different memory address</span></pre><textarea class="pr-ta" spellcheck="false" hidden>a = [1, 2, 3]
+b = a.copy()  # Create a separate copy
+
+a.append(4)
+b.append(5)
+
+print(a)  # [1, 2, 3, 4]
+print(b)  # [1, 2, 3, 5]
+
+print(hex(id(a)))  # Different memory address
+print(hex(id(b)))  # Different memory address
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[1, 2, 3, 4]
+[1, 2, 3, 5]
+0x1033ad640
+0x1079d0540</pre></div></div><p style="margin-top:12px"><code>+</code> builds a new list; <code>extend</code> changes the first one:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">list1 = [<span class="s">"a"</span>, <span class="s">"b"</span>, <span class="s">"c"</span>]
+list2 = [1, 2, 3]
+
+<span class="c"># Using + operator</span>
+list3 = list1 + list2
+print(list3)  <span class="c"># ['a', 'b', 'c', 1, 2, 3]</span>
+
+<span class="c"># Using extend() - modifies list1</span>
+list1.extend(list2)
+print(list1)  <span class="c"># ['a', 'b', 'c', 1, 2, 3]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>list1 = ["a", "b", "c"]
+list2 = [1, 2, 3]
+
+# Using + operator
+list3 = list1 + list2
+print(list3)  # ['a', 'b', 'c', 1, 2, 3]
+
+# Using extend() - modifies list1
+list1.extend(list2)
+print(list1)  # ['a', 'b', 'c', 1, 2, 3]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['a', 'b', 'c', 1, 2, 3]
+['a', 'b', 'c', 1, 2, 3]</pre></div></div></div>
+    <div class="card pad board"><h4>The examples as they are in the lecture notes</h4><p>Examples 15 and 19 above were expanded so every step prints; here is the original code.</p><details class="code"><summary>Example 15 — append, pop, clear<span class="lines">13 lines</span></summary><pre>a = []
+
+<span class="c"># append(): Add elements to the end</span>
+<span class="k">for</span> x <span class="k">in</span> range(0, 20, 2):
+    a.append(x)
+
+<span class="c"># pop(): Remove element at index</span>
+a.pop(1)  <span class="c"># Remove element at index 1</span>
+a.pop(5)  <span class="c"># Remove element at index 5</span>
+
+<span class="c"># clear(): Remove all elements</span>
+a.clear()
+print(a)  <span class="c"># []</span></pre></details><div style="margin-top:8px"></div><details class="code"><summary>Example 19 — sort, reverse<span class="lines">8 lines</span></summary><pre>a = [12, 1, 45, 16, 57]
+
+<span class="c"># sort(): Sort list in ascending order</span>
+<span class="c"># a.sort()</span>
+
+<span class="c"># reverse(): Reverse the list</span>
+a.reverse()
+print(a)  <span class="c"># [57, 16, 45, 1, 12]</span></pre></details></div>
+  </div>
+</section>
+
+<section class="beat" id="b6">
+  <div class="beat-head">
+    <div class="beat-n">06</div>
+    <div>
+      <h2>Tuples — lists that cannot change</h2>
+      <div class="sub"><span>7 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Read like a list, never changed</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Creating a tuple</span>
+a = (1, 2, 3, 1)
+
+print(a.count(1))  <span class="c"># Count occurrences: 2</span>
+
+<span class="c"># Iterating over tuple</span>
+<span class="k">for</span> x <span class="k">in</span> a:
+    print(x)
+
+<span class="c"># Tuples are immutable</span>
+<span class="c"># a[0] = 5  # This would raise an error!</span></pre><textarea class="pr-ta" spellcheck="false" hidden># Creating a tuple
+a = (1, 2, 3, 1)
+
+print(a.count(1))  # Count occurrences: 2
+
+# Iterating over tuple
+for x in a:
+    print(x)
+
+# Tuples are immutable
+# a[0] = 5  # This would raise an error!
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">2
+1
+2
+3
+1</pre></div></div><p style="margin-top:12px">Trying to change an element is an error:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># a = [1, 2, 3, 1] # list</span>
+a = (1, 2, 3, 1) <span class="c"># tuple</span>
+a[1] = <span class="s">"hello"</span>
+print(a)</pre><textarea class="pr-ta" spellcheck="false" hidden># a = [1, 2, 3, 1] # list
+a = (1, 2, 3, 1) # tuple
+a[1] = "hello"
+print(a)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Traceback (most recent call last):
+  File "main.py", line 3, in &lt;module&gt;
+    a[1] = "hello"
+    ~^^^
+TypeError: 'tuple' object does not support item assignment</pre></div></div><p style="margin-top:12px">A tuple of one element needs a comma — the brackets alone are just grouping:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Correct: This is a tuple</span>
+thistuple = (<span class="s">"apple"</span>,)  <span class="c"># Note the comma!</span>
+print(type(thistuple))  <span class="c"># &lt;class 'tuple'&gt;</span>
+
+<span class="c"># Wrong: This is NOT a tuple, it's a string</span>
+thistuple = (<span class="s">"apple"</span>)
+print(type(thistuple))  <span class="c"># &lt;class 'str'&gt;</span></pre><textarea class="pr-ta" spellcheck="false" hidden># Correct: This is a tuple
+thistuple = ("apple",)  # Note the comma!
+print(type(thistuple))  # &lt;class 'tuple'&gt;
+
+# Wrong: This is NOT a tuple, it's a string
+thistuple = ("apple")
+print(type(thistuple))  # &lt;class 'str'&gt;
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">&lt;class 'tuple'&gt;
+&lt;class 'str'&gt;</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">thistuple = (<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>, <span class="s">"orange"</span>, <span class="s">"kiwi"</span>, <span class="s">"melon"</span>, <span class="s">"mango"</span>)
+
+<span class="c"># Positive indexing</span>
+print(thistuple[1])   <span class="c"># banana</span>
+print(thistuple[2])   <span class="c"># cherry</span>
+
+<span class="c"># Negative indexing</span>
+print(thistuple[-1])  <span class="c"># mango</span>
+print(thistuple[-2])  <span class="c"># melon</span>
+
+<span class="c"># Slicing</span>
+print(thistuple[2:5])   <span class="c"># ('cherry', 'orange', 'kiwi')</span>
+print(thistuple[-4:-1]) <span class="c"># ('orange', 'kiwi', 'melon')</span>
+print(thistuple[:3])    <span class="c"># ('apple', 'banana', 'cherry')</span></pre><textarea class="pr-ta" spellcheck="false" hidden>thistuple = ("apple", "banana", "cherry", "orange", "kiwi", "melon", "mango")
+
+# Positive indexing
+print(thistuple[1])   # banana
+print(thistuple[2])   # cherry
+
+# Negative indexing
+print(thistuple[-1])  # mango
+print(thistuple[-2])  # melon
+
+# Slicing
+print(thistuple[2:5])   # ('cherry', 'orange', 'kiwi')
+print(thistuple[-4:-1]) # ('orange', 'kiwi', 'melon')
+print(thistuple[:3])    # ('apple', 'banana', 'cherry')
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">banana
+cherry
+mango
+melon
+('cherry', 'orange', 'kiwi')
+('orange', 'kiwi', 'melon')
+('apple', 'banana', 'cherry')</pre></div></div></div>
+    <div class="card pad board"><h4>Unpacking, + and *</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">fruits = (<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>)
+
+<span class="c"># Unpacking into variables</span>
+(green, yellow, red) = fruits
+
+print(green)   <span class="c"># apple</span>
+print(yellow)  <span class="c"># banana</span>
+print(red)     <span class="c"># cherry</span>
+
+<span class="c"># Unpacking with * (asterisk)</span>
+fruits = (<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>, <span class="s">"strawberry"</span>, <span class="s">"raspberry"</span>)
+(green, yellow, *red) = fruits
+
+print(green)   <span class="c"># apple</span>
+print(yellow)  <span class="c"># banana</span>
+print(red)     <span class="c"># ['cherry', 'strawberry', 'raspberry'] (list!)</span></pre><textarea class="pr-ta" spellcheck="false" hidden>fruits = ("apple", "banana", "cherry")
+
+# Unpacking into variables
+(green, yellow, red) = fruits
+
+print(green)   # apple
+print(yellow)  # banana
+print(red)     # cherry
+
+# Unpacking with * (asterisk)
+fruits = ("apple", "banana", "cherry", "strawberry", "raspberry")
+(green, yellow, *red) = fruits
+
+print(green)   # apple
+print(yellow)  # banana
+print(red)     # ['cherry', 'strawberry', 'raspberry'] (list!)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">apple
+banana
+cherry
+apple
+banana
+['cherry', 'strawberry', 'raspberry']</pre></div></div><p style="margin-top:12px">The starred name collects everything that is left — as a <strong>list</strong>.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Concatenation</span>
+tuple1 = (<span class="s">"a"</span>, <span class="s">"b"</span>, <span class="s">"c"</span>)
+tuple2 = (1, 2, 3)
+tuple3 = tuple1 + tuple2
+print(tuple3)  <span class="c"># ('a', 'b', 'c', 1, 2, 3)</span>
+
+<span class="c"># Multiplication</span>
+fruits = (<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>)
+mytuple = fruits * 2
+print(mytuple)  <span class="c"># ('apple', 'banana', 'cherry', 'apple', 'banana', 'cherry')</span></pre><textarea class="pr-ta" spellcheck="false" hidden># Concatenation
+tuple1 = ("a", "b", "c")
+tuple2 = (1, 2, 3)
+tuple3 = tuple1 + tuple2
+print(tuple3)  # ('a', 'b', 'c', 1, 2, 3)
+
+# Multiplication
+fruits = ("apple", "banana", "cherry")
+mytuple = fruits * 2
+print(mytuple)  # ('apple', 'banana', 'cherry', 'apple', 'banana', 'cherry')
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">('a', 'b', 'c', 1, 2, 3)
+('apple', 'banana', 'cherry', 'apple', 'banana', 'cherry')</pre></div></div></div>
+    <div class="card pad board"><h4>When to use a tuple</h4><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li>data that should not change — coordinates, an RGB colour;</li><li>dictionary keys — a list cannot be a key, a tuple can;</li><li>returning several values from a function;</li><li>slightly faster than a list.</li></ul></div>
+  </div>
+</section>
+
+<section class="beat" id="b7">
+  <div class="beat-head">
+    <div class="beat-n">07</div>
+    <div>
+      <h2>List comprehensions</h2>
+      <div class="sub"><span>10 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>A loop that builds a list, in one line</h4><p><span class="mono">[<em>expression</em> for <em>x</em> in <em>sequence</em> if <em>condition</em>]</span> — the same as an empty list plus <code>append</code> in a loop.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Traditional way</span>
+<span class="c"># for i in range(5):</span>
+<span class="c">#     print(i)</span>
+
+<span class="c"># List comprehension with condition</span>
+a = [i <span class="k">for</span> i <span class="k">in</span> range(10) <span class="k">if</span> i % 2 == 0]
+print(a)  <span class="c"># [0, 2, 4, 6, 8]</span></pre><textarea class="pr-ta" spellcheck="false" hidden># Traditional way
+# for i in range(5):
+#     print(i)
+
+# List comprehension with condition
+a = [i for i in range(10) if i % 2 == 0]
+print(a)  # [0, 2, 4, 6, 8]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[0, 2, 4, 6, 8]</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Input: 1 2 3.3</span>
+a = [float(n) <span class="k">for</span> n <span class="k">in</span> input().split()]
+b = [a[i] ** 2 <span class="k">for</span> i <span class="k">in</span> range(len(a))]
+
+print(a)  <span class="c"># [1.0, 2.0, 3.3]</span>
+print(b)  <span class="c"># [1.0, 4.0, 10.89]</span></pre><textarea class="pr-ta" spellcheck="false" hidden># Input: 1 2 3.3
+a = [float(n) for n in input().split()]
+b = [a[i] ** 2 for i in range(len(a))]
+
+print(a)  # [1.0, 2.0, 3.3]
+print(b)  # [1.0, 4.0, 10.89]
+</textarea><div class="pr-in"><div class="out-lbl">input</div><textarea class="pr-stdin" spellcheck="false" rows="1">1 2 3.3</textarea></div><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[1.0, 2.0, 3.3]
+[1.0, 4.0, 10.889999999999999]</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [1, 2, 3]
+b = [4, 5, 6]
+
+<span class="c"># Element-wise multiplication</span>
+c = [a[i] * b[i] <span class="k">for</span> i <span class="k">in</span> range(len(a))]
+
+<span class="c"># Equivalent to:</span>
+<span class="c"># c = []</span>
+<span class="c"># for i in range(len(a)):</span>
+<span class="c">#     c.append(a[i] * b[i])</span>
+
+print(c)  <span class="c"># [4, 10, 18]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>a = [1, 2, 3]
+b = [4, 5, 6]
+
+# Element-wise multiplication
+c = [a[i] * b[i] for i in range(len(a))]
+
+# Equivalent to:
+# c = []
+# for i in range(len(a)):
+#     c.append(a[i] * b[i])
+
+print(c)  # [4, 10, 18]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[4, 10, 18]</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">fruits = [<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>]
+
+<span class="c"># Convert to uppercase</span>
+newlist = [x.upper() <span class="k">for</span> x <span class="k">in</span> fruits]
+print(newlist)  <span class="c"># ['APPLE', 'BANANA', 'CHERRY']</span>
+
+<span class="c"># Get lengths</span>
+lengths = [len(x) <span class="k">for</span> x <span class="k">in</span> fruits]
+print(lengths)  <span class="c"># [5, 6, 6]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>fruits = ["apple", "banana", "cherry"]
+
+# Convert to uppercase
+newlist = [x.upper() for x in fruits]
+print(newlist)  # ['APPLE', 'BANANA', 'CHERRY']
+
+# Get lengths
+lengths = [len(x) for x in fruits]
+print(lengths)  # [5, 6, 6]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['APPLE', 'BANANA', 'CHERRY']
+[5, 6, 6]</pre></div></div></div>
+    <div class="card pad board"><h4>Filter or choose: where the if goes</h4><p>An <code>if</code> at the end <strong>filters</strong> — it decides which elements are kept. An <code>if … else</code> before <code>for</code> <strong>chooses</strong> the value for every element.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">fruits = [<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>, <span class="s">"kiwi"</span>, <span class="s">"mango"</span>]
+
+<span class="c"># Replace 'banana' with 'orange', keep others</span>
+newlist = [x <span class="k">if</span> x != <span class="s">"banana"</span> <span class="k">else</span> <span class="s">"orange"</span> <span class="k">for</span> x <span class="k">in</span> fruits]
+print(newlist)  <span class="c"># ['apple', 'orange', 'cherry', 'kiwi', 'mango']</span>
+
+<span class="c"># Set all values to same</span>
+newlist = [<span class="s">'hello'</span> <span class="k">for</span> x <span class="k">in</span> fruits]
+print(newlist)  <span class="c"># ['hello', 'hello', 'hello', 'hello', 'hello']</span></pre><textarea class="pr-ta" spellcheck="false" hidden>fruits = ["apple", "banana", "cherry", "kiwi", "mango"]
+
+# Replace 'banana' with 'orange', keep others
+newlist = [x if x != "banana" else "orange" for x in fruits]
+print(newlist)  # ['apple', 'orange', 'cherry', 'kiwi', 'mango']
+
+# Set all values to same
+newlist = ['hello' for x in fruits]
+print(newlist)  # ['hello', 'hello', 'hello', 'hello', 'hello']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['apple', 'orange', 'cherry', 'kiwi', 'mango']
+['hello', 'hello', 'hello', 'hello', 'hello']</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Filter and transform</span>
+fruits = [<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>, <span class="s">"kiwi"</span>, <span class="s">"mango"</span>]
+newlist = [x.upper() <span class="k">for</span> x <span class="k">in</span> fruits <span class="k">if</span> <span class="s">"a"</span> <span class="k">in</span> x]
+print(newlist)  <span class="c"># ['APPLE', 'BANANA', 'MANGO']</span>
+
+<span class="c"># Nested list comprehension - creating multiplication table</span>
+matrix = [[i * j <span class="k">for</span> j <span class="k">in</span> range(1, 4)] <span class="k">for</span> i <span class="k">in</span> range(1, 4)]
+print(matrix)  <span class="c"># [[1, 2, 3], [2, 4, 6], [3, 6, 9]]</span></pre><textarea class="pr-ta" spellcheck="false" hidden># Filter and transform
+fruits = ["apple", "banana", "cherry", "kiwi", "mango"]
+newlist = [x.upper() for x in fruits if "a" in x]
+print(newlist)  # ['APPLE', 'BANANA', 'MANGO']
+
+# Nested list comprehension - creating multiplication table
+matrix = [[i * j for j in range(1, 4)] for i in range(1, 4)]
+print(matrix)  # [[1, 2, 3], [2, 4, 6], [3, 6, 9]]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['APPLE', 'BANANA', 'MANGO']
+[[1, 2, 3], [2, 4, 6], [3, 6, 9]]</pre></div></div><p style="margin-top:12px">A filter cannot have <code>else</code>, and a choice must have it. This line from the practice session mixes the two:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [x <span class="k">if</span> x % 2 == 0 <span class="k">for</span> x <span class="k">in</span> range(20)]
+print(a)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = [x if x % 2 == 0 for x in range(20)]
+print(a)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">  File "main.py", line 1
+    a = [x if x % 2 == 0 for x in range(20)]
+         ^^^^^^^^^^^^^^^
+SyntaxError: expected 'else' after 'if' expression</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [x <span class="k">for</span> x <span class="k">in</span> range(20) <span class="k">if</span> x % 2 == 0]        <span class="c"># filter: if at the end</span>
+print(a)
+b = [x <span class="k">if</span> x % 2 == 0 <span class="k">else</span> -x <span class="k">for</span> x <span class="k">in</span> range(10)] <span class="c"># choose: if ... else before for</span>
+print(b)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = [x for x in range(20) if x % 2 == 0]        # filter: if at the end
+print(a)
+b = [x if x % 2 == 0 else -x for x in range(10)] # choose: if ... else before for
+print(b)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[0, 2, 4, 6, 8, 10, 12, 14, 16, 18]
+[0, -1, 2, -3, 4, -5, 6, -7, 8, -9]</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b8">
+  <div class="beat-head">
+    <div class="beat-n">08</div>
+    <div>
+      <h2>Sets — unique elements, fast membership</h2>
+      <div class="sub"><span>10 min</span> <span>demo: set operations</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Duplicates disappear</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Creating a set</span>
+a = set()
+a.add(1)
+a.add(2)
+a.add(1)  <span class="c"># Duplicate, won't be added</span>
+a.add(3)
+
+<span class="c"># Iterating over set</span>
+<span class="c"># for x in a:</span>
+<span class="c">#     print(x)</span>
+
+<span class="c"># Membership testing</span>
+<span class="k">if</span> 4 <span class="k">in</span> a:
+    print(<span class="s">"YES"</span>)
+<span class="k">else</span>:
+    print(<span class="s">"NO"</span>)  <span class="c"># This will print</span></pre><textarea class="pr-ta" spellcheck="false" hidden># Creating a set
+a = set()
+a.add(1)
+a.add(2)
+a.add(1)  # Duplicate, won't be added
+a.add(3)
+
+# Iterating over set
+# for x in a:
+#     print(x)
+
+# Membership testing
+if 4 in a:
+    print("YES")
+else:
+    print("NO")  # This will print
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">NO</pre></div></div><p style="margin-top:12px"><code>remove</code> raises an error if the element is missing; <code>discard</code> does not. <code>try / except</code> catches the error so the program goes on:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">set1 = set()
+set1.add(1)
+set1.add(2)
+set1.add(3)
+
+<span class="k">try</span>:
+    set1.remove(10)  <span class="c"># Raises error if element doesn't exist</span>
+<span class="k">except</span> Exception <span class="k">as</span> e:
+    print(<span class="s">"Error: "</span> + str(e))
+
+print(set1)
+print(<span class="s">"hello world"</span>)
+
+<span class="c"># Alternative: use discard() which doesn't raise error</span>
+<span class="c"># set1.discard(10)  # Safe removal</span></pre><textarea class="pr-ta" spellcheck="false" hidden>set1 = set()
+set1.add(1)
+set1.add(2)
+set1.add(3)
+
+try:
+    set1.remove(10)  # Raises error if element doesn't exist
+except Exception as e:
+    print("Error: " + str(e))
+
+print(set1)
+print("hello world")
+
+# Alternative: use discard() which doesn't raise error
+# set1.discard(10)  # Safe removal
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Error: 10
+{1, 2, 3}
+hello world</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">thisset = {<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>}
+
+<span class="c"># remove() raises error if item doesn't exist</span>
+<span class="k">try</span>:
+    thisset.remove(<span class="s">"orange"</span>)
+<span class="k">except</span> KeyError:
+    print(<span class="s">"'orange' not found!"</span>)
+
+<span class="c"># discard() does NOT raise error if item doesn't exist</span>
+thisset.discard(<span class="s">"orange"</span>)  <span class="c"># No error - safe to use</span>
+thisset.discard(<span class="s">"banana"</span>)  <span class="c"># Removes banana</span>
+print(thisset)</pre><textarea class="pr-ta" spellcheck="false" hidden>thisset = {"apple", "banana", "cherry"}
+
+# remove() raises error if item doesn't exist
+try:
+    thisset.remove("orange")
+except KeyError:
+    print("'orange' not found!")
+
+# discard() does NOT raise error if item doesn't exist
+thisset.discard("orange")  # No error - safe to use
+thisset.discard("banana")  # Removes banana
+print(thisset)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">'orange' not found!
+{'apple', 'cherry'}</pre></div></div></div>
+    <div class="card pad demo"><h4>Demo · set operations</h4><div class="ctl"><span class="mono" style="color:var(--accent)">A =</span><input type="text" id="s2a" value="1, 2, 3, 5" style="flex:1 1 160px" aria-label="set A"><span class="mono" style="color:var(--prime)">B =</span><input type="text" id="s2b" value="2, 3, 4" style="flex:1 1 160px" aria-label="set B"></div><div class="ctl"><div class="seg" id="s2op"><button data-op="or" class="on">A | B</button><button data-op="and">A &amp; B</button><button data-op="sub">A - B</button><button data-op="bsub">B - A</button><button data-op="xor">A ^ B</button></div></div><svg id="s2svg" viewBox="0 0 480 230" style="width:100%;max-width:520px;height:auto;display:block;margin:6px auto"></svg><div class="log" id="s2log" style="white-space:pre-line"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Each element is drawn once, in the part of the picture it belongs to. The shaded part is the result. Type the same value twice — a set keeps only one copy.</p></div>
+    <div class="card pad board"><h4>Operations in code</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">set1 = set([1, 2, 3, 5])
+set2 = set([2, 3, 4])
+set3 = set([3, 4, 5, 6])
+
+print(set1.union(set2, set3))          <span class="c"># all unique elements</span>
+print(set1.union([10, 20, 1, 2]))      <span class="c"># union with a list</span>
+print(set1.intersection(set2, set3))   <span class="c"># common elements</span>
+print(set1.difference(set2))           <span class="c"># in set1 but not in set2</span>
+
+print(set1 | set2, set1 &amp; set2, set1 - set2, set1 ^ set2)</pre><textarea class="pr-ta" spellcheck="false" hidden>set1 = set([1, 2, 3, 5])
+set2 = set([2, 3, 4])
+set3 = set([3, 4, 5, 6])
+
+print(set1.union(set2, set3))          # all unique elements
+print(set1.union([10, 20, 1, 2]))      # union with a list
+print(set1.intersection(set2, set3))   # common elements
+print(set1.difference(set2))           # in set1 but not in set2
+
+print(set1 | set2, set1 &amp; set2, set1 - set2, set1 ^ set2)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{1, 2, 3, 4, 5, 6}
+{1, 2, 3, 5, 10, 20}
+{3}
+{1, 5}
+{1, 2, 3, 4, 5} {2, 3} {1, 5} {1, 4, 5}</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">set1 = set([1, 2, 3, 5])
+set2 = set([2, 3, 4])
+set3 = set([3, 4, 5, 6])
+
+<span class="c"># Union: all unique elements</span>
+<span class="c"># print(set1.union(set2, set3))  # {1, 2, 3, 4, 5, 6}</span>
+
+<span class="c"># Union with list</span>
+<span class="c"># print(set1.union([10, 20, 1, 2]))  # {1, 2, 3, 5, 10, 20}</span>
+
+<span class="c"># Intersection: common elements</span>
+<span class="c"># print(set1.intersection(set2, set3))  # {3}</span>
+
+<span class="c"># Difference: elements in set1 but not in others</span>
+<span class="c"># print(set1.difference(set2))  # {1, 5}</span>
+
+<span class="c"># Using operators</span>
+print(set1 - set2 - set3)  <span class="c"># {1}</span></pre><textarea class="pr-ta" spellcheck="false" hidden>set1 = set([1, 2, 3, 5])
+set2 = set([2, 3, 4])
+set3 = set([3, 4, 5, 6])
+
+# Union: all unique elements
+# print(set1.union(set2, set3))  # {1, 2, 3, 4, 5, 6}
+
+# Union with list
+# print(set1.union([10, 20, 1, 2]))  # {1, 2, 3, 5, 10, 20}
+
+# Intersection: common elements
+# print(set1.intersection(set2, set3))  # {3}
+
+# Difference: elements in set1 but not in others
+# print(set1.difference(set2))  # {1, 5}
+
+# Using operators
+print(set1 - set2 - set3)  # {1}
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{1}</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">x = {<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>}
+y = {<span class="s">"google"</span>, <span class="s">"microsoft"</span>, <span class="s">"apple"</span>}
+
+<span class="c"># Elements in either set, but NOT in both</span>
+z = x.symmetric_difference(y)
+print(z)  <span class="c"># {'google', 'microsoft', 'banana', 'cherry'}</span>
+
+<span class="c"># Using ^ operator</span>
+z = x ^ y
+print(z)  <span class="c"># Same result</span></pre><textarea class="pr-ta" spellcheck="false" hidden>x = {"apple", "banana", "cherry"}
+y = {"google", "microsoft", "apple"}
+
+# Elements in either set, but NOT in both
+z = x.symmetric_difference(y)
+print(z)  # {'google', 'microsoft', 'banana', 'cherry'}
+
+# Using ^ operator
+z = x ^ y
+print(z)  # Same result
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{'cherry', 'google', 'microsoft', 'banana'}
+{'cherry', 'google', 'microsoft', 'banana'}</pre></div></div><div class="tw"><table><thead><tr><th>Method</th><th>Operator</th><th>Result</th></tr></thead><tbody><tr><td class="k"><code>union()</code></td><td><code>|</code></td><td>everything from both</td></tr><tr><td class="k"><code>intersection()</code></td><td><code>&amp;</code></td><td>only common elements</td></tr><tr><td class="k"><code>difference()</code></td><td><code>-</code></td><td>in the first but not in the second</td></tr><tr><td class="k"><code>symmetric_difference()</code></td><td><code>^</code></td><td>in exactly one of them</td></tr><tr><td class="k"><code>update()</code></td><td><code>|=</code></td><td>add everything from another collection</td></tr></tbody></table></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">thisset = {<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>}
+tropical = {<span class="s">"pineapple"</span>, <span class="s">"mango"</span>, <span class="s">"papaya"</span>}
+
+<span class="c"># Add all elements from tropical to thisset</span>
+thisset.update(tropical)
+print(thisset)  <span class="c"># {'apple', 'banana', 'cherry', 'pineapple', 'mango', 'papaya'}</span>
+
+<span class="c"># update() can also take lists, tuples, etc.</span>
+thisset.update([1, 2, 3])
+print(thisset)</pre><textarea class="pr-ta" spellcheck="false" hidden>thisset = {"apple", "banana", "cherry"}
+tropical = {"pineapple", "mango", "papaya"}
+
+# Add all elements from tropical to thisset
+thisset.update(tropical)
+print(thisset)  # {'apple', 'banana', 'cherry', 'pineapple', 'mango', 'papaya'}
+
+# update() can also take lists, tuples, etc.
+thisset.update([1, 2, 3])
+print(thisset)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{'apple', 'banana', 'pineapple', 'cherry', 'mango', 'papaya'}
+{1, 2, 3, 'banana', 'mango', 'papaya', 'apple', 'cherry', 'pineapple'}</pre></div></div></div>
+    <div class="card pad board"><h4>True is 1, False is 0</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">thisset = {<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>, <span class="k">True</span>, 1, 2}
+print(thisset)  <span class="c"># {True, 2, 'cherry', 'apple', 'banana'}</span>
+<span class="c"># Notice: only one True/1 appears!</span>
+
+thisset2 = {<span class="k">False</span>, 0, <span class="s">"hello"</span>}
+print(thisset2)  <span class="c"># {False, 'hello'}</span>
+<span class="c"># Notice: False and 0 are also treated as duplicates</span></pre><textarea class="pr-ta" spellcheck="false" hidden>thisset = {"apple", "banana", "cherry", True, 1, 2}
+print(thisset)  # {True, 2, 'cherry', 'apple', 'banana'}
+# Notice: only one True/1 appears!
+
+thisset2 = {False, 0, "hello"}
+print(thisset2)  # {False, 'hello'}
+# Notice: False and 0 are also treated as duplicates
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{True, 2, 'cherry', 'apple', 'banana'}
+{False, 'hello'}</pre></div></div><p style="margin-top:12px"><code>True == 1</code> and <code>False == 0</code> in Python, so a set treats them as the same element and keeps the one that came first. A set has no order: the order of elements in its output can differ from run to run.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b9">
+  <div class="beat-head">
+    <div class="beat-n">09</div>
+    <div>
+      <h2>Dictionaries — key → value</h2>
+      <div class="sub"><span>12 min</span> <span>demo: counting</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Three ways to make one</h4><p>A dictionary maps keys to values. It is changeable, keys are unique, and since Python 3.7 it keeps the order in which keys were added.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Method 1: Literal notation</span>
+<span class="c"># a = {</span>
+<span class="c">#     'id': "21BD021315",</span>
+<span class="c">#     'name': 'Student 1',</span>
+<span class="c">#     'age': 18,</span>
+<span class="c">#     'gpa': 4.0</span>
+<span class="c"># }</span>
+
+<span class="c"># Method 2: Using dict() constructor</span>
+<span class="c"># a = dict(id='21BD021315', name='Student 1', age=18, gpa=4.0)</span>
+
+<span class="c"># Method 3: Empty dict and adding keys</span>
+a = dict()
+a[<span class="s">'id'</span>] = <span class="s">'21BD021315'</span>
+a[<span class="s">'name'</span>] = <span class="s">'Student 1'</span>
+
+print(a[<span class="s">'name'</span>])  <span class="c"># Student 1</span></pre><textarea class="pr-ta" spellcheck="false" hidden># Method 1: Literal notation
+# a = {
+#     'id': "21BD021315",
+#     'name': 'Student 1',
+#     'age': 18,
+#     'gpa': 4.0
+# }
+
+# Method 2: Using dict() constructor
+# a = dict(id='21BD021315', name='Student 1', age=18, gpa=4.0)
+
+# Method 3: Empty dict and adding keys
+a = dict()
+a['id'] = '21BD021315'
+a['name'] = 'Student 1'
+
+print(a['name'])  # Student 1
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Student 1</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = {
+    <span class="s">'id'</span>: <span class="s">"21BD021315"</span>,
+    <span class="s">'name'</span>: <span class="s">'Student 1'</span>,
+    <span class="s">'age'</span>: 18,
+    <span class="s">'gpa'</span>: 4.0
+}
+b = dict(id=<span class="s">'21BD021315'</span>, name=<span class="s">'Student 1'</span>, age=18, gpa=4.0)
+print(a == b)
+print(a)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = {
+    'id': "21BD021315",
+    'name': 'Student 1',
+    'age': 18,
+    'gpa': 4.0
+}
+b = dict(id='21BD021315', name='Student 1', age=18, gpa=4.0)
+print(a == b)
+print(a)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">True
+{'id': '21BD021315', 'name': 'Student 1', 'age': 18, 'gpa': 4.0}</pre></div></div></div>
+    <div class="card pad demo"><h4>Demo · counting words with a dictionary</h4><div class="ctl"><input type="text" id="d2w" value="hello world abc hello world hello" style="flex:1 1 260px" aria-label="words"></div><div class="ctl"><div class="seg" id="d2mode"><button data-m="if" class="on">if s not in d</button><button data-m="get">d.get(s, 0)</button></div><button class="pri" id="d2play">▶ Play</button><button id="d2back">‹ Back</button><button id="d2step">Step ›</button><button id="d2reset">Reset</button></div><div class="cells" id="d2words" style="margin:10px 0"></div><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start"><pre id="d2code" style="flex:1 1 260px;margin:0"></pre><div style="flex:1 1 200px" id="d2dict"></div></div><div class="log" id="d2log" style="white-space:pre-line;margin-top:10px;min-height:2.8em"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">The highlighted line is the one being executed. A key appears in the dictionary the first time its word is seen; after that only its value grows.</p></div>
+    <div class="card pad board"><h4>Counting in code</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [<span class="s">'hello'</span>, <span class="s">'world'</span>, <span class="s">'abc'</span>, <span class="s">'hello'</span>, <span class="s">'world'</span>, <span class="s">'hello'</span>]
+
+<span class="c"># Counting occurrences using dictionary</span>
+d = dict()
+
+<span class="k">for</span> s <span class="k">in</span> a:
+    <span class="k">if</span> s <span class="k">not</span> <span class="k">in</span> d:
+        d[s] = 0
+    d[s] += 1
+
+<span class="c"># Iterating over keys</span>
+<span class="k">for</span> key <span class="k">in</span> d:
+    print(key, d[key])
+
+<span class="c"># Dictionary methods</span>
+<span class="c"># d.pop('hello')  # Remove key</span>
+<span class="c"># print(d.keys())    # Get all keys</span>
+<span class="c"># print(d.values())  # Get all values</span>
+<span class="c"># print(d.items())   # Get all key-value pairs</span>
+
+<span class="c"># Iterating over items</span>
+<span class="k">for</span> key, value <span class="k">in</span> d.items():
+    print(<span class="s">f'{key} ---&gt; {value}'</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = ['hello', 'world', 'abc', 'hello', 'world', 'hello']
+
+# Counting occurrences using dictionary
+d = dict()
+
+for s in a:
+    if s not in d:
+        d[s] = 0
+    d[s] += 1
+
+# Iterating over keys
+for key in d:
+    print(key, d[key])
+
+# Dictionary methods
+# d.pop('hello')  # Remove key
+# print(d.keys())    # Get all keys
+# print(d.values())  # Get all values
+# print(d.items())   # Get all key-value pairs
+
+# Iterating over items
+for key, value in d.items():
+    print(f'{key} ---&gt; {value}')
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">hello 3
+world 2
+abc 1
+hello ---&gt; 3
+world ---&gt; 2
+abc ---&gt; 1</pre></div></div><p style="margin-top:12px">The same count with <code>get</code> — it returns 0 for a word not seen yet:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [<span class="s">'hello'</span>, <span class="s">'world'</span>, <span class="s">'abc'</span>, <span class="s">'hello'</span>, <span class="s">'world'</span>, <span class="s">'hello'</span>]
+d = {}
+<span class="k">for</span> s <span class="k">in</span> a:
+    d[s] = d.get(s, 0) + 1
+print(d)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = ['hello', 'world', 'abc', 'hello', 'world', 'hello']
+d = {}
+for s in a:
+    d[s] = d.get(s, 0) + 1
+print(d)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{'hello': 3, 'world': 2, 'abc': 1}</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">d = {<span class="s">'hello'</span>: 3, <span class="s">'world'</span>: 2, <span class="s">'abc'</span>: 1}
+print(d.keys())
+print(d.values())
+print(d.items())
+print(d.pop(<span class="s">'hello'</span>), d)
+print(len(d), <span class="s">'abc'</span> <span class="k">in</span> d, 3 <span class="k">in</span> d)   <span class="c"># in looks at the keys</span></pre><textarea class="pr-ta" spellcheck="false" hidden>d = {'hello': 3, 'world': 2, 'abc': 1}
+print(d.keys())
+print(d.values())
+print(d.items())
+print(d.pop('hello'), d)
+print(len(d), 'abc' in d, 3 in d)   # in looks at the keys
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">dict_keys(['hello', 'world', 'abc'])
+dict_values([3, 2, 1])
+dict_items([('hello', 3), ('world', 2), ('abc', 1)])
+3 {'world': 2, 'abc': 1}
+2 True False</pre></div></div></div>
+    <div class="card pad board"><h4>Reading safely, changing, merging</h4><p>A missing key in square brackets is an error:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">thisdict = {<span class="s">"brand"</span>: <span class="s">"Ford"</span>, <span class="s">"model"</span>: <span class="s">"Mustang"</span>, <span class="s">"year"</span>: 1964}
+print(thisdict[<span class="s">"price"</span>])</pre><textarea class="pr-ta" spellcheck="false" hidden>thisdict = {"brand": "Ford", "model": "Mustang", "year": 1964}
+print(thisdict["price"])
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Traceback (most recent call last):
+  File "main.py", line 2, in &lt;module&gt;
+    print(thisdict["price"])
+          ~~~~~~~~^^^^^^^^^
+KeyError: 'price'</pre></div></div><p style="margin-top:12px"><code>get(key, default)</code> returns the default instead:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">thisdict = {<span class="s">"brand"</span>: <span class="s">"Ford"</span>, <span class="s">"model"</span>: <span class="s">"Mustang"</span>, <span class="s">"year"</span>: 1964}
+
+<span class="c"># Access with bracket notation</span>
+x = thisdict[<span class="s">"model"</span>]
+print(x)  <span class="c"># Mustang</span>
+
+<span class="c"># Access with get() - safer!</span>
+x = thisdict.get(<span class="s">"model"</span>)
+print(x)  <span class="c"># Mustang</span>
+
+<span class="c"># Benefit: get() doesn't raise error if key doesn't exist</span>
+<span class="c"># thisdict["price"]  # This would raise KeyError!</span>
+x = thisdict.get(<span class="s">"price"</span>, <span class="s">"Not found"</span>)
+print(x)  <span class="c"># Not found</span></pre><textarea class="pr-ta" spellcheck="false" hidden>thisdict = {"brand": "Ford", "model": "Mustang", "year": 1964}
+
+# Access with bracket notation
+x = thisdict["model"]
+print(x)  # Mustang
+
+# Access with get() - safer!
+x = thisdict.get("model")
+print(x)  # Mustang
+
+# Benefit: get() doesn't raise error if key doesn't exist
+# thisdict["price"]  # This would raise KeyError!
+x = thisdict.get("price", "Not found")
+print(x)  # Not found
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Mustang
+Mustang
+Not found</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">thisdict = {<span class="s">"brand"</span>: <span class="s">"Ford"</span>, <span class="s">"model"</span>: <span class="s">"Mustang"</span>, <span class="s">"year"</span>: 1964}
+
+<span class="c"># Changing values</span>
+thisdict[<span class="s">"year"</span>] = 2018
+print(thisdict)
+
+<span class="c"># Adding new items</span>
+thisdict[<span class="s">"color"</span>] = <span class="s">"red"</span>
+print(thisdict)  <span class="c"># {'brand': 'Ford', 'model': 'Mustang', 'year': 2018, 'color': 'red'}</span></pre><textarea class="pr-ta" spellcheck="false" hidden>thisdict = {"brand": "Ford", "model": "Mustang", "year": 1964}
+
+# Changing values
+thisdict["year"] = 2018
+print(thisdict)
+
+# Adding new items
+thisdict["color"] = "red"
+print(thisdict)  # {'brand': 'Ford', 'model': 'Mustang', 'year': 2018, 'color': 'red'}
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{'brand': 'Ford', 'model': 'Mustang', 'year': 2018}
+{'brand': 'Ford', 'model': 'Mustang', 'year': 2018, 'color': 'red'}</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">thisdict = {<span class="s">"brand"</span>: <span class="s">"Ford"</span>, <span class="s">"model"</span>: <span class="s">"Mustang"</span>, <span class="s">"year"</span>: 1964}
+
+<span class="c"># Update existing and add new keys</span>
+thisdict.update({<span class="s">"year"</span>: 2020, <span class="s">"color"</span>: <span class="s">"red"</span>})
+print(thisdict)
+
+<span class="c"># Update can also merge two dictionaries</span>
+dict1 = {<span class="s">"a"</span>: 1, <span class="s">"b"</span>: 2}
+dict2 = {<span class="s">"c"</span>: 3, <span class="s">"d"</span>: 4}
+dict1.update(dict2)
+print(dict1)  <span class="c"># {'a': 1, 'b': 2, 'c': 3, 'd': 4}</span></pre><textarea class="pr-ta" spellcheck="false" hidden>thisdict = {"brand": "Ford", "model": "Mustang", "year": 1964}
+
+# Update existing and add new keys
+thisdict.update({"year": 2020, "color": "red"})
+print(thisdict)
+
+# Update can also merge two dictionaries
+dict1 = {"a": 1, "b": 2}
+dict2 = {"c": 3, "d": 4}
+dict1.update(dict2)
+print(dict1)  # {'a': 1, 'b': 2, 'c': 3, 'd': 4}
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{'brand': 'Ford', 'model': 'Mustang', 'year': 2020, 'color': 'red'}
+{'a': 1, 'b': 2, 'c': 3, 'd': 4}</pre></div></div></div>
+    <div class="card pad board"><h4>Nested dictionaries and dictionary comprehensions</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Dictionary of dictionaries</span>
+myfamily = {
+    <span class="s">"child1"</span>: {<span class="s">"name"</span>: <span class="s">"Emil"</span>, <span class="s">"year"</span>: 2004},
+    <span class="s">"child2"</span>: {<span class="s">"name"</span>: <span class="s">"Tobias"</span>, <span class="s">"year"</span>: 2007},
+    <span class="s">"child3"</span>: {<span class="s">"name"</span>: <span class="s">"Linus"</span>, <span class="s">"year"</span>: 2011}
+}
+
+<span class="c"># Accessing nested values</span>
+print(myfamily[<span class="s">"child2"</span>][<span class="s">"name"</span>])  <span class="c"># Tobias</span>
+print(myfamily[<span class="s">"child1"</span>][<span class="s">"year"</span>])  <span class="c"># 2004</span>
+
+<span class="c"># Iterating over nested dictionaries</span>
+<span class="k">for</span> child, info <span class="k">in</span> myfamily.items():
+    print(<span class="s">f"{child}:"</span>)
+    <span class="k">for</span> key, value <span class="k">in</span> info.items():
+        print(<span class="s">f"  {key}: {value}"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden># Dictionary of dictionaries
+myfamily = {
+    "child1": {"name": "Emil", "year": 2004},
+    "child2": {"name": "Tobias", "year": 2007},
+    "child3": {"name": "Linus", "year": 2011}
+}
+
+# Accessing nested values
+print(myfamily["child2"]["name"])  # Tobias
+print(myfamily["child1"]["year"])  # 2004
+
+# Iterating over nested dictionaries
+for child, info in myfamily.items():
+    print(f"{child}:")
+    for key, value in info.items():
+        print(f"  {key}: {value}")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Tobias
+2004
+child1:
+  name: Emil
+  year: 2004
+child2:
+  name: Tobias
+  year: 2007
+child3:
+  name: Linus
+  year: 2011</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Create dictionary from list</span>
+items = [<span class="s">'apple'</span>, <span class="s">'banana'</span>, <span class="s">'cherry'</span>]
+prices = {item: len(item) <span class="k">for</span> item <span class="k">in</span> items}
+print(prices)  <span class="c"># {'apple': 5, 'banana': 6, 'cherry': 6}</span>
+
+<span class="c"># Dictionary comprehension with condition</span>
+squares = {x: x**2 <span class="k">for</span> x <span class="k">in</span> range(6) <span class="k">if</span> x % 2 == 0}
+print(squares)  <span class="c"># {0: 0, 2: 4, 4: 16}</span>
+
+<span class="c"># Create dict from two lists</span>
+keys = [<span class="s">'a'</span>, <span class="s">'b'</span>, <span class="s">'c'</span>]
+values = [1, 2, 3]
+combined = {keys[i]: values[i] <span class="k">for</span> i <span class="k">in</span> range(len(keys))}
+print(combined)  <span class="c"># {'a': 1, 'b': 2, 'c': 3}</span></pre><textarea class="pr-ta" spellcheck="false" hidden># Create dictionary from list
+items = ['apple', 'banana', 'cherry']
+prices = {item: len(item) for item in items}
+print(prices)  # {'apple': 5, 'banana': 6, 'cherry': 6}
+
+# Dictionary comprehension with condition
+squares = {x: x**2 for x in range(6) if x % 2 == 0}
+print(squares)  # {0: 0, 2: 4, 4: 16}
+
+# Create dict from two lists
+keys = ['a', 'b', 'c']
+values = [1, 2, 3]
+combined = {keys[i]: values[i] for i in range(len(keys))}
+print(combined)  # {'a': 1, 'b': 2, 'c': 3}
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{'apple': 5, 'banana': 6, 'cherry': 6}
+{0: 0, 2: 4, 4: 16}
+{'a': 1, 'b': 2, 'c': 3}</pre></div></div><div class="tw"><table><thead><tr><th>Method</th><th>What it does</th></tr></thead><tbody><tr><td class="k"><code>keys()</code>, <code>values()</code>, <code>items()</code></td><td>all keys, all values, all (key, value) pairs</td></tr><tr><td class="k"><code>get(key, default)</code></td><td>the value, or the default if the key is missing</td></tr><tr><td class="k"><code>pop(key)</code></td><td>remove the key and return its value</td></tr><tr><td class="k"><code>update(other)</code></td><td>add or overwrite keys from another dictionary</td></tr><tr><td class="k"><code>clear()</code>, <code>copy()</code></td><td>empty it; make a shallow copy</td></tr></tbody></table></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b10">
+  <div class="beat-head">
+    <div class="beat-n">10</div>
+    <div>
+      <h2>2D lists, random, and the summary</h2>
+      <div class="sub"><span>5 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>A table is a list of rows</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Input format:</span>
+<span class="c"># 4</span>
+<span class="c"># 1 2 3 4</span>
+<span class="c"># 1 2 3 4</span>
+<span class="c"># 1 2 3 4</span>
+<span class="c"># 1 2 3 4</span>
+
+n = int(input())
+
+arr = []
+
+<span class="c"># Reading 2D array</span>
+<span class="k">for</span> i <span class="k">in</span> range(n):
+    nums = [int(n) <span class="k">for</span> n <span class="k">in</span> input().split(<span class="s">' '</span>)]
+    arr.append(nums)
+
+<span class="c"># Printing 2D array</span>
+<span class="k">for</span> row <span class="k">in</span> arr:
+    print(row)</pre><textarea class="pr-ta" spellcheck="false" hidden># Input format:
+# 4
+# 1 2 3 4
+# 1 2 3 4
+# 1 2 3 4
+# 1 2 3 4
+
+n = int(input())
+
+arr = []
+
+# Reading 2D array
+for i in range(n):
+    nums = [int(n) for n in input().split(' ')]
+    arr.append(nums)
+
+# Printing 2D array
+for row in arr:
+    print(row)
+</textarea><div class="pr-in"><div class="out-lbl">input</div><textarea class="pr-stdin" spellcheck="false" rows="5">4
+1 2 3 4
+1 2 3 4
+1 2 3 4
+1 2 3 4</textarea></div><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[1, 2, 3, 4]
+[1, 2, 3, 4]
+[1, 2, 3, 4]
+[1, 2, 3, 4]</pre></div></div><p style="margin-top:12px">Inside the comprehension <code>n</code> is a new, separate variable, so the outer <code>n</code> survives — but one name for two things is confusing. And <code>split(' ')</code> breaks on a double space or a trailing space, while plain <code>split()</code> does not. A cleaner version:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">n = int(input())
+arr = []
+<span class="k">for</span> i <span class="k">in</span> range(n):
+    row = [int(x) <span class="k">for</span> x <span class="k">in</span> input().split()]   <span class="c"># split() copes with any spaces</span>
+    arr.append(row)
+
+<span class="k">for</span> row <span class="k">in</span> arr:
+    print(row)
+print(arr[1][2])          <span class="c"># row 1, column 2</span>
+print(sum(arr[0]))        <span class="c"># sum of the first row</span></pre><textarea class="pr-ta" spellcheck="false" hidden>n = int(input())
+arr = []
+for i in range(n):
+    row = [int(x) for x in input().split()]   # split() copes with any spaces
+    arr.append(row)
+
+for row in arr:
+    print(row)
+print(arr[1][2])          # row 1, column 2
+print(sum(arr[0]))        # sum of the first row
+</textarea><div class="pr-in"><div class="out-lbl">input</div><textarea class="pr-stdin" spellcheck="false" rows="6">4
+1 2 3 4
+5 6 7 8
+9 10 11 12
+13 14 15 16
+</textarea></div><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[1, 2, 3, 4]
+[5, 6, 7, 8]
+[9, 10, 11, 12]
+[13, 14, 15, 16]
+7
+10</pre></div></div></div>
+    <div class="card pad board"><h4>random</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> random
+
+print(random.randint(0, 100))  <span class="c"># Random integer between 0 and 100</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import random
+
+print(random.randint(0, 100))  # Random integer between 0 and 100
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">77</pre></div><p class="pr-note">Each run prints a different number.</p></div></div>
+    <div class="card pad board"><h4>Which collection when</h4><div class="tw"><table><thead><tr><th>Type</th><th>Ordered</th><th>Changeable</th><th>Duplicates</th><th>Syntax</th></tr></thead><tbody><tr><td class="k">List</td><td>yes</td><td>yes</td><td>yes</td><td><code>[1, 2, 3]</code></td></tr><tr><td class="k">Tuple</td><td>yes</td><td>no</td><td>yes</td><td><code>(1, 2, 3)</code></td></tr><tr><td class="k">Set</td><td>no</td><td>yes</td><td>no</td><td><code>{1, 2, 3}</code></td></tr><tr><td class="k">Dictionary</td><td>yes (3.7+)</td><td>yes</td><td>keys: no, values: yes</td><td><code>{'a': 1}</code></td></tr></tbody></table></div><div style="margin-top:12px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><strong>List</strong> — an ordered sequence you index and change;</li><li><strong>Tuple</strong> — a sequence that must not change, or a dictionary key;</li><li><strong>Set</strong> — unique elements and fast <code>in</code>;</li><li><strong>Dictionary</strong> — look a value up by its key.</li></ul></div>
+  </div>
+</section>
+</main>
+</div>
+
+<footer>
+  <span>PP2 2027 · KBTU · Lecture 2 — Control Flow, Collections &amp; Iteration</span>
+  <span><a href="index.html">All lectures</a></span>
+</footer>
+</div>
+
+<button class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">◐</button>
+<script src="assets/notes.js?v=20261220155126"></script>
+<script src="assets/present.js?v=20261220155126"></script>
+<script src="assets/py.js?v=20261220155126"></script>
+<script>
+
+(function(){
+var N=window.NOTES, el=N.el, on=N.on, each=N.each;
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function repr(v){ return typeof v==='string' ? "'"+v.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"'" : String(v); }
+function lit(t){ t=t.trim(); if(/^-?\d+$/.test(t)) return parseInt(t,10); if(/^-?\d*\.\d+$/.test(t)) return parseFloat(t);
+  var m=t.match(/^'(.*)'$|^"(.*)"$/); if(m) return m[1]!==undefined?m[1]:m[2]; return t; }
+function lrepr(a){ return '['+a.map(repr).join(', ')+']'; }
+
+/* ---------- list methods ---------- */
+(function(){
+if(!el('l2a')) return;
+var a, b, alias, hot, log;
+function reset(){ a=[12,3,8,10,13]; b=null; alias=false; hot={}; log='a = [12, 3, 8, 10, 13]'; draw(); }
+function int(id){ var t=el(id).value.trim(); return /^-?\d+$/.test(t)?parseInt(t,10):NaN; }
+function cells(arr,h){ if(!arr.length) return '<span style="color:var(--ink-3)" class="mono">[] — empty</span>';
+  return arr.map(function(v,i){ return '<div class="cell'+(h&&h[i]?' on':'')+'"><span class="ix">'+i+'</span>'+esc(repr(v))+'<span class="ix">'+(i-arr.length)+'</span></div>'; }).join(''); }
+function draw(){
+  el('l2a').innerHTML=cells(a,hot);
+  var bl=el('l2blab'), bc=el('l2b');
+  if(b===null){ bl.textContent='b — not created yet'; bc.innerHTML=''; }
+  else { bl.textContent=alias?'b — the same list as a (b = a)':'b — a separate copy (b = a.copy())'; bc.innerHTML=cells(b,alias?hot:{}); }
+  el('l2log').textContent=log; el('l2log').scrollTop=1e9;
+}
+function say(code,res){ log+='\n>>> '+code+(res!==undefined?'\n'+res:''); }
+function cmp(x,y){ if(typeof x!==typeof y) throw "TypeError: '<' not supported between instances of 'str' and 'int'"; return x<y?-1:x>y?1:0; }
+function act(op){
+  var i=int('l2i'), j=int('l2j'), x=lit(el('l2x').value), old=a.slice(); hot={};
+  var CODE={pop:'a.pop()',popi:'a.pop('+el('l2i').value.trim()+')',remove:'a.remove('+repr(x)+')',sort:'a.sort()',insert:'a.insert('+el('l2i').value.trim()+', '+repr(x)+')',slice:'a['+el('l2i').value.trim()+':'+el('l2j').value.trim()+'] = ['+repr(x)+']'};
+  function need(v,n){ if(isNaN(v)) throw 'Type a whole number in box '+n+'.'; }
+  try{
+    switch(op){
+      case 'append': a.push(x); say('a.append('+repr(x)+')'); hot[a.length-1]=1; break;
+      case 'insert': need(i,'i'); var k=i<0?Math.max(0,a.length+i):Math.min(i,a.length); a.splice(k,0,x); say('a.insert('+i+', '+repr(x)+')'); hot[k]=1; break;
+      case 'extend': a.push(x,x); say('a.extend(['+repr(x)+', '+repr(x)+'])'); hot[a.length-1]=hot[a.length-2]=1; break;
+      case 'pop': if(!a.length) throw 'IndexError: pop from empty list'; say('a.pop()',repr(a.pop())); break;
+      case 'popi': need(i,'i'); var q=i<0?a.length+i:i; if(q<0||q>=a.length) throw (a.length?'IndexError: pop index out of range':'IndexError: pop from empty list');
+        say('a.pop('+i+')',repr(a.splice(q,1)[0])); break;
+      case 'remove': var r=a.findIndex(function(v){ return v===x; }); if(r<0) throw 'ValueError: list.remove(x): x not in list'; a.splice(r,1); say('a.remove('+repr(x)+')'); break;
+      case 'index': var f=a.findIndex(function(v){ return v===x; }); say('a.index('+repr(x)+')', f<0?"ValueError: "+repr(x)+" is not in list":String(f)); if(f>=0) hot[f]=1; draw(); return;
+      case 'count': var c=0; a.forEach(function(v,ix){ if(v===x){ c++; hot[ix]=1; } }); say('a.count('+repr(x)+')',String(c)); draw(); return;
+      case 'sort': var s=a.slice().sort(cmp); a.length=0; Array.prototype.push.apply(a,s); say('a.sort()'); break;
+      case 'reverse': a.reverse(); say('a.reverse()'); break;
+      case 'slice': need(i,'i'); need(j,'j'); var n=a.length, s1=Math.max(0,Math.min(n,i<0?i+n:i)), s2=Math.max(s1,Math.min(n,j<0?j+n:j));
+        a.splice(s1,s2-s1,x); say('a['+i+':'+j+'] = ['+repr(x)+']','replaced '+(s2-s1)+' element'+(s2-s1===1?'':'s')+' with 1'); hot[s1]=1; break;
+      case 'clear': a.length=0; say('a.clear()'); break;
+      case 'alias': b=a; alias=true; say('b = a','(no copy — b is another name for the same list)'); break;
+      case 'copy': b=a.slice(); alias=false; say('b = a.copy()'); break;
+      case 'reset': reset(); return;
+    }
+    if(op!=='slice'&&op!=='insert'&&op!=='append'&&op!=='extend') a.forEach(function(v,ix){ if(old[ix]!==v) hot[ix]=1; });
+    log+='\na = '+lrepr(a)+(b!==null?'\nb = '+lrepr(b):'');
+  }catch(e){ a.length=0; Array.prototype.push.apply(a,old); say(CODE[op]||op, String(e)); }
+  draw();
+}
+each('[data-l2]',function(btn){ btn.addEventListener('click',function(){ act(btn.getAttribute('data-l2')); }); });
+reset();
+})();
+
+/* ---------- sets ---------- */
+(function(){
+if(!el('s2svg')) return;
+var op='or';
+function parse(t){ var seen=[], keys={}, dup=[];
+  t.split(',').forEach(function(w){ w=w.trim(); if(w==='') return; var v=lit(w), k=typeof v+':'+v; if(keys[k]){ dup.push(repr(v)); return; } keys[k]=1; seen.push(v); });
+  return {v:seen, k:keys, dup:dup}; }
+function srepr(a){ a=a.filter(function(v){ return typeof v==='number'; }).sort(function(x,y){ return x-y; }).concat(a.filter(function(v){ return typeof v!=='number'; }));
+  return a.length?'{'+a.map(repr).join(', ')+'}':'set()'; }
+function draw(){
+  var A=parse(el('s2a').value), B=parse(el('s2b').value);
+  var only=[], both=[], onlyB=[];
+  A.v.forEach(function(v){ (B.k[typeof v+':'+v]?both:only).push(v); });
+  B.v.forEach(function(v){ if(!A.k[typeof v+':'+v]) onlyB.push(v); });
+  var inR={or:[1,1,1],and:[0,1,0],sub:[1,0,0],bsub:[0,0,1],xor:[1,0,1]}[op];
+  var res=[].concat(inR[0]?only:[],inR[1]?both:[],inR[2]?onlyB:[]);
+  var h='<defs><clipPath id="s2ca"><circle cx="185" cy="115" r="100"/></clipPath><clipPath id="s2cb"><circle cx="295" cy="115" r="100"/></clipPath>'+
+    '<mask id="s2ma"><rect width="480" height="230" fill="white"/><circle cx="295" cy="115" r="100" fill="black"/></mask>'+
+    '<mask id="s2mb"><rect width="480" height="230" fill="white"/><circle cx="185" cy="115" r="100" fill="black"/></mask></defs>';
+  var fill='var(--accent-soft)';
+  if(inR[0]) h+='<circle cx="185" cy="115" r="100" mask="url(#s2ma)" style="fill:'+fill+'"/>';
+  if(inR[2]) h+='<circle cx="295" cy="115" r="100" mask="url(#s2mb)" style="fill:'+fill+'"/>';
+  if(inR[1]) h+='<circle cx="295" cy="115" r="100" clip-path="url(#s2ca)" style="fill:'+fill+'"/>';
+  h+='<circle cx="185" cy="115" r="100" style="fill:none;stroke:var(--accent)" stroke-width="2"/><circle cx="295" cy="115" r="100" style="fill:none;stroke:var(--prime)" stroke-width="2"/>';
+  h+='<text x="110" y="22" font-family="IBM Plex Mono,monospace" font-size="14" style="fill:var(--accent);font-weight:600">A</text><text x="362" y="22" font-family="IBM Plex Mono,monospace" font-size="14" style="fill:var(--prime);font-weight:600">B</text>';
+  function put(arr,cx){ var n=arr.length, top=115-(Math.min(n,7)-1)*11;
+    arr.slice(0,7).forEach(function(v,i){ h+='<text x="'+cx+'" y="'+(top+i*22+5)+'" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="14" style="fill:var(--ink)">'+esc(repr(v))+'</text>'; });
+    if(n>7) h+='<text x="'+cx+'" y="'+(top+7*22+5)+'" text-anchor="middle" font-size="12" style="fill:var(--ink-3)">+'+(n-7)+' more</text>'; }
+  put(only,130); put(both,240); put(onlyB,350);
+  el('s2svg').innerHTML=h;
+  var name={or:'A.union(B)',and:'A.intersection(B)',sub:'A.difference(B)',bsub:'B.difference(A)',xor:'A.symmetric_difference(B)'}[op];
+  var sym={or:'A | B',and:'A & B',sub:'A - B',bsub:'B - A',xor:'A ^ B'}[op];
+  var msg='A = '+srepr(A.v)+'\nB = '+srepr(B.v)+'\n'+sym+'  →  '+srepr(res)+'      (same as '+name+')';
+  if(A.dup.length||B.dup.length) msg+='\nTyped more than once, kept once: '+A.dup.concat(B.dup).join(', ');
+  el('s2log').textContent=msg;
+}
+each('#s2op button',function(btn){ btn.addEventListener('click',function(){
+  each('#s2op button',function(x){ x.classList.remove('on'); }); btn.classList.add('on'); op=btn.getAttribute('data-op'); draw(); }); });
+on('s2a','input',draw); on('s2b','input',draw);
+draw();
+})();
+
+/* ---------- dictionary counting ---------- */
+(function(){
+if(!el('d2dict')) return;
+var CODE={
+  if:['d = dict()','for s in a:','    if s not in d:','        d[s] = 0','    d[s] += 1','print(d)'],
+  get:['d = {}','for s in a:','    d[s] = d.get(s, 0) + 1','print(d)']
+};
+var mode='if', S=[], at=0, timer=null;
+function build(){
+  var words=el('d2w').value.split(/\s+/).filter(Boolean), d={}, keys=[];
+  function snap(w,line,msg,ch){ S.push({w:w,line:line,msg:msg,ch:ch,d:Object.assign({},d),keys:keys.slice()}); }
+  S=[]; snap(-1,0,'a = '+lrepr(words)+'\nAn empty dictionary to start with.',null);
+  words.forEach(function(s,i){
+    snap(i,1,'Next word: '+repr(s)+'.',null);
+    if(mode==='if'){
+      var isNew=!(s in d);
+      snap(i,2,repr(s)+(isNew?' is not in d yet — the condition is True.':' is already a key — the condition is False, skip the next line.'),null);
+      if(isNew){ d[s]=0; keys.push(s); snap(i,3,'New key: d['+repr(s)+'] = 0.',s); }
+      d[s]++; snap(i,4,'d['+repr(s)+'] += 1  →  '+d[s]+'.',s);
+    } else {
+      var g=d[s]||0; if(!(s in d)) keys.push(s); d[s]=g+1;
+      snap(i,2,'d.get('+repr(s)+', 0) = '+g+(g?'':' (not a key yet, so the default)')+', plus 1 → d['+repr(s)+'] = '+d[s]+'.',s);
+    }
+  });
+  snap(words.length,CODE[mode].length-1,'Done: '+keys.length+' different word'+(keys.length===1?'':'s')+' among '+words.length+'.\n{'+keys.map(function(k){ return repr(k)+': '+d[k]; }).join(', ')+'}',null);
+}
+function draw(){
+  var s=S[at], words=el('d2w').value.split(/\s+/).filter(Boolean);
+  el('d2words').innerHTML=words.map(function(w,i){ return '<div class="cell'+(i===s.w?' on':(i<s.w||s.w>=words.length?' ok':''))+'"><span class="ix">'+i+'</span>'+esc(w)+'</div>'; }).join('');
+  el('d2code').innerHTML=CODE[mode].map(function(l,i){ var t=esc(l);
+    return '<span style="display:block;'+(i===s.line?'background:var(--accent-soft);color:var(--accent-ink);font-weight:600':'')+'">'+(t||' ')+'</span>'; }).join('');
+  var t='<table style="border-collapse:collapse;font-family:\'IBM Plex Mono\',monospace;font-size:.88rem"><tr><td style="padding:3px 12px;color:var(--ink-3)">key</td><td style="padding:3px 12px;color:var(--ink-3)">value</td></tr>';
+  if(!s.keys.length) t+='<tr><td colspan="2" style="padding:3px 12px;color:var(--ink-3)">{} — empty</td></tr>';
+  s.keys.forEach(function(k){ var c=k===s.ch; t+='<tr><td style="padding:3px 12px;border:1px solid var(--line);'+(c?'background:var(--prime-soft);color:var(--prime);font-weight:600':'')+'">'+esc(repr(k))+'</td>'+
+    '<td style="padding:3px 12px;border:1px solid var(--line);text-align:center;'+(c?'background:var(--prime-soft);color:var(--prime);font-weight:600':'')+'">'+s.d[k]+'</td></tr>'; });
+  el('d2dict').innerHTML=t+'</table>';
+  el('d2log').textContent='Step '+(at+1)+' / '+S.length+'\n'+s.msg;
+}
+function go(i){ at=Math.max(0,Math.min(S.length-1,i)); draw(); if(at===S.length-1) stop(); }
+function stop(){ if(timer){ clearInterval(timer); timer=null; } el('d2play').textContent='▶ Play'; }
+on('d2step','click',function(){ stop(); go(at+1); });
+on('d2back','click',function(){ stop(); go(at-1); });
+on('d2reset','click',function(){ stop(); go(0); });
+on('d2play','click',function(){ if(timer){ stop(); return; } if(at===S.length-1) go(0); el('d2play').textContent='❚❚ Pause'; timer=setInterval(function(){ go(at+1); },900); });
+on('d2w','input',function(){ stop(); build(); go(0); });
+each('#d2mode button',function(btn){ btn.addEventListener('click',function(){
+  each('#d2mode button',function(x){ x.classList.remove('on'); }); btn.classList.add('on'); mode=btn.getAttribute('data-m'); stop(); build(); go(0); }); });
+build(); go(0);
+})();
+})();
+
+</script>
+</body></html>

@@ -24,9 +24,15 @@
 .pr-note{font-size:.83rem;color:var(--ink-3);margin:0;padding:0 12px 10px}
 /* схемы для демо: общий вид ячеек */
 .cells{display:flex;flex-wrap:wrap;gap:4px;font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace}
-.cell{min-width:34px;text-align:center;border:1px solid var(--line);border-radius:6px;padding:5px 6px;background:var(--surface-2);font-size:.92rem}
+.cell{aspect-ratio:auto;display:block;min-width:34px;text-align:center;border:1px solid var(--line);border-radius:6px;padding:5px 6px;background:var(--surface-2);font-size:.92rem}
 .cell .ix{display:block;font-size:.66rem;color:var(--ink-3)}
 .cell.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
 .cell.ok{background:var(--prime-soft);border-color:var(--prime);color:var(--prime)}
 .cell.bad{background:var(--mark-soft);border-color:var(--mark);color:var(--mark)}
 .demo input[type=text],.demo input[type=number]{height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-size:.9rem;min-width:0}
+/* сетка страницы: колонки не растягиваются под широкий код или таблицу — прокручиваются сами блоки */
+.cols>*{min-width:0}
+.tw{overflow-x:auto}
+/* длинные переключатели на телефоне переносятся, а не уезжают за край */
+.seg{flex-wrap:wrap;max-width:100%}
+.seg button{flex:1 1 auto}

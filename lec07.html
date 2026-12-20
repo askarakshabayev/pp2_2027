@@ -1,0 +1,1194 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Built-ins and Files</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<link rel="stylesheet" href="assets/notes.css?v=20261220155126">
+<link rel="stylesheet" href="assets/present.css?v=20261220155126">
+<link rel="stylesheet" href="assets/py.css?v=20261220155126">
+</head><body>
+<div class="wrap">
+
+<header class="masthead">
+  <div class="eyebrow">PP2 2027 · KBTU · Lecture 7</div>
+  <h1>Built-ins <em>and Files</em></h1>
+  <p class="dek">The built-in functions you reach for every day — map, filter, enumerate, zip, sorted, any, all — then reading and writing files, walking directories with os, and creating, copying and deleting files and folders.</p>
+  <div class="facts"><span class="fact">Length <b>~100 min</b></span><span class="fact">Beats <b>8</b></span><span class="fact">Live demos <b>3</b></span><span class="fact">Tasks <b>8 solved</b></span></div>
+</header>
+
+<div class="cols">
+
+<nav class="rail" aria-label="Running order">
+  <div class="rail-h">Running order</div>
+  <div class="part">I · Built-ins</div>
+  <ol>
+    <li><a href="#b1"><span class="n">01</span><span>map, filter, enumerate, zip</span><span class="t">22′</span></a></li>
+    <li><a href="#b2"><span class="n">02</span><span>sorted, any, all, min, max</span><span class="t">15′</span></a></li>
+    <li><a href="#b3"><span class="n">03</span><span>Tasks 1–2</span><span class="t">8′</span></a></li>
+  </ol>
+  <div class="part">II · Files</div>
+  <ol>
+    <li><a href="#b4"><span class="n">04</span><span>Reading files</span><span class="t">15′</span></a></li>
+    <li><a href="#b5"><span class="n">05</span><span>Writing files, tasks 3–4</span><span class="t">13′</span></a></li>
+  </ol>
+  <div class="part">III · Directories</div>
+  <ol>
+    <li><a href="#b6"><span class="n">06</span><span>os: paths and walking</span><span class="t">15′</span></a></li>
+    <li><a href="#b7"><span class="n">07</span><span>Create, copy, delete</span><span class="t">12′</span></a></li>
+  </ol>
+  <div class="part">IV · Wrap-up</div>
+  <ol>
+    <li><a href="#b8"><span class="n">08</span><span>pathlib and takeaways</span><span class="t">ref</span></a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="beat" id="b1">
+  <div class="beat-head">
+    <div class="beat-n">01</div>
+    <div>
+      <h2>map, filter, enumerate, zip</h2>
+      <div class="sub"><span>22 min</span> <span>demo: pipeline</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Functions that are always there</h4><p>No import needed: <code>map</code>, <code>filter</code>, <code>enumerate</code>, <code>zip</code>, <code>sorted</code>, <code>any</code>, <code>all</code>, <code>min</code>, <code>max</code>, <code>sum</code> … Most of them take an <em>iterable</em> (a list, a string, a range, a file) and walk it element by element.</p><div class="tw"><table><thead><tr><th>Function</th><th>Gives back</th><th>In one line</th></tr></thead><tbody><tr><td class="k"><code>map(fn, a)</code></td><td>lazy iterator</td><td><code>fn(x)</code> for every x</td></tr><tr><td class="k"><code>filter(fn, a)</code></td><td>lazy iterator</td><td>only the x where <code>fn(x)</code> is true</td></tr><tr><td class="k"><code>enumerate(a, start=0)</code></td><td>lazy iterator</td><td>pairs <code>(index, x)</code></td></tr><tr><td class="k"><code>zip(a, b, …)</code></td><td>lazy iterator</td><td>tuples <code>(a[i], b[i])</code>, stops at the shortest</td></tr><tr><td class="k"><code>sorted(a, key=…, reverse=…)</code></td><td>a new list</td><td>a sorted copy, <code>a</code> is untouched</td></tr></tbody></table></div></div>
+    <div class="card pad demo"><h4>Demo · map, filter, zip, enumerate, sorted — element by element</h4><div class="ctl" id="bpop"><button data-op="map2" class="pri">map(lambda x: x * 2, a)</button><button data-op="mapu">map(str.upper, a)</button><button data-op="filt">filter(lambda x: x % 2 == 0, a)</button><button data-op="filtl">filter(lambda w: len(w) &gt; 4, a)</button><button data-op="enum">enumerate(a, start=1)</button><button data-op="zip">zip(a, b)</button><button data-op="sort">sorted(a)</button><button data-op="sortk">sorted(a, key=len)</button><button data-op="rev">reversed(a)</button><button data-op="any">any / all (x % 2 == 0)</button></div><div class="ctl"><span class="mono" style="color:var(--ink-3)">a =</span><input type="text" id="bpa" style="flex:1 1 260px" aria-label="list a"><span class="mono" style="color:var(--ink-3)" id="bpbl">b =</span><input type="text" id="bpb" style="flex:1 1 200px" aria-label="list b"></div><div class="ctl"><button class="pri" id="bpstep">Step ›</button><button id="bpall">All at once</button><button id="bpreset">Reset</button></div><div style="font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin:8px 0 4px">input</div><div class="cells" id="bpin" style="align-items:flex-start"></div><div class="cells" id="bpin2" style="margin-top:4px;align-items:flex-start"></div><div style="font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin:12px 0 4px">list(…) — the result</div><div class="cells" id="bpout" style="align-items:flex-start"></div><div class="log" id="bplog" style="white-space:pre-line;margin-top:10px"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Lists are written as Python lists or just with commas: <code>3, 1, 4</code> or <code>"kiwi", "fig"</code>. Blue = the element being looked at, green = it went into the result, red = dropped. map, filter, zip, enumerate and reversed are <em>lazy</em>: they hand out one element at a time, and <code>list(…)</code> collects them — that is what Step shows.</p></div>
+    <div class="card pad board"><h4>map — apply a function to every element</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># map(function, iterable) → returns a map object (lazy)</span>
+numbers = [1, 2, 3, 4, 5]
+
+doubled = list(map(<span class="k">lambda</span> x: x * 2, numbers))
+print(doubled)  <span class="c"># [2, 4, 6, 8, 10]</span>
+
+<span class="c"># Works with any function</span>
+words = [<span class="s">"hello"</span>, <span class="s">"world"</span>, <span class="s">"python"</span>]
+upper = list(map(str.upper, words))
+print(upper)  <span class="c"># ['HELLO', 'WORLD', 'PYTHON']</span></pre><textarea class="pr-ta" spellcheck="false" hidden># map(function, iterable) → returns a map object (lazy)
+numbers = [1, 2, 3, 4, 5]
+
+doubled = list(map(lambda x: x * 2, numbers))
+print(doubled)  # [2, 4, 6, 8, 10]
+
+# Works with any function
+words = ["hello", "world", "python"]
+upper = list(map(str.upper, words))
+print(upper)  # ['HELLO', 'WORLD', 'PYTHON']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[2, 4, 6, 8, 10]
+['HELLO', 'WORLD', 'PYTHON']</pre></div></div><p style="margin-top:12px">"Lazy" means nothing is computed until someone asks: <code>map(…)</code> on its own is just a promise. <code>list(…)</code> asks for every element.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">m = map(<span class="k">lambda</span> x: x * 2, [1, 2, 3])
+print(m)
+print(list(m))
+print(list(m))   <span class="c"># already used up — an iterator runs once</span></pre><textarea class="pr-ta" spellcheck="false" hidden>m = map(lambda x: x * 2, [1, 2, 3])
+print(m)
+print(list(m))
+print(list(m))   # already used up — an iterator runs once
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">&lt;map object at 0x1027250c0&gt;
+[2, 4, 6]
+[]</pre></div></div></div>
+    <div class="card pad board"><h4>filter — keep what matches</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># filter(function, iterable) → returns a filter object (lazy)</span>
+numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+evens = list(filter(<span class="k">lambda</span> x: x % 2 == 0, numbers))
+print(evens)  <span class="c"># [2, 4, 6, 8, 10]</span>
+
+words = [<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"kiwi"</span>, <span class="s">"cherry"</span>, <span class="s">"fig"</span>]
+long_words = list(filter(<span class="k">lambda</span> w: len(w) &gt; 4, words))
+print(long_words)  <span class="c"># ['apple', 'banana', 'cherry']</span></pre><textarea class="pr-ta" spellcheck="false" hidden># filter(function, iterable) → returns a filter object (lazy)
+numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+evens = list(filter(lambda x: x % 2 == 0, numbers))
+print(evens)  # [2, 4, 6, 8, 10]
+
+words = ["apple", "banana", "kiwi", "cherry", "fig"]
+long_words = list(filter(lambda w: len(w) &gt; 4, words))
+print(long_words)  # ['apple', 'banana', 'cherry']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[2, 4, 6, 8, 10]
+['apple', 'banana', 'cherry']</pre></div></div></div>
+    <div class="card pad board"><h4>enumerate — the index comes for free</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># enumerate(iterable, start=0) → yields (index, value) pairs</span>
+fruits = [<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>]
+
+<span class="k">for</span> i, fruit <span class="k">in</span> enumerate(fruits):
+    print(<span class="s">f"{i}: {fruit}"</span>)
+<span class="c"># 0: apple</span>
+<span class="c"># 1: banana</span>
+<span class="c"># 2: cherry</span>
+
+<span class="c"># Start index from 1</span>
+<span class="k">for</span> i, fruit <span class="k">in</span> enumerate(fruits, start=1):
+    print(<span class="s">f"{i}. {fruit}"</span>)
+<span class="c"># 1. apple</span>
+<span class="c"># 2. banana</span>
+<span class="c"># 3. cherry</span></pre><textarea class="pr-ta" spellcheck="false" hidden># enumerate(iterable, start=0) → yields (index, value) pairs
+fruits = ["apple", "banana", "cherry"]
+
+for i, fruit in enumerate(fruits):
+    print(f"{i}: {fruit}")
+# 0: apple
+# 1: banana
+# 2: cherry
+
+# Start index from 1
+for i, fruit in enumerate(fruits, start=1):
+    print(f"{i}. {fruit}")
+# 1. apple
+# 2. banana
+# 3. cherry
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">0: apple
+1: banana
+2: cherry
+1. apple
+2. banana
+3. cherry</pre></div></div><p style="margin-top:12px">Instead of <code>for i in range(len(fruits))</code> and <code>fruits[i]</code> — shorter and harder to get wrong.</p></div>
+    <div class="card pad board"><h4>zip — walk several lists side by side</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># zip(iter1, iter2, ...) → stops at the shortest iterable</span>
+names = [<span class="s">"Alice"</span>, <span class="s">"Bob"</span>, <span class="s">"Charlie"</span>]
+scores = [95, 80, 72]
+
+<span class="k">for</span> name, score <span class="k">in</span> zip(names, scores):
+    print(<span class="s">f"{name}: {score}"</span>)
+<span class="c"># Alice: 95</span>
+<span class="c"># Bob: 80</span>
+<span class="c"># Charlie: 72</span>
+
+<span class="c"># Convert to list of tuples</span>
+pairs = list(zip(names, scores))
+print(pairs)  <span class="c"># [('Alice', 95), ('Bob', 80), ('Charlie', 72)]</span>
+
+<span class="c"># Unzip (reverse of zip)</span>
+n, s = zip(*pairs)
+print(list(n))  <span class="c"># ['Alice', 'Bob', 'Charlie']</span>
+print(list(s))  <span class="c"># [95, 80, 72]</span></pre><textarea class="pr-ta" spellcheck="false" hidden># zip(iter1, iter2, ...) → stops at the shortest iterable
+names = ["Alice", "Bob", "Charlie"]
+scores = [95, 80, 72]
+
+for name, score in zip(names, scores):
+    print(f"{name}: {score}")
+# Alice: 95
+# Bob: 80
+# Charlie: 72
+
+# Convert to list of tuples
+pairs = list(zip(names, scores))
+print(pairs)  # [('Alice', 95), ('Bob', 80), ('Charlie', 72)]
+
+# Unzip (reverse of zip)
+n, s = zip(*pairs)
+print(list(n))  # ['Alice', 'Bob', 'Charlie']
+print(list(s))  # [95, 80, 72]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Alice: 95
+Bob: 80
+Charlie: 72
+[('Alice', 95), ('Bob', 80), ('Charlie', 72)]
+['Alice', 'Bob', 'Charlie']
+[95, 80, 72]</pre></div></div><p style="margin-top:12px"><code>zip(*pairs)</code> passes every pair as a separate argument, so zip pairs up the first elements, then the second ones — the inverse of zip. With lists of different length, the extra elements are dropped:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">print(list(zip([1, 2, 3, 4], <span class="s">"ab"</span>)))</pre><textarea class="pr-ta" spellcheck="false" hidden>print(list(zip([1, 2, 3, 4], "ab")))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[(1, 'a'), (2, 'b')]</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b2">
+  <div class="beat-head">
+    <div class="beat-n">02</div>
+    <div>
+      <h2>sorted, reversed, any, all and friends</h2>
+      <div class="sub"><span>15 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>sorted and reversed</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">nums = [3, 1, 4, 1, 5, 9, 2, 6]
+
+print(sorted(nums))              <span class="c"># [1, 1, 2, 3, 4, 5, 6, 9]</span>
+print(sorted(nums, reverse=<span class="k">True</span>))<span class="c"># [9, 6, 5, 4, 3, 2, 1, 1]</span>
+
+<span class="c"># Sort by key</span>
+words = [<span class="s">"banana"</span>, <span class="s">"kiwi"</span>, <span class="s">"apple"</span>, <span class="s">"fig"</span>]
+print(sorted(words, key=len))    <span class="c"># ['fig', 'kiwi', 'apple', 'banana']</span>
+
+<span class="c"># reversed() — lazy iterator</span>
+<span class="k">for</span> x <span class="k">in</span> reversed([1, 2, 3]):
+    print(x, end=<span class="s">' '</span>)  <span class="c"># 3 2 1</span></pre><textarea class="pr-ta" spellcheck="false" hidden>nums = [3, 1, 4, 1, 5, 9, 2, 6]
+
+print(sorted(nums))              # [1, 1, 2, 3, 4, 5, 6, 9]
+print(sorted(nums, reverse=True))# [9, 6, 5, 4, 3, 2, 1, 1]
+
+# Sort by key
+words = ["banana", "kiwi", "apple", "fig"]
+print(sorted(words, key=len))    # ['fig', 'kiwi', 'apple', 'banana']
+
+# reversed() — lazy iterator
+for x in reversed([1, 2, 3]):
+    print(x, end=' ')  # 3 2 1
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[1, 1, 2, 3, 4, 5, 6, 9]
+[9, 6, 5, 4, 3, 2, 1, 1]
+['fig', 'kiwi', 'apple', 'banana']
+3 2 1</pre></div></div><p style="margin-top:12px"><code>key=len</code> sorts by what <code>len</code> returns, not by the words themselves. <code>sorted</code> makes a new list; <code>list.sort()</code> changes the list in place and returns <code>None</code>. Tuples are compared element by element — first by the first one, ties by the second:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = [(1, 2), (2, 3), (1, 1), (2, 2), (4, 5)]
+
+b = sorted(a)
+
+print(b)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = [(1, 2), (2, 3), (1, 1), (2, 2), (4, 5)]
+
+b = sorted(a)
+
+print(b)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[(1, 1), (1, 2), (2, 2), (2, 3), (4, 5)]</pre></div></div></div>
+    <div class="card pad board"><h4>any and all</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">nums = [2, 4, 6, 7, 10]
+
+print(any(x % 2 != 0 <span class="k">for</span> x <span class="k">in</span> nums))   <span class="c"># True  (7 is odd)</span>
+print(all(x % 2 == 0 <span class="k">for</span> x <span class="k">in</span> nums))   <span class="c"># False (7 is odd)</span>
+
+passwords = [<span class="s">"abc123"</span>, <span class="s">"qwerty"</span>, <span class="s">"Pass1word"</span>]
+print(any(len(p) &gt;= 8 <span class="k">for</span> p <span class="k">in</span> passwords))  <span class="c"># True</span>
+print(all(len(p) &gt;= 8 <span class="k">for</span> p <span class="k">in</span> passwords))  <span class="c"># False</span></pre><textarea class="pr-ta" spellcheck="false" hidden>nums = [2, 4, 6, 7, 10]
+
+print(any(x % 2 != 0 for x in nums))   # True  (7 is odd)
+print(all(x % 2 == 0 for x in nums))   # False (7 is odd)
+
+passwords = ["abc123", "qwerty", "Pass1word"]
+print(any(len(p) &gt;= 8 for p in passwords))  # True
+print(all(len(p) &gt;= 8 for p in passwords))  # False
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">True
+False
+True
+False</pre></div></div><p style="margin-top:12px"><code>any</code> is "at least one is true", <code>all</code> is "every one is true". Both stop as soon as the answer is known. On an empty list: <code>any([])</code> is False, <code>all([])</code> is True.</p></div>
+    <div class="card pad board"><h4>min, max, sum, abs, round, pow, len, type, isinstance</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># min / max with key</span>
+words = [<span class="s">"banana"</span>, <span class="s">"kiwi"</span>, <span class="s">"apple"</span>]
+print(min(words, key=len))   <span class="c"># kiwi</span>
+print(max(words, key=len))   <span class="c"># banana</span>
+
+<span class="c"># sum</span>
+print(sum([1, 2, 3, 4, 5]))         <span class="c"># 15</span>
+print(sum([1, 2, 3], start=10))     <span class="c"># 16  (Python 3.8+: start param)</span>
+
+<span class="c"># abs, round, pow</span>
+print(abs(-42))       <span class="c"># 42</span>
+print(round(3.14159, 2))  <span class="c"># 3.14</span>
+print(pow(2, 10))     <span class="c"># 1024</span>
+
+<span class="c"># len, type, isinstance</span>
+print(len(<span class="s">"hello"</span>))           <span class="c"># 5</span>
+print(type(3.14))             <span class="c"># &lt;class 'float'&gt;</span>
+print(isinstance(42, int))    <span class="c"># True</span></pre><textarea class="pr-ta" spellcheck="false" hidden># min / max with key
+words = ["banana", "kiwi", "apple"]
+print(min(words, key=len))   # kiwi
+print(max(words, key=len))   # banana
+
+# sum
+print(sum([1, 2, 3, 4, 5]))         # 15
+print(sum([1, 2, 3], start=10))     # 16  (Python 3.8+: start param)
+
+# abs, round, pow
+print(abs(-42))       # 42
+print(round(3.14159, 2))  # 3.14
+print(pow(2, 10))     # 1024
+
+# len, type, isinstance
+print(len("hello"))           # 5
+print(type(3.14))             # &lt;class 'float'&gt;
+print(isinstance(42, int))    # True
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">kiwi
+banana
+15
+16
+42
+3.14
+1024
+5
+&lt;class 'float'&gt;
+True</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b3">
+  <div class="beat-head">
+    <div class="beat-n">03</div>
+    <div>
+      <h2>Practice: built-ins together</h2>
+      <div class="sub"><span>8 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Task 1 — who passed</h4><p>Given names and grades, print the names of the students who passed (grade ≥ 60), in upper case — with <code>zip</code>, <code>filter</code> and <code>map</code>.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">names  = [<span class="s">"Alice"</span>, <span class="s">"Bob"</span>, <span class="s">"Charlie"</span>, <span class="s">"Diana"</span>, <span class="s">"Eve"</span>]
+grades = [85, 55, 72, 48, 91]
+
+passed = [(name, grade) <span class="k">for</span> name, grade <span class="k">in</span> zip(names, grades) <span class="k">if</span> grade &gt;= 60]
+result = list(map(<span class="k">lambda</span> pair: pair[0].upper(), passed))
+
+print(result)  <span class="c"># ['ALICE', 'CHARLIE', 'EVE']</span></pre><textarea class="pr-ta" spellcheck="false" hidden>names  = ["Alice", "Bob", "Charlie", "Diana", "Eve"]
+grades = [85, 55, 72, 48, 91]
+
+passed = [(name, grade) for name, grade in zip(names, grades) if grade &gt;= 60]
+result = list(map(lambda pair: pair[0].upper(), passed))
+
+print(result)  # ['ALICE', 'CHARLIE', 'EVE']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['ALICE', 'CHARLIE', 'EVE']</pre></div></div><p style="margin-top:12px">The same with <code>filter</code> instead of the comprehension:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">names  = [<span class="s">"Alice"</span>, <span class="s">"Bob"</span>, <span class="s">"Charlie"</span>, <span class="s">"Diana"</span>, <span class="s">"Eve"</span>]
+grades = [85, 55, 72, 48, 91]
+
+passed = filter(<span class="k">lambda</span> pair: pair[1] &gt;= 60, zip(names, grades))
+print(list(map(<span class="k">lambda</span> pair: pair[0].upper(), passed)))</pre><textarea class="pr-ta" spellcheck="false" hidden>names  = ["Alice", "Bob", "Charlie", "Diana", "Eve"]
+grades = [85, 55, 72, 48, 91]
+
+passed = filter(lambda pair: pair[1] &gt;= 60, zip(names, grades))
+print(list(map(lambda pair: pair[0].upper(), passed)))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['ALICE', 'CHARLIE', 'EVE']</pre></div></div></div>
+    <div class="card pad board"><h4>Task 2 — expensive items</h4><p>Print every price with its 1-based index (<code>enumerate</code>), find the ones over 1000 (<code>filter</code>) and print their total (<code>sum</code>).</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">prices = [499.99, 1200.00, 350.50, 2500.00, 899.99, 1050.00]
+
+<span class="k">for</span> i, price <span class="k">in</span> enumerate(prices, start=1):
+    print(<span class="s">f"  {i}. {price:.2f}"</span>)
+
+expensive = list(filter(<span class="k">lambda</span> p: p &gt; 1000, prices))
+print(<span class="s">f"Expensive items: {expensive}"</span>)
+print(<span class="s">f"Total: {sum(expensive):.2f}"</span>)
+<span class="c"># Expensive items: [1200.0, 2500.0, 1050.0]</span>
+<span class="c"># Total: 4750.00</span></pre><textarea class="pr-ta" spellcheck="false" hidden>prices = [499.99, 1200.00, 350.50, 2500.00, 899.99, 1050.00]
+
+for i, price in enumerate(prices, start=1):
+    print(f"  {i}. {price:.2f}")
+
+expensive = list(filter(lambda p: p &gt; 1000, prices))
+print(f"Expensive items: {expensive}")
+print(f"Total: {sum(expensive):.2f}")
+# Expensive items: [1200.0, 2500.0, 1050.0]
+# Total: 4750.00
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">  1. 499.99
+  2. 1200.00
+  3. 350.50
+  4. 2500.00
+  5. 899.99
+  6. 1050.00
+Expensive items: [1200.0, 2500.0, 1050.0]
+Total: 4750.00</pre></div></div><p style="margin-top:12px"><code>{price:.2f}</code> prints exactly two digits after the point.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b4">
+  <div class="beat-head">
+    <div class="beat-n">04</div>
+    <div>
+      <h2>Opening and reading a file</h2>
+      <div class="sub"><span>15 min</span> <span>demo: open modes</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>open(path, mode)</h4><div class="tw"><table><thead><tr><th>Mode</th><th>Meaning</th><th>If the file exists</th><th>If it does not</th></tr></thead><tbody><tr><td class="k"><code>'r'</code></td><td>read (the default)</td><td>opened, position at the start</td><td><span style="color:var(--mark)">FileNotFoundError</span></td></tr><tr><td class="k"><code>'w'</code></td><td>write</td><td><span style="color:var(--mark)">emptied</span> at once, position at the start</td><td>created</td></tr><tr><td class="k"><code>'a'</code></td><td>append</td><td>kept, position at the end</td><td>created</td></tr><tr><td class="k"><code>'x'</code></td><td>create</td><td><span style="color:var(--mark)">FileExistsError</span></td><td>created</td></tr></tbody></table></div></div>
+    <div class="card pad demo"><h4>Demo · open() modes on a simulated file</h4><div class="ctl"><span style="color:var(--ink-3);font-size:.85rem">before open():</span><div class="seg" id="fmexist"><button data-e="1" class="on">notes.txt exists</button><button data-e="0">no such file</button></div></div><div class="ctl"><div class="seg" id="fmmode"><button data-m="r" class="on">open(…, "r")</button><button data-m="w">"w"</button><button data-m="a">"a"</button><button data-m="x">"x"</button></div><button class="pri" id="fmopen">open</button></div><div class="ctl"><button id="fmread">f.read()</button><button id="fmline">f.readline()</button><button id="fmlines">f.readlines()</button><button id="fmwrite">f.write("new line\n")</button><button id="fmclose">f.close()</button></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:6px"><div><div style="font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin-bottom:4px" id="fmtitle">notes.txt on disk</div><pre class="out" id="fmfile" style="min-height:6.5em"></pre></div><div><div style="font-size:.7rem;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin-bottom:4px">what Python says</div><pre class="out" id="fmterm" style="min-height:6.5em;max-height:240px;overflow:auto"></pre></div></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">The blue mark ▌ is the file position: reading starts there and moves it forward; writing puts text there. <code>↵</code> stands for <code>\n</code>. Try: <em>"w" on an existing file</em> (it is emptied the moment it opens), <em>"a"</em> (the position jumps to the end), <em>"x" on an existing file</em>, and <em>"r" on a missing one</em>.</p></div>
+    <div class="card pad board"><h4>Four ways to read</h4><p>All examples read this <span class="mono">input.txt</span> — note the spaces at the start of the lines:</p><pre class="out">···line·1·text
+········line·2·text·2
+················line·3·text·3</pre><p style="margin-top:6px">(· marks a space.)</p><p style="margin-top:12px">Method 1 — <code>read()</code>: the whole file as one string</p><div class="pyrun" data-files="{&quot;input.txt&quot;: &quot;   line 1 text\n        line 2 text 2\n                line 3 text 3\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">f = open(<span class="s">'input.txt'</span>, <span class="s">'r'</span>)
+content = f.read()
+print(content)
+f.close()</pre><textarea class="pr-ta" spellcheck="false" hidden>f = open('input.txt', 'r')
+content = f.read()
+print(content)
+f.close()
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">   line 1 text
+        line 2 text 2
+                line 3 text 3</pre></div></div><p style="margin-top:12px">Method 2 — <code>readline()</code>: one line per call, <code>\n</code> included</p><div class="pyrun" data-files="{&quot;input.txt&quot;: &quot;   line 1 text\n        line 2 text 2\n                line 3 text 3\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">f = open(<span class="s">'input.txt'</span>, <span class="s">'r'</span>)
+line1 = f.readline()
+line2 = f.readline()
+print(line1, line2)
+f.close()</pre><textarea class="pr-ta" spellcheck="false" hidden>f = open('input.txt', 'r')
+line1 = f.readline()
+line2 = f.readline()
+print(line1, line2)
+f.close()
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">   line 1 text
+         line 2 text 2</pre></div></div><p style="margin-top:12px">Method 3 — <code>readlines()</code>: a list of lines</p><div class="pyrun" data-files="{&quot;input.txt&quot;: &quot;   line 1 text\n        line 2 text 2\n                line 3 text 3\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">f = open(<span class="s">'input.txt'</span>, <span class="s">'r'</span>)
+lines = f.readlines()   <span class="c"># ['line1\n', 'line2\n', ...]</span>
+print(lines)
+f.close()</pre><textarea class="pr-ta" spellcheck="false" hidden>f = open('input.txt', 'r')
+lines = f.readlines()   # ['line1\n', 'line2\n', ...]
+print(lines)
+f.close()
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['   line 1 text\n', '        line 2 text 2\n', '                line 3 text 3\n']</pre></div></div><p style="margin-top:12px">Method 4 — iterate: one line at a time, the least memory</p><div class="pyrun" data-files="{&quot;input.txt&quot;: &quot;   line 1 text\n        line 2 text 2\n                line 3 text 3\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">f = open(<span class="s">'input.txt'</span>, <span class="s">'r'</span>)
+<span class="k">for</span> line <span class="k">in</span> f:
+    print(line.strip())
+f.close()</pre><textarea class="pr-ta" spellcheck="false" hidden>f = open('input.txt', 'r')
+for line in f:
+    print(line.strip())
+f.close()
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">line 1 text
+line 2 text 2
+line 3 text 3</pre></div></div><p style="margin-top:12px">In method 2, <code>print(line1, line2)</code> shows an empty-looking line between them: <code>line1</code> already ends with <code>\n</code>, and print adds a space before <code>line2</code>. <code>strip()</code> in method 4 removes the spaces and the <code>\n</code> at both ends.</p></div>
+    <div class="card pad board"><h4>with — the file closes itself</h4><p>A file you forget to <code>close()</code> stays open; with an error in the middle, <code>close()</code> is never reached. <code>with</code> closes the file when the block ends — in every case, error or not.</p><div class="pyrun" data-files="{&quot;input.txt&quot;: &quot;   line 1 text\n        line 2 text 2\n                line 3 text 3\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">with</span> open(<span class="s">'input.txt'</span>, <span class="s">'r'</span>) <span class="k">as</span> f:
+    <span class="k">for</span> line <span class="k">in</span> f:
+        print(line.strip())
+<span class="c"># file is closed here automatically</span></pre><textarea class="pr-ta" spellcheck="false" hidden>with open('input.txt', 'r') as f:
+    for line in f:
+        print(line.strip())
+# file is closed here automatically
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">line 1 text
+line 2 text 2
+line 3 text 3</pre></div></div><p style="margin-top:12px">From here on every example uses <code>with</code>.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b5">
+  <div class="beat-head">
+    <div class="beat-n">05</div>
+    <div>
+      <h2>Writing and appending</h2>
+      <div class="sub"><span>13 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>w, a, x</h4><p><code>write</code> takes one string and adds nothing to it — the <code>\n</code> is yours to write.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Write mode — creates or overwrites</span>
+<span class="k">with</span> open(<span class="s">'output.txt'</span>, <span class="s">'w'</span>) <span class="k">as</span> f:
+    f.write(<span class="s">'Hello World\n'</span>)
+    f.write(<span class="s">'Second line\n'</span>)
+
+<span class="c"># Append mode — adds to the end</span>
+<span class="k">with</span> open(<span class="s">'output.txt'</span>, <span class="s">'a'</span>) <span class="k">as</span> f:
+    f.write(<span class="s">'Appended line\n'</span>)
+
+<span class="c"># Create mode — fails if file already exists</span>
+<span class="k">try</span>:
+    <span class="k">with</span> open(<span class="s">'new_file.txt'</span>, <span class="s">'x'</span>) <span class="k">as</span> f:
+        f.write(<span class="s">'Brand new file\n'</span>)
+    print(<span class="s">'new_file.txt created'</span>)
+<span class="k">except</span> FileExistsError:
+    print(<span class="s">'new_file.txt already exists — mode x refuses to touch it'</span>)
+
+<span class="k">with</span> open(<span class="s">'output.txt'</span>) <span class="k">as</span> f:
+    print(f.read(), end=<span class="s">''</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden># Write mode — creates or overwrites
+with open('output.txt', 'w') as f:
+    f.write('Hello World\n')
+    f.write('Second line\n')
+
+# Append mode — adds to the end
+with open('output.txt', 'a') as f:
+    f.write('Appended line\n')
+
+# Create mode — fails if file already exists
+try:
+    with open('new_file.txt', 'x') as f:
+        f.write('Brand new file\n')
+    print('new_file.txt created')
+except FileExistsError:
+    print('new_file.txt already exists — mode x refuses to touch it')
+
+with open('output.txt') as f:
+    print(f.read(), end='')
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">new_file.txt created
+Hello World
+Second line
+Appended line</pre></div><p class="pr-note">Run it twice: <code>output.txt</code> comes out the same ("w" starts over), and the second time "x" refuses.</p></div><p style="margin-top:12px">Files written here live in the browser's memory until you reload the page, so a later example can read what an earlier one wrote.</p></div>
+    <div class="card pad board"><h4>Task 3 — clean up a file</h4><p>Read <span class="mono">input.txt</span> line by line, strip each line, write the result to <span class="mono">output.txt</span>, then append <code>--- end of file ---</code>.</p><div class="pyrun" data-files="{&quot;input.txt&quot;: &quot;   line 1 text\n        line 2 text 2\n                line 3 text 3\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">with</span> open(<span class="s">'input.txt'</span>, <span class="s">'r'</span>) <span class="k">as</span> f_in:
+    lines = [line.strip() <span class="k">for</span> line <span class="k">in</span> f_in <span class="k">if</span> line.strip()]
+
+<span class="k">with</span> open(<span class="s">'output.txt'</span>, <span class="s">'w'</span>) <span class="k">as</span> f_out:
+    <span class="k">for</span> line <span class="k">in</span> lines:
+        f_out.write(line + <span class="s">'\n'</span>)
+
+<span class="k">with</span> open(<span class="s">'output.txt'</span>, <span class="s">'a'</span>) <span class="k">as</span> f_out:
+    f_out.write(<span class="s">'--- end of file ---\n'</span>)
+
+<span class="k">with</span> open(<span class="s">'output.txt'</span>) <span class="k">as</span> f:
+    print(f.read(), end=<span class="s">''</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>with open('input.txt', 'r') as f_in:
+    lines = [line.strip() for line in f_in if line.strip()]
+
+with open('output.txt', 'w') as f_out:
+    for line in lines:
+        f_out.write(line + '\n')
+
+with open('output.txt', 'a') as f_out:
+    f_out.write('--- end of file ---\n')
+
+with open('output.txt') as f:
+    print(f.read(), end='')
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">line 1 text
+line 2 text 2
+line 3 text 3
+--- end of file ---</pre></div></div><p style="margin-top:12px">The <code>if line.strip()</code> in the solution also drops empty lines. Remove it to keep the file line for line.</p></div>
+    <div class="card pad board"><h4>Task 4 — sum and average</h4><p>Read numbers (one per line), compute the sum and average, write them to <span class="mono">result.txt</span>. The input file here:</p><pre class="out">10
+25
+
+7
+42
+16</pre><div class="pyrun" data-files="{&quot;numbers.txt&quot;: &quot;10\n25\n\n7\n42\n16\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">with</span> open(<span class="s">'numbers.txt'</span>, <span class="s">'r'</span>) <span class="k">as</span> f:
+    numbers = [int(line.strip()) <span class="k">for</span> line <span class="k">in</span> f <span class="k">if</span> line.strip()]
+
+total   = sum(numbers)
+average = total / len(numbers)
+
+<span class="k">with</span> open(<span class="s">'result.txt'</span>, <span class="s">'w'</span>) <span class="k">as</span> f:
+    f.write(<span class="s">f"Count:   {len(numbers)}\n"</span>)
+    f.write(<span class="s">f"Sum:     {total}\n"</span>)
+    f.write(<span class="s">f"Average: {average:.2f}\n"</span>)
+
+<span class="k">with</span> open(<span class="s">'result.txt'</span>) <span class="k">as</span> f:
+    print(f.read(), end=<span class="s">''</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>with open('numbers.txt', 'r') as f:
+    numbers = [int(line.strip()) for line in f if line.strip()]
+
+total   = sum(numbers)
+average = total / len(numbers)
+
+with open('result.txt', 'w') as f:
+    f.write(f"Count:   {len(numbers)}\n")
+    f.write(f"Sum:     {total}\n")
+    f.write(f"Average: {average:.2f}\n")
+
+with open('result.txt') as f:
+    print(f.read(), end='')
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Count:   5
+Sum:     100
+Average: 20.00</pre></div></div><p style="margin-top:12px">The empty line in the file is skipped by <code>if line.strip()</code>; without it <code>int('')</code> raises <code>ValueError</code>.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b6">
+  <div class="beat-head">
+    <div class="beat-n">06</div>
+    <div>
+      <h2>Working with directories — os</h2>
+      <div class="sub"><span>15 min</span> <span>demo: os.walk</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Current directory and paths</h4><p>Relative paths like <span class="mono">input.txt</span> are looked up in the <strong>current working directory</strong>: <code>os.getcwd()</code> shows it, <code>os.chdir()</code> changes it.</p><div class="pyrun" data-files="{&quot;week7/1.py&quot;: &quot;a = [1, 2, 3, 4, 5]\n\ndef func(x):\n    return x * 2\n\nd = list(map(func, a))\nprint(d)&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+
+start = os.getcwd()
+print(os.path.relpath(os.getcwd(), start))   <span class="c"># .  — where we started</span>
+os.chdir(<span class="s">'week7'</span>)                     <span class="c"># change into a subdirectory</span>
+print(os.path.relpath(os.getcwd(), start))   <span class="c"># week7</span>
+print(os.listdir(<span class="s">'.'</span>))
+os.chdir(start)                       <span class="c"># and back</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+
+start = os.getcwd()
+print(os.path.relpath(os.getcwd(), start))   # .  — where we started
+os.chdir('week7')                     # change into a subdirectory
+print(os.path.relpath(os.getcwd(), start))   # week7
+print(os.listdir('.'))
+os.chdir(start)                       # and back
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">.
+week7
+['1.py']</pre></div></div><div class="pyrun" data-files="{&quot;input.txt&quot;: &quot;   line 1 text\n        line 2 text 2\n                line 3 text 3\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+
+path = <span class="s">'input.txt'</span>
+
+print(os.path.exists(path))    <span class="c"># path exists at all?</span>
+print(os.path.isfile(path))    <span class="c"># is it a file?</span>
+print(os.path.isdir(path))     <span class="c"># is it a directory?</span>
+print(os.path.exists(<span class="s">'nope.txt'</span>))
+print(os.path.join(<span class="s">'dir1'</span>, <span class="s">'dir2'</span>, <span class="s">'file.txt'</span>))</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+
+path = 'input.txt'
+
+print(os.path.exists(path))    # path exists at all?
+print(os.path.isfile(path))    # is it a file?
+print(os.path.isdir(path))     # is it a directory?
+print(os.path.exists('nope.txt'))
+print(os.path.join('dir1', 'dir2', 'file.txt'))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">True
+True
+False
+False
+dir1/dir2/file.txt</pre></div></div><p style="margin-top:12px"><code>os.path.join</code> puts the right separator between parts — <code>/</code> on macOS and Linux, <code>\</code> on Windows — so do not glue paths with <code>+ "/"</code>.</p></div>
+    <div class="card pad board"><h4>The folder used below</h4><pre class="out">project/
+├── data/
+│   ├── raw/
+│   │   └── log.txt
+│   └── scores.csv
+├── main.py
+├── notes.txt
+└── utils.py</pre><p style="margin-top:12px">The examples on this page create it for you. The lecture notes walk <code>os.getcwd()</code> instead — on your computer that prints your own folder.</p></div>
+    <div class="card pad demo"><h4>Demo · what os.walk hands out, one directory at a time</h4><div class="ctl"><button class="pri" id="wkstep">next(…) ›</button><button id="wkreset">Reset</button></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px"><pre class="out" id="wktree" style="line-height:1.7"></pre><pre class="out" id="wkout" style="min-height:8em"></pre></div><div class="log" id="wklog" style="white-space:pre-line;margin-top:10px"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Each step of <code>for root, dirs, files in os.walk("project")</code> is one directory: <code>root</code> is its path, <code>dirs</code> the folders right inside it, <code>files</code> the files right inside it. Then walk goes down into each of those folders.</p></div>
+    <div class="card pad board"><h4>listdir, walk, scandir</h4><p><code>os.listdir</code> — just the names, one level:</p><div class="pyrun" data-files="{&quot;project/main.py&quot;: &quot;print(\&quot;hi\&quot;)\n&quot;, &quot;project/notes.txt&quot;: &quot;todo\n&quot;, &quot;project/data/scores.csv&quot;: &quot;name,score\n&quot;, &quot;project/data/raw/log.txt&quot;: &quot;ok\n&quot;, &quot;project/utils.py&quot;: &quot;def f(): pass\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+
+BASE = <span class="s">'project'</span>        <span class="c"># the notes use os.getcwd()</span>
+
+<span class="k">for</span> name <span class="k">in</span> sorted(os.listdir(BASE)):
+    full_path = os.path.join(BASE, name)
+    <span class="k">if</span> os.path.isfile(full_path):
+        print(<span class="s">f'FILE: {name}'</span>)
+    <span class="k">else</span>:
+        print(<span class="s">f' DIR: {name}'</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+
+BASE = 'project'        # the notes use os.getcwd()
+
+for name in sorted(os.listdir(BASE)):
+    full_path = os.path.join(BASE, name)
+    if os.path.isfile(full_path):
+        print(f'FILE: {name}')
+    else:
+        print(f' DIR: {name}')
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out"> DIR: data
+FILE: main.py
+FILE: notes.txt
+FILE: utils.py</pre></div></div><p style="margin-top:12px"><code>os.walk</code> — the whole tree, one <code>(root, dirs, files)</code> per directory:</p><div class="pyrun" data-files="{&quot;project/main.py&quot;: &quot;print(\&quot;hi\&quot;)\n&quot;, &quot;project/notes.txt&quot;: &quot;todo\n&quot;, &quot;project/data/scores.csv&quot;: &quot;name,score\n&quot;, &quot;project/data/raw/log.txt&quot;: &quot;ok\n&quot;, &quot;project/utils.py&quot;: &quot;def f(): pass\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+
+<span class="k">for</span> root, dirs, files <span class="k">in</span> os.walk(<span class="s">'project'</span>):
+    print(<span class="s">f"In: {root}"</span>)
+    <span class="k">for</span> d <span class="k">in</span> dirs:
+        print(<span class="s">f"  DIR:  {d}"</span>)
+    <span class="k">for</span> f <span class="k">in</span> files:
+        print(<span class="s">f"  FILE: {f}"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+
+for root, dirs, files in os.walk('project'):
+    print(f"In: {root}")
+    for d in dirs:
+        print(f"  DIR:  {d}")
+    for f in files:
+        print(f"  FILE: {f}")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">In: project
+  DIR:  data
+  FILE: notes.txt
+  FILE: utils.py
+  FILE: main.py
+In: project/data
+  DIR:  raw
+  FILE: scores.csv
+In: project/data/raw
+  FILE: log.txt</pre></div></div><p style="margin-top:12px"><code>os.scandir</code> — like listdir, but each entry already knows whether it is a file or a directory, so no extra <code>isfile</code> call:</p><div class="pyrun" data-files="{&quot;project/main.py&quot;: &quot;print(\&quot;hi\&quot;)\n&quot;, &quot;project/notes.txt&quot;: &quot;todo\n&quot;, &quot;project/data/scores.csv&quot;: &quot;name,score\n&quot;, &quot;project/data/raw/log.txt&quot;: &quot;ok\n&quot;, &quot;project/utils.py&quot;: &quot;def f(): pass\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+
+<span class="k">with</span> os.scandir(<span class="s">'project'</span>) <span class="k">as</span> entries:
+    <span class="k">for</span> entry <span class="k">in</span> entries:
+        <span class="k">if</span> entry.is_file():
+            print(<span class="s">f'File: {entry.name}'</span>)
+        <span class="k">elif</span> entry.is_dir():
+            print(<span class="s">f'Dir:  {entry.name}'</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+
+with os.scandir('project') as entries:
+    for entry in entries:
+        if entry.is_file():
+            print(f'File: {entry.name}')
+        elif entry.is_dir():
+            print(f'Dir:  {entry.name}')
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">File: notes.txt
+File: utils.py
+File: main.py
+Dir:  data</pre></div></div><p style="margin-top:12px">The order of <code>listdir</code> / <code>scandir</code> is whatever the file system gives — not alphabetical. Wrap it in <code>sorted()</code> when the order matters.</p></div>
+    <div class="card pad board"><h4>Task 5 — files with an extension</h4><div class="pyrun" data-files="{&quot;project/main.py&quot;: &quot;print(\&quot;hi\&quot;)\n&quot;, &quot;project/notes.txt&quot;: &quot;todo\n&quot;, &quot;project/data/scores.csv&quot;: &quot;name,score\n&quot;, &quot;project/data/raw/log.txt&quot;: &quot;ok\n&quot;, &quot;project/utils.py&quot;: &quot;def f(): pass\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+
+<span class="k">def</span> find_files(directory, extension):
+    result = []
+    <span class="k">with</span> os.scandir(directory) <span class="k">as</span> entries:
+        <span class="k">for</span> entry <span class="k">in</span> entries:
+            <span class="k">if</span> entry.is_file() <span class="k">and</span> entry.name.endswith(extension):
+                result.append(entry.name)
+    <span class="k">return</span> result
+
+py_files = find_files(<span class="s">'project'</span>, <span class="s">'.py'</span>)
+print(py_files)</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+
+def find_files(directory, extension):
+    result = []
+    with os.scandir(directory) as entries:
+        for entry in entries:
+            if entry.is_file() and entry.name.endswith(extension):
+                result.append(entry.name)
+    return result
+
+py_files = find_files('project', '.py')
+print(py_files)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['utils.py', 'main.py']</pre></div></div></div>
+    <div class="card pad board"><h4>Task 6 — print the tree recursively</h4><p>For a directory, the function calls itself one level deeper — recursion follows the tree.</p><div class="pyrun" data-files="{&quot;project/main.py&quot;: &quot;print(\&quot;hi\&quot;)\n&quot;, &quot;project/notes.txt&quot;: &quot;todo\n&quot;, &quot;project/data/scores.csv&quot;: &quot;name,score\n&quot;, &quot;project/data/raw/log.txt&quot;: &quot;ok\n&quot;, &quot;project/utils.py&quot;: &quot;def f(): pass\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+
+<span class="k">def</span> show_tree(path, level=0):
+    indent = <span class="s">'  '</span> * level
+    <span class="k">for</span> name <span class="k">in</span> sorted(os.listdir(path)):
+        full = os.path.join(path, name)
+        <span class="k">if</span> os.path.isfile(full):
+            print(<span class="s">f'{indent}FILE: {name}'</span>)
+        <span class="k">else</span>:
+            print(<span class="s">f'{indent}DIR:  {name}'</span>)
+            show_tree(full, level + 1)
+
+show_tree(<span class="s">'project'</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+
+def show_tree(path, level=0):
+    indent = '  ' * level
+    for name in sorted(os.listdir(path)):
+        full = os.path.join(path, name)
+        if os.path.isfile(full):
+            print(f'{indent}FILE: {name}')
+        else:
+            print(f'{indent}DIR:  {name}')
+            show_tree(full, level + 1)
+
+show_tree('project')
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">DIR:  data
+  DIR:  raw
+    FILE: log.txt
+  FILE: scores.csv
+FILE: main.py
+FILE: notes.txt
+FILE: utils.py</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b7">
+  <div class="beat-head">
+    <div class="beat-n">07</div>
+    <div>
+      <h2>Creating, renaming, copying and deleting</h2>
+      <div class="sub"><span>12 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>The calls</h4><div class="tw"><table><thead><tr><th>Do</th><th>Call</th><th>Note</th></tr></thead><tbody><tr><td class="k">make a directory</td><td><code>os.mkdir(p)</code> · <code>os.makedirs(p, exist_ok=True)</code></td><td>makedirs creates every missing level</td></tr><tr><td class="k">rename / move</td><td><code>os.rename(old, new)</code> · <code>shutil.move(src, dst)</code></td><td></td></tr><tr><td class="k">delete a file</td><td><code>os.remove(p)</code></td><td></td></tr><tr><td class="k">delete a directory</td><td><code>os.rmdir(p)</code> · <code>shutil.rmtree(p)</code></td><td>rmdir only if empty; <span style="color:var(--mark)">rmtree deletes everything inside, no trash bin</span></td></tr><tr><td class="k">copy</td><td><code>shutil.copy(src, dst)</code> · <code>shutil.copytree(src, dst)</code></td><td>copytree wants a new destination</td></tr></tbody></table></div></div>
+    <div class="card pad board"><h4>Creating directories</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+
+<span class="k">if</span> <span class="k">not</span> os.path.exists(<span class="s">'new_folder'</span>):
+    os.mkdir(<span class="s">'new_folder'</span>)              <span class="c"># one directory; FileExistsError if it is already there</span>
+os.makedirs(<span class="s">'a/b/c/d'</span>, exist_ok=<span class="k">True</span>)   <span class="c"># nested dirs, no error if they exist</span>
+
+print(os.path.isdir(<span class="s">'new_folder'</span>), os.path.isdir(<span class="s">'a/b/c/d'</span>))
+<span class="k">for</span> root, dirs, files <span class="k">in</span> os.walk(<span class="s">'a'</span>):
+    print(root)</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+
+if not os.path.exists('new_folder'):
+    os.mkdir('new_folder')              # one directory; FileExistsError if it is already there
+os.makedirs('a/b/c/d', exist_ok=True)   # nested dirs, no error if they exist
+
+print(os.path.isdir('new_folder'), os.path.isdir('a/b/c/d'))
+for root, dirs, files in os.walk('a'):
+    print(root)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">True True
+a
+a/b
+a/b/c
+a/b/c/d</pre></div></div><details class="code"><summary>as in the lecture notes<span class="lines">4 lines</span></summary><pre><span class="k">import</span> os
+
+os.mkdir(<span class="s">'new_folder'</span>)              <span class="c"># create single directory</span>
+os.makedirs(<span class="s">'a/b/c/d'</span>, exist_ok=<span class="k">True</span>)  <span class="c"># create nested dirs, no error if exists</span></pre></details></div>
+    <div class="card pad board"><h4>Renaming</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+
+<span class="k">with</span> open(<span class="s">'old_name.txt'</span>, <span class="s">'w'</span>) <span class="k">as</span> f:
+    f.write(<span class="s">'some text\n'</span>)
+
+os.rename(<span class="s">'old_name.txt'</span>, <span class="s">'new_name.txt'</span>)   <span class="c"># rename file or directory</span>
+print(os.path.exists(<span class="s">'old_name.txt'</span>), os.path.exists(<span class="s">'new_name.txt'</span>))</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+
+with open('old_name.txt', 'w') as f:
+    f.write('some text\n')
+
+os.rename('old_name.txt', 'new_name.txt')   # rename file or directory
+print(os.path.exists('old_name.txt'), os.path.exists('new_name.txt'))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">False True</pre></div></div><details class="code"><summary>as in the lecture notes<span class="lines">3 lines</span></summary><pre><span class="k">import</span> os
+
+os.rename(<span class="s">'old_name.txt'</span>, <span class="s">'new_name.txt'</span>)   <span class="c"># rename file or directory</span></pre></details></div>
+    <div class="card pad board"><h4>Deleting</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+<span class="k">import</span> shutil
+
+<span class="c"># make something to delete</span>
+open(<span class="s">'file.txt'</span>, <span class="s">'w'</span>).close()
+os.makedirs(<span class="s">'empty_dir'</span>, exist_ok=<span class="k">True</span>)
+os.makedirs(<span class="s">'full_dir/inner'</span>, exist_ok=<span class="k">True</span>)
+open(<span class="s">'full_dir/inner/data.txt'</span>, <span class="s">'w'</span>).close()
+
+os.remove(<span class="s">'file.txt'</span>)       <span class="c"># delete a file</span>
+os.rmdir(<span class="s">'empty_dir'</span>)       <span class="c"># delete an empty directory</span>
+shutil.rmtree(<span class="s">'full_dir'</span>)   <span class="c"># delete a directory and ALL its contents</span>
+
+print(os.path.exists(<span class="s">'file.txt'</span>), os.path.exists(<span class="s">'empty_dir'</span>), os.path.exists(<span class="s">'full_dir'</span>))</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+import shutil
+
+# make something to delete
+open('file.txt', 'w').close()
+os.makedirs('empty_dir', exist_ok=True)
+os.makedirs('full_dir/inner', exist_ok=True)
+open('full_dir/inner/data.txt', 'w').close()
+
+os.remove('file.txt')       # delete a file
+os.rmdir('empty_dir')       # delete an empty directory
+shutil.rmtree('full_dir')   # delete a directory and ALL its contents
+
+print(os.path.exists('file.txt'), os.path.exists('empty_dir'), os.path.exists('full_dir'))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">False False False</pre></div></div><p style="margin-top:12px"><code>os.rmdir</code> on a folder that is not empty fails — that is the safety net <code>shutil.rmtree</code> does not have:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+
+os.makedirs(<span class="s">'full_dir/inner'</span>, exist_ok=<span class="k">True</span>)
+os.rmdir(<span class="s">'full_dir'</span>)        <span class="c"># not empty!</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+
+os.makedirs('full_dir/inner', exist_ok=True)
+os.rmdir('full_dir')        # not empty!
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Traceback (most recent call last):
+  File "main.py", line 4, in &lt;module&gt;
+    os.rmdir('full_dir')        # not empty!
+    ~~~~~~~~^^^^^^^^^^^^
+OSError: [Errno 66] Directory not empty: 'full_dir'</pre></div></div><details class="code"><summary>as in the lecture notes<span class="lines">6 lines</span></summary><pre><span class="k">import</span> os
+<span class="k">import</span> shutil
+
+os.remove(<span class="s">'file.txt'</span>)       <span class="c"># delete a file</span>
+os.rmdir(<span class="s">'empty_dir'</span>)       <span class="c"># delete an empty directory</span>
+shutil.rmtree(<span class="s">'full_dir'</span>)   <span class="c"># delete a directory and ALL its contents</span></pre></details></div>
+    <div class="card pad board"><h4>Copying and moving</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+<span class="k">import</span> shutil
+
+<span class="k">with</span> open(<span class="s">'file.txt'</span>, <span class="s">'w'</span>) <span class="k">as</span> f:
+    f.write(<span class="s">'important\n'</span>)
+os.makedirs(<span class="s">'dir1/sub'</span>, exist_ok=<span class="k">True</span>)
+open(<span class="s">'dir1/sub/a.txt'</span>, <span class="s">'w'</span>).close()
+os.makedirs(<span class="s">'backup'</span>, exist_ok=<span class="k">True</span>)
+os.makedirs(<span class="s">'archive'</span>, exist_ok=<span class="k">True</span>)
+shutil.rmtree(<span class="s">'dir1_backup'</span>, ignore_errors=<span class="k">True</span>)    <span class="c"># copytree needs a new name</span>
+<span class="k">if</span> os.path.exists(<span class="s">'archive/file.txt'</span>):
+    os.remove(<span class="s">'archive/file.txt'</span>)                    <span class="c"># move refuses to overwrite</span>
+
+shutil.copy(<span class="s">'file.txt'</span>, <span class="s">'backup/file.txt'</span>)      <span class="c"># copy a file</span>
+shutil.copytree(<span class="s">'dir1'</span>, <span class="s">'dir1_backup'</span>)          <span class="c"># copy entire directory</span>
+shutil.move(<span class="s">'file.txt'</span>, <span class="s">'archive/'</span>)             <span class="c"># move file or directory</span>
+
+print(os.listdir(<span class="s">'backup'</span>), os.listdir(<span class="s">'archive'</span>), os.path.exists(<span class="s">'file.txt'</span>))
+<span class="k">for</span> root, dirs, files <span class="k">in</span> os.walk(<span class="s">'dir1_backup'</span>):
+    print(root, files)</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+import shutil
+
+with open('file.txt', 'w') as f:
+    f.write('important\n')
+os.makedirs('dir1/sub', exist_ok=True)
+open('dir1/sub/a.txt', 'w').close()
+os.makedirs('backup', exist_ok=True)
+os.makedirs('archive', exist_ok=True)
+shutil.rmtree('dir1_backup', ignore_errors=True)    # copytree needs a new name
+if os.path.exists('archive/file.txt'):
+    os.remove('archive/file.txt')                    # move refuses to overwrite
+
+shutil.copy('file.txt', 'backup/file.txt')      # copy a file
+shutil.copytree('dir1', 'dir1_backup')          # copy entire directory
+shutil.move('file.txt', 'archive/')             # move file or directory
+
+print(os.listdir('backup'), os.listdir('archive'), os.path.exists('file.txt'))
+for root, dirs, files in os.walk('dir1_backup'):
+    print(root, files)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['file.txt'] ['file.txt'] False
+dir1_backup []
+dir1_backup/sub ['a.txt']</pre></div><p class="pr-note">The first lines only prepare files and folders so that the three calls from the notes work every time you press Run.</p></div><details class="code"><summary>as in the lecture notes<span class="lines">5 lines</span></summary><pre><span class="k">import</span> shutil
+
+shutil.copy(<span class="s">'file.txt'</span>, <span class="s">'backup/file.txt'</span>)      <span class="c"># copy a file</span>
+shutil.copytree(<span class="s">'dir1'</span>, <span class="s">'dir1_backup'</span>)          <span class="c"># copy entire directory</span>
+shutil.move(<span class="s">'file.txt'</span>, <span class="s">'archive/'</span>)             <span class="c"># move file or directory</span></pre></details></div>
+    <div class="card pad board"><h4>Check before you act</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+<span class="k">import</span> shutil
+
+<span class="k">def</span> safe_remove(path):
+    <span class="k">if</span> os.path.isfile(path):
+        os.remove(path)
+        print(<span class="s">f'Deleted file: {path}'</span>)
+    <span class="k">else</span>:
+        print(<span class="s">f'File not found: {path}'</span>)
+
+<span class="k">def</span> safe_rmdir(path):
+    <span class="k">if</span> os.path.isdir(path):
+        shutil.rmtree(path)
+        print(<span class="s">f'Deleted directory: {path}'</span>)
+    <span class="k">else</span>:
+        print(<span class="s">f'Directory not found: {path}'</span>)
+
+<span class="k">def</span> create_dir(path):
+    <span class="k">if</span> <span class="k">not</span> os.path.exists(path):
+        os.makedirs(path)
+        print(<span class="s">f'Created: {path}'</span>)
+    <span class="k">else</span>:
+        print(<span class="s">f'Already exists: {path}'</span>)
+
+create_dir(<span class="s">'tmp/logs'</span>)
+create_dir(<span class="s">'tmp/logs'</span>)
+open(<span class="s">'tmp/logs/x.txt'</span>, <span class="s">'w'</span>).close()
+safe_remove(<span class="s">'tmp/logs/x.txt'</span>)
+safe_remove(<span class="s">'tmp/logs/x.txt'</span>)
+safe_rmdir(<span class="s">'tmp'</span>)
+safe_rmdir(<span class="s">'tmp'</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+import shutil
+
+def safe_remove(path):
+    if os.path.isfile(path):
+        os.remove(path)
+        print(f'Deleted file: {path}')
+    else:
+        print(f'File not found: {path}')
+
+def safe_rmdir(path):
+    if os.path.isdir(path):
+        shutil.rmtree(path)
+        print(f'Deleted directory: {path}')
+    else:
+        print(f'Directory not found: {path}')
+
+def create_dir(path):
+    if not os.path.exists(path):
+        os.makedirs(path)
+        print(f'Created: {path}')
+    else:
+        print(f'Already exists: {path}')
+
+create_dir('tmp/logs')
+create_dir('tmp/logs')
+open('tmp/logs/x.txt', 'w').close()
+safe_remove('tmp/logs/x.txt')
+safe_remove('tmp/logs/x.txt')
+safe_rmdir('tmp')
+safe_rmdir('tmp')
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Created: tmp/logs
+Already exists: tmp/logs
+Deleted file: tmp/logs/x.txt
+File not found: tmp/logs/x.txt
+Deleted directory: tmp
+Directory not found: tmp</pre></div></div></div>
+    <div class="card pad board"><h4>Task 7 — an archive folder</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+
+<span class="c"># 1. Create directory</span>
+os.makedirs(<span class="s">'archive'</span>, exist_ok=<span class="k">True</span>)
+
+<span class="c"># 2. Create files</span>
+<span class="k">for</span> i <span class="k">in</span> range(1, 4):
+    <span class="k">with</span> open(<span class="s">f'archive/log{i}.txt'</span>, <span class="s">'w'</span>) <span class="k">as</span> f:
+        f.write(<span class="s">f'Log entry #{i}\n'</span>)
+
+<span class="c"># 3. List</span>
+print(<span class="s">"Before:"</span>, os.listdir(<span class="s">'archive'</span>))
+
+<span class="c"># 4. Delete log2.txt</span>
+os.remove(<span class="s">'archive/log2.txt'</span>)
+
+<span class="c"># 5. List again</span>
+print(<span class="s">"After: "</span>, os.listdir(<span class="s">'archive'</span>))</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+
+# 1. Create directory
+os.makedirs('archive', exist_ok=True)
+
+# 2. Create files
+for i in range(1, 4):
+    with open(f'archive/log{i}.txt', 'w') as f:
+        f.write(f'Log entry #{i}\n')
+
+# 3. List
+print("Before:", os.listdir('archive'))
+
+# 4. Delete log2.txt
+os.remove('archive/log2.txt')
+
+# 5. List again
+print("After: ", os.listdir('archive'))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Before: ['log3.txt', 'log2.txt', 'log1.txt']
+After:  ['log3.txt', 'log1.txt']</pre></div></div></div>
+    <div class="card pad board"><h4>Task 8 — back up .py files</h4><p>Copy every <span class="mono">.py</span> file of the current directory into <span class="mono">py_backup/</span>. Here the folder holds <span class="mono">game.py</span>, <span class="mono">utils.py</span> and <span class="mono">notes.txt</span> (when the page was built, also the program itself, <span class="mono">main.py</span>):</p><div class="pyrun" data-files="{&quot;game.py&quot;: &quot;print(\&quot;game\&quot;)\n&quot;, &quot;utils.py&quot;: &quot;def f(): pass\n&quot;, &quot;notes.txt&quot;: &quot;not python\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> os
+<span class="k">import</span> shutil
+
+os.makedirs(<span class="s">'py_backup'</span>, exist_ok=<span class="k">True</span>)
+
+<span class="k">with</span> os.scandir(<span class="s">'.'</span>) <span class="k">as</span> entries:
+    <span class="k">for</span> entry <span class="k">in</span> entries:
+        <span class="k">if</span> entry.is_file() <span class="k">and</span> entry.name.endswith(<span class="s">'.py'</span>):
+            shutil.copy(entry.path, os.path.join(<span class="s">'py_backup'</span>, entry.name))
+            print(<span class="s">f'Copied: {entry.name}'</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>import os
+import shutil
+
+os.makedirs('py_backup', exist_ok=True)
+
+with os.scandir('.') as entries:
+    for entry in entries:
+        if entry.is_file() and entry.name.endswith('.py'):
+            shutil.copy(entry.path, os.path.join('py_backup', entry.name))
+            print(f'Copied: {entry.name}')
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Copied: game.py
+Copied: utils.py
+Copied: main.py</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b8">
+  <div class="beat-head">
+    <div class="beat-n">08</div>
+    <div>
+      <h2>pathlib, and what to remember</h2>
+      <div class="sub"><span>reference</span> <span>reference</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>pathlib — paths as objects</h4><p>The modern alternative to <code>os.path</code>: a <code>Path</code> knows how to join, read, write and list itself.</p><div class="pyrun" data-files="{&quot;project/main.py&quot;: &quot;print(\&quot;hi\&quot;)\n&quot;, &quot;project/notes.txt&quot;: &quot;todo\n&quot;, &quot;project/data/scores.csv&quot;: &quot;name,score\n&quot;, &quot;project/data/raw/log.txt&quot;: &quot;ok\n&quot;, &quot;project/utils.py&quot;: &quot;def f(): pass\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> pathlib <span class="k">import</span> Path
+
+p = Path(<span class="s">'project'</span>)
+print(p / <span class="s">'data'</span> / <span class="s">'scores.csv'</span>)            <span class="c"># / joins parts</span>
+
+(p / <span class="s">'hello.txt'</span>).write_text(<span class="s">'Hi!\n'</span>)       <span class="c"># no open() needed</span>
+print((p / <span class="s">'hello.txt'</span>).read_text(), end=<span class="s">''</span>)
+
+print(sorted(x.name <span class="k">for</span> x <span class="k">in</span> p.iterdir()))  <span class="c"># like os.listdir</span>
+print(sorted(str(x) <span class="k">for</span> x <span class="k">in</span> p.rglob(<span class="s">'*.py'</span>)))   <span class="c"># recursive search</span></pre><textarea class="pr-ta" spellcheck="false" hidden>from pathlib import Path
+
+p = Path('project')
+print(p / 'data' / 'scores.csv')            # / joins parts
+
+(p / 'hello.txt').write_text('Hi!\n')       # no open() needed
+print((p / 'hello.txt').read_text(), end='')
+
+print(sorted(x.name for x in p.iterdir()))  # like os.listdir
+print(sorted(str(x) for x in p.rglob('*.py')))   # recursive search
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">project/data/scores.csv
+Hi!
+['data', 'hello.txt', 'main.py', 'notes.txt', 'utils.py']
+['project/main.py', 'project/utils.py']</pre></div></div></div>
+    <div class="card pad board"><h4>Takeaways</h4><div class="tw"><table><thead><tr><th></th><th>Remember</th></tr></thead><tbody><tr><td class="k">built-ins</td><td><code>map</code>, <code>filter</code>, <code>enumerate</code>, <code>zip</code> are lazy — wrap in <code>list()</code> to see them; zip stops at the shortest; <code>sorted(key=…)</code> returns a new list</td></tr><tr><td class="k">files</td><td>always <code>with open(path, mode) as f:</code>; "w" empties the file, "a" adds at the end, "x" never overwrites; <code>write</code> adds no <code>\n</code></td></tr><tr><td class="k">reading</td><td><code>read()</code> one string, <code>readline()</code> one line, <code>readlines()</code> a list, <code>for line in f</code> the cheapest</td></tr><tr><td class="k">directories</td><td><code>os.path.join</code> for paths; <code>listdir</code> / <code>scandir</code> one level, <code>walk</code> the whole tree</td></tr><tr><td class="k">changing the disk</td><td><code>makedirs(exist_ok=True)</code>, <code>rename</code>, <code>remove</code>, <code>rmdir</code>, <code>shutil.copy / copytree / move / rmtree</code> — check with <code>os.path.exists</code> first</td></tr></tbody></table></div></div>
+  </div>
+</section>
+</main>
+</div>
+
+<footer>
+  <span>PP2 2027 · KBTU · Lecture 7 — Built-ins &amp; Work with Files</span>
+  <span><a href="index.html">All lectures</a></span>
+</footer>
+</div>
+
+<button class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">◐</button>
+<script src="assets/notes.js?v=20261220155126"></script>
+<script src="assets/present.js?v=20261220155126"></script>
+<script src="assets/py.js?v=20261220155126"></script>
+<script>
+
+(function(){
+var N=window.NOTES, el=N.el, on=N.on, each=N.each;
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function repr(v){ if(typeof v==='string') return "'"+v+"'"; if(typeof v==='boolean') return v?'True':'False';
+  if(Array.isArray(v)) return '('+v.map(repr).join(', ')+')'; return String(v); }
+
+/* ---------- pipeline ---------- */
+(function(){
+if(!el('bpin')) return;
+var DEF={map2:['1, 2, 3, 4, 5',''],mapu:['"hello", "world", "python"',''],filt:['1, 2, 3, 4, 5, 6, 7, 8, 9, 10',''],
+  filtl:['"apple", "banana", "kiwi", "cherry", "fig"',''],enum:['"apple", "banana", "cherry"',''],
+  zip:['"Alice", "Bob", "Charlie", "Diana"','95, 80, 72'],sort:['3, 1, 4, 1, 5, 9, 2, 6',''],
+  sortk:['"banana", "kiwi", "apple", "fig"',''],rev:['1, 2, 3',''],any:['2, 4, 6, 7, 10','']};
+var op='map2', A=[], Bl=[], steps=[], at=0;
+function parse(t){
+  t=t.trim().replace(/^\[|\]$/g,''); if(!t) return [];
+  var out=[], re=/\s*("([^"]*)"|'([^']*)'|[^,]+)\s*(,|$)/g, m;
+  while((m=re.exec(t))&&m[0]!==''){ if(m[2]!==undefined) out.push(m[2]); else if(m[3]!==undefined) out.push(m[3]);
+    else { var s=m[1].trim(); out.push(/^-?\d+(\.\d+)?$/.test(s)?parseFloat(s):s); } }
+  return out;
+}
+function build(){
+  A=parse(el('bpa').value); Bl=parse(el('bpb').value); steps=[]; at=0;
+  var res=[];
+  function st(i,j,state,msg){ steps.push({i:i,j:j,state:state,res:res.slice(),msg:msg}); }
+  if(op==='map2'||op==='mapu'){
+    A.forEach(function(x,i){ var y=op==='map2'?(typeof x==='number'?x*2:String(x)+String(x)):String(x).toUpperCase();
+      res.push(y); st(i,-1,'ok',(op==='map2'?'x = '+repr(x)+' → x * 2 = ':'str.upper('+repr(x)+') = ')+repr(y)); });
+  } else if(op==='filt'||op==='filtl'){
+    A.forEach(function(x,i){ var keep=op==='filt'?(typeof x==='number'&&x%2===0):String(x).length>4;
+      if(keep) res.push(x);
+      st(i,-1,keep?'ok':'bad',repr(x)+(op==='filt'?' % 2 == 0':': len = '+String(x).length+' > 4')+' → '+(keep?'True, keep it':'False, drop it')); });
+  } else if(op==='enum'){
+    A.forEach(function(x,i){ res.push([i+1,x]); st(i,-1,'ok','index '+(i+1)+' (start=1), value '+repr(x)+' → '+repr([i+1,x])); });
+  } else if(op==='zip'){
+    var n=Math.min(A.length,Bl.length);
+    for(var i=0;i<n;i++){ res.push([A[i],Bl[i]]); st(i,i,'ok','a['+i+'] and b['+i+'] → '+repr([A[i],Bl[i]])); }
+    st(-1,-1,'end',(A.length===Bl.length?'Both lists are used up — done.':'One list ran out after '+n+' element'+(n===1?'':'s')+': zip stops. The rest of the longer list is never paired.'));
+  } else if(op==='sort'||op==='sortk'){
+    var key=op==='sortk'?function(x){ return String(x).length; }:function(x){ return x; };
+    var idx=A.map(function(x,i){ return i; }).sort(function(p,q){ var a=key(A[p]),b=key(A[q]); return a<b?-1:a>b?1:p-q; });
+    idx.forEach(function(i,k){ res.push(A[i]); st(i,-1,'ok','position '+k+': '+repr(A[i])+(op==='sortk'?' (len '+String(A[i]).length+')':'')+(k===0?' — the smallest':'')); });
+    if(op==='sortk') st(-1,-1,'end','Equal keys keep their original order ("stable" sort): '+'that is why words of the same length stay as they were.');
+  } else if(op==='rev'){
+    for(var r=A.length-1;r>=0;r--){ res.push(A[r]); st(r,-1,'ok','from the end: '+repr(A[r])); }
+  } else if(op==='any'){
+    var foundOdd=-1;
+    for(var k=0;k<A.length;k++){ var ev=typeof A[k]==='number'&&A[k]%2===0; res.push(ev);
+      st(k,-1,ev?'ok':'bad',repr(A[k])+' % 2 == 0 → '+(ev?'True':'False')+(ev?'':'\nall(...) can stop here: the answer is False. any(...) stopped already at the first True.'));
+      if(!ev){ foundOdd=k; break; } }
+    st(-1,-1,'end','any(x % 2 == 0 …) = '+(A.some(function(x){ return typeof x==='number'&&x%2===0; })?'True':'False')+
+      ', all(x % 2 == 0 …) = '+(foundOdd<0?'True':'False'));
+  }
+  if(!A.length) steps.push({i:-1,j:-1,state:'end',res:[],msg:'The list is empty — the result is empty too.'});
+}
+function cell(v,ix,cls){ return '<div class="cell'+(cls?' '+cls:'')+'" style="white-space:nowrap;aspect-ratio:auto;display:block;font-size:.92rem"><span class="ix">'+ix+'</span>'+esc(repr(v))+'</div>'; }
+function draw(){
+  var s=at>0?steps[at-1]:null, done={};
+  for(var k=0;k<at;k++){ var t=steps[k]; if(t.i>=0) done[t.i]=t.state; }
+  el('bpin').innerHTML=A.map(function(x,i){ var c=s&&s.i===i?'on':(done[i]==='bad'?'bad':(done[i]?'ok':''));
+    if(op==='zip'&&i>=Bl.length&&at===steps.length) c='bad'; return cell(x,'a['+i+']',c); }).join('')||'<span style="color:var(--ink-3)">empty</span>';
+  el('bpin2').innerHTML=op==='zip'?Bl.map(function(x,j){ var c=s&&s.j===j?'on':(done[j]&&j<A.length?'ok':''); if(j>=A.length&&at===steps.length) c='bad'; return cell(x,'b['+j+']',c); }).join(''):'';
+  var res=s?s.res:[];
+  el('bpout').innerHTML=res.map(function(v,i){ return cell(v,i,''); }).join('')||'<span style="color:var(--ink-3)">[ ]</span>';
+  el('bplog').textContent=s?s.msg:'Press Step: '+({map2:'map',mapu:'map',filt:'filter',filtl:'filter',enum:'enumerate',zip:'zip',sort:'sorted',sortk:'sorted',rev:'reversed',any:'the generator'}[op])+' hands out the first element.';
+}
+function load(){ el('bpa').value=DEF[op][0]; el('bpb').value=DEF[op][1]; var z=op==='zip'; el('bpb').style.display=z?'':'none'; el('bpbl').style.display=z?'':'none'; build(); draw(); }
+each('#bpop button',function(b){ b.addEventListener('click',function(){ each('#bpop button',function(x){ x.classList.remove('pri'); }); b.classList.add('pri'); op=b.getAttribute('data-op'); load(); }); });
+on('bpstep','click',function(){ if(at<steps.length) at++; draw(); });
+on('bpall','click',function(){ at=steps.length; draw(); });
+on('bpreset','click',function(){ at=0; draw(); });
+on('bpa','input',function(){ build(); draw(); });
+on('bpb','input',function(){ build(); draw(); });
+load();
+})();
+
+/* ---------- open() modes ---------- */
+(function(){
+if(!el('fmfile')) return;
+var ORIG='first line\nsecond line\nthird line\n';
+var exist=true, mode='r', disk=null, f=null, term='';
+function say(t){ term+=(term?'\n':'')+t; el('fmterm').textContent=term; el('fmterm').scrollTop=1e9; }
+function show(){
+  var t, txt=disk;
+  if(txt===null){ el('fmfile').innerHTML='<span style="color:var(--ink-3)">(no such file)</span>'; }
+  else {
+    var pos=f?f.pos:-1, h='';
+    for(var i=0;i<=txt.length;i++){
+      if(i===pos) h+='<span style="color:var(--accent);font-weight:700">▌</span>';
+      if(i<txt.length) h+=txt[i]==='\n'?'<span style="color:var(--ink-3)">↵</span>\n':esc(txt[i]);
+    }
+    el('fmfile').innerHTML=h||'<span style="color:var(--ink-3)">(empty file)</span>'+(pos===0?'<span style="color:var(--accent);font-weight:700">▌</span>':'');
+  }
+  el('fmtitle').textContent='notes.txt on disk'+(f?' · open in "'+f.mode+'" mode, position '+f.pos:' · closed');
+}
+function reset(){ disk=exist?ORIG:null; f=null; term=''; el('fmterm').textContent='';
+  say('# before: '+(exist?'notes.txt has 3 lines':'there is no notes.txt')); show(); }
+function pyStr(s){ return "'"+s.replace(/\n/g,'\\n')+"'"; }
+on('fmopen','click',function(){
+  if(f){ say('# the file is already open — close it first'); return; }
+  say('>>> f = open("notes.txt", "'+mode+'")');
+  if(mode==='r'&&disk===null){ say("FileNotFoundError: [Errno 2] No such file or directory: 'notes.txt'"); return; }
+  if(mode==='x'&&disk!==null){ say("FileExistsError: [Errno 17] File exists: 'notes.txt'"); return; }
+  if(mode==='w'||mode==='x'){ var was=disk; disk=''; if(was&&was.length) say('# "w": the old content is gone already, before any write'); else say('# created an empty notes.txt'); }
+  if(mode==='a'&&disk===null){ disk=''; say('# created an empty notes.txt'); }
+  f={mode:mode,pos:mode==='a'?disk.length:0}; show();
+});
+function need(read){
+  if(!f){ say('ValueError: I/O operation on closed file. (open it first)'); return false; }
+  if(read&&f.mode!=='r'){ say('io.UnsupportedOperation: not readable — mode "'+f.mode+'" is for writing only'); return false; }
+  if(!read&&f.mode==='r'){ say('io.UnsupportedOperation: not writable — mode "r" is for reading only'); return false; }
+  return true;
+}
+on('fmread','click',function(){ if(!need(true)) return; var s=disk.slice(f.pos); f.pos=disk.length; say('>>> f.read()\n'+pyStr(s)+(s===''?'   # at the end: nothing left':'')); show(); });
+on('fmline','click',function(){ if(!need(true)) return; var e=disk.indexOf('\n',f.pos); e=e<0?disk.length:e+1; var s=disk.slice(f.pos,e); f.pos=e; say('>>> f.readline()\n'+pyStr(s)+(s===''?'   # empty string = end of file':'')); show(); });
+on('fmlines','click',function(){ if(!need(true)) return; var s=disk.slice(f.pos), parts=s.match(/[^\n]*\n|[^\n]+$/g)||[]; f.pos=disk.length;
+  say('>>> f.readlines()\n['+parts.map(pyStr).join(', ')+']'); show(); });
+on('fmwrite','click',function(){ if(!need(false)) return; var t='new line\n'; disk=disk.slice(0,f.pos)+t+disk.slice(f.pos+t.length); f.pos+=t.length; say('>>> f.write("new line\\n")\n'+t.length+'   # number of characters written'); show(); });
+on('fmclose','click',function(){ if(!f){ say('>>> f.close()   # already closed — nothing happens'); return; } f=null; say('>>> f.close()'); show(); });
+each('#fmexist button',function(b){ b.addEventListener('click',function(){ each('#fmexist button',function(x){ x.classList.remove('on'); }); b.classList.add('on'); exist=b.getAttribute('data-e')==='1'; reset(); }); });
+each('#fmmode button',function(b){ b.addEventListener('click',function(){ each('#fmmode button',function(x){ x.classList.remove('on'); }); b.classList.add('on'); mode=b.getAttribute('data-m');
+  if(f) say('# mode '+mode+' is used at the next open — close the file first'); }); });
+reset();
+})();
+
+/* ---------- os.walk ---------- */
+(function(){
+if(!el('wktree')) return;
+var T={name:'project',dirs:[{name:'data',dirs:[{name:'raw',dirs:[],files:['log.txt']}],files:['scores.csv']}],files:['main.py','notes.txt','utils.py']};
+var order=[], at=0;
+(function walk(n,path){ order.push({path:path,n:n}); n.dirs.forEach(function(d){ walk(d,path+'/'+d.name); }); })(T,'project');
+function draw(){
+  var cur=at>0?order[at-1].path:null, lines=[], seen={};
+  for(var k=0;k<at;k++) seen[order[k].path]=1;
+  (function rows(n,path,pre){
+    var mark=path===cur?'color:var(--accent);font-weight:700':(seen[path]?'color:var(--prime)':'');
+    lines.push(pre+'<span style="'+mark+'">'+n.name+'/</span>'+(path===cur?'   ← root':''));
+    n.dirs.forEach(function(d){ rows(d,path+'/'+d.name,pre+'    '); });
+    n.files.forEach(function(f){ lines.push(pre+'    <span style="'+(path===cur?'color:var(--accent)':'color:var(--ink-3)')+'">'+f+'</span>'); });
+  })(T,'project','');
+  el('wktree').innerHTML=lines.join('\n');
+  var h='';
+  for(var j=0;j<at;j++){ var o=order[j];
+    h+=(j===at-1?'<span style="color:var(--accent)">':'')+'root  = '+esc(repr(o.path))+'\ndirs  = ['+o.n.dirs.map(function(d){ return repr(d.name); }).join(', ')+']\nfiles = ['+o.n.files.map(function(f){ return repr(f); }).join(', ')+']'+(j===at-1?'</span>':'')+'\n\n'; }
+  el('wkout').innerHTML=h||'<span style="color:var(--ink-3)">nothing yet</span>';
+  el('wklog').textContent=at===0?'os.walk("project") is a generator: nothing happens until the loop asks for the first directory.':
+    (at<order.length?'Step '+at+' of '+order.length+': '+order[at-1].path+'. Next, walk goes into its subfolders.':'Step '+at+' of '+order.length+'. Every directory was visited once — the next call raises StopIteration and the for loop ends.');
+}
+on('wkstep','click',function(){ if(at<order.length) at++; draw(); });
+on('wkreset','click',function(){ at=0; draw(); });
+draw();
+})();
+})();
+
+</script>
+</body></html>

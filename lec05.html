@@ -1,0 +1,2072 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Advanced Python</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<link rel="stylesheet" href="assets/notes.css?v=20261220155126">
+<link rel="stylesheet" href="assets/present.css?v=20261220155126">
+<link rel="stylesheet" href="assets/py.css?v=20261220155126">
+</head><body>
+<div class="wrap">
+
+<header class="masthead">
+  <div class="eyebrow">PP2 2027 · KBTU · Lecture 5</div>
+  <h1>Advanced <em>Python</em> Constructs</h1>
+  <p class="dek">How a for loop really works — iterators and generators; where Python looks for a name — local, enclosing, global, built-in; splitting code into modules; and four modules you will use all the time: datetime, math, random and json.</p>
+  <div class="facts"><span class="fact">Length <b>~100 min</b></span><span class="fact">Beats <b>7</b></span><span class="fact">Live demos <b>3</b></span><span class="fact">Runnable examples <b>Python in the browser</b></span></div>
+</header>
+
+<div class="cols">
+
+<nav class="rail" aria-label="Running order">
+  <div class="rail-h">Running order</div>
+  <div class="part">I · Iteration</div>
+  <ol>
+    <li><a href="#b1"><span class="n">01</span><span>Iterators</span><span class="t">20′</span></a></li>
+    <li><a href="#b2"><span class="n">02</span><span>Generators</span><span class="t">20′</span></a></li>
+  </ol>
+  <div class="part">II · Names and files</div>
+  <ol>
+    <li><a href="#b3"><span class="n">03</span><span>Scope: LEGB</span><span class="t">18′</span></a></li>
+    <li><a href="#b4"><span class="n">04</span><span>Modules and import</span><span class="t">12′</span></a></li>
+  </ol>
+  <div class="part">III · The standard library</div>
+  <ol>
+    <li><a href="#b5"><span class="n">05</span><span>datetime</span><span class="t">12′</span></a></li>
+    <li><a href="#b6"><span class="n">06</span><span>math and random</span><span class="t">9′</span></a></li>
+    <li><a href="#b7"><span class="n">07</span><span>JSON</span><span class="t">9′</span></a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="beat" id="b1">
+  <div class="beat-head">
+    <div class="beat-n">01</div>
+    <div>
+      <h2>Iterators — what a for loop does</h2>
+      <div class="sub"><span>20 min</span> <span>demo: next()</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Under the hood of for</h4><p>For every <code>for x in something:</code> Python does three things:</p><div style="margin-top:8px"></div><ol style="margin:0;padding-left:1.3em;line-height:1.75"><li>calls <code>iter(something)</code> to get an <strong>iterator</strong>;</li><li>calls <code>next()</code> on it again and again, one value per turn of the loop;</li><li>stops when <code>next()</code> raises <code>StopIteration</code>.</li></ol><p style="margin-top:12px">An <strong>iterable</strong> is anything you can loop over — it has <code>__iter__</code> (list, str, dict, range, a file…). An <strong>iterator</strong> is the object that hands out the values one by one — it has <code>__iter__</code> <em>and</em> <code>__next__</code>, and remembers where it stopped.</p></div>
+    <div class="card pad demo"><h4>Demo · next(), one value at a time</h4><div class="ctl"><div class="seg" id="g5prog"><button data-p="list" class="on">iter(list)</button><button data-p="cls">Countdown class</button><button data-p="gen">generator with print</button><button data-p="loop">countdown generator</button><button data-p="fib">fibonacci (infinite)</button></div></div><div class="ctl"><button class="pri" id="g5next">next(…)</button><button id="g5all">list(…) — take the rest</button><button id="g5reset">Start over</button></div><div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;margin-top:4px"><pre id="g5code" style="flex:1 1 300px;min-width:0;padding:10px 0"></pre><div style="flex:1 1 230px;min-width:0"><div class="readout" style="margin:0 0 10px"><div class="stat"><div class="lab">state</div><div class="val" id="g5state" style="font-size:.95rem">—</div></div><div class="stat good"><div class="lab">values received</div><div class="val" id="g5vals" style="font-size:.95rem">—</div></div></div><div id="g5vars" style="margin-bottom:10px"></div><div class="out-lbl" style="margin-top:0">console</div><pre class="out" id="g5out" style="min-height:6em;max-height:220px;overflow:auto"></pre></div></div><div class="log" id="g5log" style="white-space:pre-line;margin-top:10px"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Each press is one <code>next()</code> call — exactly what a <code>for</code> loop does on every turn. Light lines are the ones that just ran; ▶ marks where a generator is <em>paused</em>. A class iterator has no pause point: every <code>next()</code> runs <code>__next__</code> from its first line, and the state lives in <code>self</code>. When nothing is left, <code>next()</code> raises <code>StopIteration</code> — a <code>for</code> loop catches it and simply stops.</p></div>
+    <div class="card pad board"><h4>The same in code</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">nums = [10, 20, 30]
+
+<span class="c"># This for loop:</span>
+<span class="k">for</span> n <span class="k">in</span> nums:
+    print(n)
+
+<span class="c"># Is equivalent to:</span>
+it = iter(nums)
+print(next(it))  <span class="c"># 10</span>
+print(next(it))  <span class="c"># 20</span>
+print(next(it))  <span class="c"># 30</span>
+<span class="c"># next(it) would raise StopIteration</span></pre><textarea class="pr-ta" spellcheck="false" hidden>nums = [10, 20, 30]
+
+# This for loop:
+for n in nums:
+    print(n)
+
+# Is equivalent to:
+it = iter(nums)
+print(next(it))  # 10
+print(next(it))  # 20
+print(next(it))  # 30
+# next(it) would raise StopIteration
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">10
+20
+30
+10
+20
+30</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">my_list = [1, 2, 3]       <span class="c"># iterable, NOT an iterator</span>
+my_iter = iter(my_list)    <span class="c"># iterator</span>
+
+print(type(my_list))   <span class="c"># &lt;class 'list'&gt;</span>
+print(type(my_iter))   <span class="c"># &lt;class 'list_iterator'&gt;</span>
+
+print(next(my_iter))   <span class="c"># 1</span>
+print(next(my_iter))   <span class="c"># 2</span>
+print(next(my_iter))   <span class="c"># 3</span></pre><textarea class="pr-ta" spellcheck="false" hidden>my_list = [1, 2, 3]       # iterable, NOT an iterator
+my_iter = iter(my_list)    # iterator
+
+print(type(my_list))   # &lt;class 'list'&gt;
+print(type(my_iter))   # &lt;class 'list_iterator'&gt;
+
+print(next(my_iter))   # 1
+print(next(my_iter))   # 2
+print(next(my_iter))   # 3
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">&lt;class 'list'&gt;
+&lt;class 'list_iterator'&gt;
+1
+2
+3</pre></div></div><p style="margin-top:12px">One <code>next()</code> too many:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">it = iter([10, 20])
+print(next(it))
+print(next(it))
+print(next(it))   <span class="c"># nothing left</span></pre><textarea class="pr-ta" spellcheck="false" hidden>it = iter([10, 20])
+print(next(it))
+print(next(it))
+print(next(it))   # nothing left
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">10
+20
+Traceback (most recent call last):
+  File "main.py", line 4, in &lt;module&gt;
+    print(next(it))   # nothing left
+          ~~~~^^^^
+StopIteration</pre></div></div></div>
+    <div class="card pad board"><h4>An iterator is used up</h4><p>An iterator remembers its position, and two loops over <em>the same</em> iterator share it. Predict the output before running:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">l = [5, 1, 8, 10, 12]
+it = iter(l)
+<span class="c"># print(next(it))</span>
+<span class="c"># print(next(it))</span>
+<span class="c"># print(next(it))</span>
+<span class="c"># print(next(it))</span>
+<span class="c"># print(next(it))</span>
+<span class="c"># print(next(it))</span>
+
+<span class="c"># for i in l:</span>
+<span class="c">#     for j in l:</span>
+<span class="c">#         print(i, j)</span>
+
+it = iter(l)
+
+<span class="k">for</span> i <span class="k">in</span> it: <span class="c"># i = 5</span>
+    <span class="k">for</span> j <span class="k">in</span> it: <span class="c"># j = 8</span>
+        print(i, j) 
+
+<span class="c"># 5 1 </span>
+<span class="c"># 5 8</span>
+<span class="c"># 5 10</span>
+<span class="c"># 5 12</span></pre><textarea class="pr-ta" spellcheck="false" hidden>l = [5, 1, 8, 10, 12]
+it = iter(l)
+# print(next(it))
+# print(next(it))
+# print(next(it))
+# print(next(it))
+# print(next(it))
+# print(next(it))
+
+# for i in l:
+#     for j in l:
+#         print(i, j)
+
+it = iter(l)
+
+for i in it: # i = 5
+    for j in it: # j = 8
+        print(i, j) 
+
+# 5 1 
+# 5 8
+# 5 10
+# 5 12
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">5 1
+5 8
+5 10
+5 12</pre></div><p class="pr-note">The outer loop takes 5; the inner loop then eats everything else (1, 8, 10, 12), so the outer loop has nothing left. Replace <code>it</code> with <code>l</code> in both loops — a list hands out a <em>new</em> iterator to each loop.</p></div></div>
+    <div class="card pad board"><h4>Your own iterator class</h4><p>Give the class <code>__iter__</code> (return <code>self</code>) and <code>__next__</code> (return the next value, or raise <code>StopIteration</code>):</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">class</span> Countdown:
+    <span class="k">def</span> __init__(self, start):
+        self.current = start
+
+    <span class="k">def</span> __iter__(self):
+        <span class="k">return</span> self
+
+    <span class="k">def</span> __next__(self):
+        <span class="k">if</span> self.current &lt;= 0:
+            <span class="k">raise</span> StopIteration
+        value = self.current
+        self.current -= 1
+        <span class="k">return</span> value
+
+<span class="k">for</span> num <span class="k">in</span> Countdown(5):
+    print(num)
+<span class="c"># Output: 5 4 3 2 1</span></pre><textarea class="pr-ta" spellcheck="false" hidden>class Countdown:
+    def __init__(self, start):
+        self.current = start
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.current &lt;= 0:
+            raise StopIteration
+        value = self.current
+        self.current -= 1
+        return value
+
+for num in Countdown(5):
+    print(num)
+# Output: 5 4 3 2 1
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">5
+4
+3
+2
+1</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">class</span> EvenNumbers:
+    <span class="k">def</span> __init__(self, limit):
+        self.limit = limit
+        self.current = 0
+
+    <span class="k">def</span> __iter__(self):
+        <span class="k">return</span> self
+
+    <span class="k">def</span> __next__(self):
+        self.current += 2
+        <span class="k">if</span> self.current &gt; self.limit:
+            <span class="k">raise</span> StopIteration
+        <span class="k">return</span> self.current
+
+evens = EvenNumbers(10)
+print(list(evens))  <span class="c"># [2, 4, 6, 8, 10]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>class EvenNumbers:
+    def __init__(self, limit):
+        self.limit = limit
+        self.current = 0
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        self.current += 2
+        if self.current &gt; self.limit:
+            raise StopIteration
+        return self.current
+
+evens = EvenNumbers(10)
+print(list(evens))  # [2, 4, 6, 8, 10]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[2, 4, 6, 8, 10]</pre></div></div><p style="margin-top:12px">An iterator does not have to end. Take a finite piece of it with <code>itertools.islice(iterator, n)</code>:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> itertools <span class="k">import</span> islice
+
+<span class="k">class</span> InfiniteCounter:
+    <span class="k">def</span> __init__(self, start=0, step=1):
+        self.current = start
+        self.step = step
+
+    <span class="k">def</span> __iter__(self):
+        <span class="k">return</span> self
+
+    <span class="k">def</span> __next__(self):
+        value = self.current
+        self.current += self.step
+        <span class="k">return</span> value
+
+counter = InfiniteCounter(start=1, step=3)
+first_five = list(islice(counter, 5))
+print(first_five)  <span class="c"># [1, 4, 7, 10, 13]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>from itertools import islice
+
+class InfiniteCounter:
+    def __init__(self, start=0, step=1):
+        self.current = start
+        self.step = step
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        value = self.current
+        self.current += self.step
+        return value
+
+counter = InfiniteCounter(start=1, step=3)
+first_five = list(islice(counter, 5))
+print(first_five)  # [1, 4, 7, 10, 13]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[1, 4, 7, 10, 13]</pre></div></div><p style="margin-top:12px">Primes, as many as you ask for. Note that <code>islice</code> <em>consumes</em> the iterator: the second call continues where the first stopped.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> math
+<span class="k">from</span> itertools <span class="k">import</span> islice
+
+<span class="k">class</span> PrimeNumbers:
+    <span class="k">def</span> __init__(self):
+        self.current = 2
+
+    <span class="k">def</span> next_prime(self):
+        found = <span class="k">False</span>
+        <span class="k">while</span> <span class="k">not</span> found:
+            found = <span class="k">True</span>
+            self.current += 1
+            <span class="k">for</span> i <span class="k">in</span> range(2, int(math.sqrt(self.current)) + 1):
+                <span class="k">if</span> self.current % i == 0:
+                    found = <span class="k">False</span>
+                    <span class="k">break</span>
+        <span class="k">return</span> self.current
+
+    <span class="k">def</span> __iter__(self):
+        <span class="k">return</span> self
+
+    <span class="k">def</span> __next__(self):
+        value = self.current
+        self.current = self.next_prime()
+        <span class="k">return</span> value
+
+a = PrimeNumbers()
+b = iter(a)
+print(next(b))  <span class="c"># 2</span>
+print(next(b))  <span class="c"># 3</span>
+print(next(b))  <span class="c"># 5</span>
+
+<span class="c"># islice consumes the iterator — it continues from where it left off</span>
+print(list(islice(b, 3)))  <span class="c"># [7, 11, 13]</span>
+print(list(islice(b, 3)))  <span class="c"># [17, 19, 23]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import math
+from itertools import islice
+
+class PrimeNumbers:
+    def __init__(self):
+        self.current = 2
+
+    def next_prime(self):
+        found = False
+        while not found:
+            found = True
+            self.current += 1
+            for i in range(2, int(math.sqrt(self.current)) + 1):
+                if self.current % i == 0:
+                    found = False
+                    break
+        return self.current
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        value = self.current
+        self.current = self.next_prime()
+        return value
+
+a = PrimeNumbers()
+b = iter(a)
+print(next(b))  # 2
+print(next(b))  # 3
+print(next(b))  # 5
+
+# islice consumes the iterator — it continues from where it left off
+print(list(islice(b, 3)))  # [7, 11, 13]
+print(list(islice(b, 3)))  # [17, 19, 23]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">2
+3
+5
+[7, 11, 13]
+[17, 19, 23]</pre></div></div></div>
+    <div class="card pad board"><h4>iter() with a sentinel</h4><p><code>iter(function, sentinel)</code> calls the function again and again and stops when it returns the sentinel — here, roll a die until the first 6:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> random
+
+random.seed(100)
+
+<span class="c"># Roll a die until we get a 6</span>
+rolls = iter(<span class="k">lambda</span>: random.randint(1, 6), 6)
+print(list(rolls))  <span class="c"># all rolls before the first 6</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import random
+
+random.seed(100)
+
+# Roll a die until we get a 6
+rolls = iter(lambda: random.randint(1, 6), 6)
+print(list(rolls))  # all rolls before the first 6
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[2, 4, 4, 2]</pre></div><p class="pr-note"><code>random.seed(100)</code> makes the "random" rolls the same on every run; change the seed to get other rolls.</p></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b2">
+  <div class="beat-head">
+    <div class="beat-n">02</div>
+    <div>
+      <h2>Generators — yield</h2>
+      <div class="sub"><span>20 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>A function that pauses</h4><p>If a function contains <code>yield</code>, calling it does <strong>not</strong> run the body. It returns a <em>generator</em> — an iterator. Each <code>next()</code> runs the body up to the next <code>yield</code>, hands out that value and <strong>pauses</strong> there, local variables and all. Pick <em>generator with print</em> and <em>countdown generator</em> in the demo above to watch it.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> my_generator():
+    print(<span class="s">"First"</span>)
+    <span class="k">yield</span> 1
+    print(<span class="s">"Second"</span>)
+    <span class="k">yield</span> 2
+    print(<span class="s">"Third"</span>)
+    <span class="k">yield</span> 3
+
+gen = my_generator()
+print(type(gen))    <span class="c"># &lt;class 'generator'&gt;</span>
+
+print(next(gen))    <span class="c"># prints "First", returns 1</span>
+print(next(gen))    <span class="c"># prints "Second", returns 2</span>
+print(next(gen))    <span class="c"># prints "Third", returns 3</span>
+<span class="c"># next(gen) would raise StopIteration</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def my_generator():
+    print("First")
+    yield 1
+    print("Second")
+    yield 2
+    print("Third")
+    yield 3
+
+gen = my_generator()
+print(type(gen))    # &lt;class 'generator'&gt;
+
+print(next(gen))    # prints "First", returns 1
+print(next(gen))    # prints "Second", returns 2
+print(next(gen))    # prints "Third", returns 3
+# next(gen) would raise StopIteration
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">&lt;class 'generator'&gt;
+First
+1
+Second
+2
+Third
+3</pre></div></div><p style="margin-top:12px">When the body ends, the next <code>next()</code> raises <code>StopIteration</code>:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> my_generator():
+    <span class="k">yield</span> 1
+
+gen = my_generator()
+print(next(gen))
+print(next(gen))   <span class="c"># the body has finished</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def my_generator():
+    yield 1
+
+gen = my_generator()
+print(next(gen))
+print(next(gen))   # the body has finished
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">1
+Traceback (most recent call last):
+  File "main.py", line 6, in &lt;module&gt;
+    print(next(gen))   # the body has finished
+          ~~~~^^^^^
+StopIteration</pre></div></div></div>
+    <div class="card pad board"><h4>Generator or list?</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Regular function — builds the entire list in memory</span>
+<span class="k">def</span> get_squares_list(n):
+    result = []
+    <span class="k">for</span> i <span class="k">in</span> range(n):
+        result.append(i ** 2)
+    <span class="k">return</span> result
+
+<span class="c"># Generator — produces values one at a time</span>
+<span class="k">def</span> get_squares_gen(n):
+    <span class="k">for</span> i <span class="k">in</span> range(n):
+        <span class="k">yield</span> i ** 2
+
+<span class="c"># Both produce the same values</span>
+print(list(get_squares_list(5)))  <span class="c"># [0, 1, 4, 9, 16]</span>
+print(list(get_squares_gen(5)))   <span class="c"># [0, 1, 4, 9, 16]</span></pre><textarea class="pr-ta" spellcheck="false" hidden># Regular function — builds the entire list in memory
+def get_squares_list(n):
+    result = []
+    for i in range(n):
+        result.append(i ** 2)
+    return result
+
+# Generator — produces values one at a time
+def get_squares_gen(n):
+    for i in range(n):
+        yield i ** 2
+
+# Both produce the same values
+print(list(get_squares_list(5)))  # [0, 1, 4, 9, 16]
+print(list(get_squares_gen(5)))   # [0, 1, 4, 9, 16]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[0, 1, 4, 9, 16]
+[0, 1, 4, 9, 16]</pre></div></div><p style="margin-top:12px">A <strong>generator expression</strong> is a list comprehension in round brackets — lazy, values are made only when asked for:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># List comprehension — creates entire list in memory</span>
+squares_list = [x ** 2 <span class="k">for</span> x <span class="k">in</span> range(10)]
+
+<span class="c"># Generator expression — lazy, produces values on demand</span>
+squares_gen = (x ** 2 <span class="k">for</span> x <span class="k">in</span> range(10))
+
+print(type(squares_list))  <span class="c"># &lt;class 'list'&gt;</span>
+print(type(squares_gen))   <span class="c"># &lt;class 'generator'&gt;</span>
+
+print(sum(squares_gen))    <span class="c"># 285 (consumed lazily)</span></pre><textarea class="pr-ta" spellcheck="false" hidden># List comprehension — creates entire list in memory
+squares_list = [x ** 2 for x in range(10)]
+
+# Generator expression — lazy, produces values on demand
+squares_gen = (x ** 2 for x in range(10))
+
+print(type(squares_list))  # &lt;class 'list'&gt;
+print(type(squares_gen))   # &lt;class 'generator'&gt;
+
+print(sum(squares_gen))    # 285 (consumed lazily)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">&lt;class 'list'&gt;
+&lt;class 'generator'&gt;
+285</pre></div></div><p style="margin-top:12px">The difference in memory, for a million numbers:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> sys
+
+squares_list = [x ** 2 <span class="k">for</span> x <span class="k">in</span> range(1_000_000)]
+squares_gen = (x ** 2 <span class="k">for</span> x <span class="k">in</span> range(1_000_000))
+
+print(sys.getsizeof(squares_list), <span class="s">"bytes for the list"</span>)
+print(sys.getsizeof(squares_gen), <span class="s">"bytes for the generator"</span>)
+print(sum(squares_gen))</pre><textarea class="pr-ta" spellcheck="false" hidden>import sys
+
+squares_list = [x ** 2 for x in range(1_000_000)]
+squares_gen = (x ** 2 for x in range(1_000_000))
+
+print(sys.getsizeof(squares_list), "bytes for the list")
+print(sys.getsizeof(squares_gen), "bytes for the generator")
+print(sum(squares_gen))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">8448728 bytes for the list
+208 bytes for the generator
+333332833333500000</pre></div><p class="pr-note">The list holds a million numbers at once; the generator holds only its current position. The flip side: a generator can be walked through only once, and it has no <code>len()</code> and no indexing.</p></div></div>
+    <div class="card pad board"><h4>Infinite sequences and files</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> fibonacci():
+    a, b = 0, 1
+    <span class="k">while</span> <span class="k">True</span>:
+        <span class="k">yield</span> a
+        a, b = b, a + b
+
+<span class="k">from</span> itertools <span class="k">import</span> islice
+
+fib = fibonacci()
+first_10 = list(islice(fib, 10))
+print(first_10)  <span class="c"># [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def fibonacci():
+    a, b = 0, 1
+    while True:
+        yield a
+        a, b = b, a + b
+
+from itertools import islice
+
+fib = fibonacci()
+first_10 = list(islice(fib, 10))
+print(first_10)  # [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[0, 1, 1, 2, 3, 5, 8, 13, 21, 34]</pre></div></div><p style="margin-top:12px"><code>islice(gen, start, stop, step)</code> also skips: take elements 2, 5 and 8 of the sequence (from week 5):</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> itertools <span class="k">import</span> islice
+
+<span class="k">def</span> fib():
+    a, b = 0, 1 <span class="c"># a = 0, b = 1</span>
+    <span class="k">while</span> <span class="k">True</span>:
+        <span class="k">yield</span> a <span class="c"># a = 1</span>
+        a, b = b, a + b <span class="c"># a = 3, b = 5</span>
+
+gen = fib()
+first_10 = list(islice(gen, 2, 10, 3))
+print(first_10)</pre><textarea class="pr-ta" spellcheck="false" hidden>from itertools import islice
+
+def fib():
+    a, b = 0, 1 # a = 0, b = 1
+    while True:
+        yield a # a = 1
+        a, b = b, a + b # a = 3, b = 5
+
+gen = fib()
+first_10 = list(islice(gen, 2, 10, 3))
+print(first_10)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[1, 5, 21]</pre></div></div><p style="margin-top:12px">Reading a file lazily — one line in memory at a time, however big the file is:</p><div class="pyrun" data-files="{&quot;lines.txt&quot;: &quot;first line\n   second line, with spaces around   \nthird line\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> read_lines(filename):
+    <span class="k">with</span> open(filename, <span class="s">'r'</span>) <span class="k">as</span> f:
+        <span class="k">for</span> line <span class="k">in</span> f:
+            <span class="k">yield</span> line.strip()
+
+<span class="c"># processes one line at a time, never loads the entire file</span>
+<span class="k">for</span> line <span class="k">in</span> read_lines(<span class="s">"lines.txt"</span>):
+    print(<span class="s">f"[{line}]"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>def read_lines(filename):
+    with open(filename, 'r') as f:
+        for line in f:
+            yield line.strip()
+
+# processes one line at a time, never loads the entire file
+for line in read_lines("lines.txt"):
+    print(f"[{line}]")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[first line]
+[second line, with spaces around]
+[third line]</pre></div><p class="pr-note">The file <span class="mono">lines.txt</span> is created next to the program; edit the code to read it differently.</p></div></div>
+    <div class="card pad board"><h4>Pipelines and yield from</h4><p>Generators can feed each other. Nothing is computed until <code>list()</code> starts pulling values through the chain, one at a time:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> numbers(n):
+    <span class="k">for</span> i <span class="k">in</span> range(1, n + 1):
+        <span class="k">yield</span> i
+
+<span class="k">def</span> doubled(gen):
+    <span class="k">for</span> value <span class="k">in</span> gen:
+        <span class="k">yield</span> value * 2
+
+<span class="k">def</span> only_greater_than(gen, threshold):
+    <span class="k">for</span> value <span class="k">in</span> gen:
+        <span class="k">if</span> value &gt; threshold:
+            <span class="k">yield</span> value
+
+<span class="c"># Pipeline: numbers -&gt; double -&gt; filter &gt; 10</span>
+pipeline = only_greater_than(doubled(numbers(10)), 10)
+print(list(pipeline))  <span class="c"># [12, 14, 16, 18, 20]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def numbers(n):
+    for i in range(1, n + 1):
+        yield i
+
+def doubled(gen):
+    for value in gen:
+        yield value * 2
+
+def only_greater_than(gen, threshold):
+    for value in gen:
+        if value &gt; threshold:
+            yield value
+
+# Pipeline: numbers -&gt; double -&gt; filter &gt; 10
+pipeline = only_greater_than(doubled(numbers(10)), 10)
+print(list(pipeline))  # [12, 14, 16, 18, 20]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[12, 14, 16, 18, 20]</pre></div></div><p style="margin-top:12px"><code>yield from other</code> hands out every value of another iterable or generator:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> inner():
+    <span class="k">yield</span> 1
+    <span class="k">yield</span> 2
+    <span class="k">yield</span> 3
+
+<span class="k">def</span> outer():
+    <span class="k">yield</span> <span class="s">"start"</span>
+    <span class="k">yield</span> <span class="k">from</span> inner()  <span class="c"># delegates to inner()</span>
+    <span class="k">yield</span> <span class="s">"end"</span>
+
+print(list(outer()))  <span class="c"># ['start', 1, 2, 3, 'end']</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def inner():
+    yield 1
+    yield 2
+    yield 3
+
+def outer():
+    yield "start"
+    yield from inner()  # delegates to inner()
+    yield "end"
+
+print(list(outer()))  # ['start', 1, 2, 3, 'end']
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['start', 1, 2, 3, 'end']</pre></div></div><p style="margin-top:12px">With recursion, that flattens a list of lists of any depth:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> flatten(nested):
+    <span class="k">for</span> item <span class="k">in</span> nested:
+        <span class="k">if</span> isinstance(item, list):
+            <span class="k">yield</span> <span class="k">from</span> flatten(item)
+        <span class="k">else</span>:
+            <span class="k">yield</span> item
+
+data = [1, [2, 3], [4, [5, 6]], 7]
+print(list(flatten(data)))  <span class="c"># [1, 2, 3, 4, 5, 6, 7]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def flatten(nested):
+    for item in nested:
+        if isinstance(item, list):
+            yield from flatten(item)
+        else:
+            yield item
+
+data = [1, [2, 3], [4, [5, 6]], 7]
+print(list(flatten(data)))  # [1, 2, 3, 4, 5, 6, 7]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[1, 2, 3, 4, 5, 6, 7]</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b3">
+  <div class="beat-head">
+    <div class="beat-n">03</div>
+    <div>
+      <h2>Variable scope — local, enclosing, global, built-in</h2>
+      <div class="sub"><span>18 min</span> <span>demo: LEGB</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>LEGB</h4><div class="tw"><table><thead><tr><th>Scope</th><th>What is there</th></tr></thead><tbody><tr><td class="k"><strong>L</strong> — Local</td><td>names created inside the current function</td></tr><tr><td class="k"><strong>E</strong> — Enclosing</td><td>names of the outer function, for a function defined inside another</td></tr><tr><td class="k"><strong>G</strong> — Global</td><td>names created at the top level of the file (module)</td></tr><tr><td class="k"><strong>B</strong> — Built-in</td><td>names Python always has: <code>print</code>, <code>len</code>, <code>range</code>, …</td></tr></tbody></table></div><p style="margin-top:12px">Python searches in this order — L → E → G → B — and uses the first one it finds.</p></div>
+    <div class="card pad demo"><h4>Demo · where Python finds a name (LEGB)</h4><div class="ctl"><div class="seg" id="s5prog"><button data-p="read" class="on">read a global</button><button data-p="shadow">local hides global</button><button data-p="gkw">global</button><button data-p="nl">nonlocal</button><button data-p="unb">UnboundLocalError</button><button data-p="skip">global skips E</button></div></div><div class="ctl"><button class="pri" id="s5step">Step ›</button><button id="s5back">‹ Back</button><button id="s5reset">Reset</button></div><div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;margin-top:4px"><pre id="s5code" style="flex:1 1 290px;min-width:0;padding:10px 0"></pre><div id="s5boxes" style="flex:1 1 280px;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:8px"></div></div><div class="log" id="s5log" style="white-space:pre-line;margin-top:10px;min-height:2.8em"></div><div class="out-lbl">output</div><pre class="out" id="s5out" style="min-height:2.2em"></pre><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">To <em>read</em> a name Python looks in <strong>L</strong>ocal, then <strong>E</strong>nclosing, then <strong>G</strong>lobal, then <strong>B</strong>uilt-in, and takes the first hit. To <em>assign</em> a name it always uses the local scope — unless the function says <code>global</code> or <code>nonlocal</code>. The blue box is where Python is looking right now; green — found; red — not there.</p></div>
+    <div class="card pad board"><h4>Local and global</h4><p>A local variable exists only while its function runs:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> greet():
+    message = <span class="s">"Hello!"</span>  <span class="c"># local variable</span>
+    print(message)
+
+greet()          <span class="c"># Hello!</span>
+<span class="c"># print(message)  # NameError: name 'message' is not defined</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def greet():
+    message = "Hello!"  # local variable
+    print(message)
+
+greet()          # Hello!
+# print(message)  # NameError: name 'message' is not defined
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Hello!</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> greet():
+    message = <span class="s">"Hello!"</span>  <span class="c"># local variable</span>
+    print(message)
+
+greet()          <span class="c"># Hello!</span>
+print(message)  <span class="c"># NameError: name 'message' is not defined</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def greet():
+    message = "Hello!"  # local variable
+    print(message)
+
+greet()          # Hello!
+print(message)  # NameError: name 'message' is not defined
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Hello!
+Traceback (most recent call last):
+  File "main.py", line 6, in &lt;module&gt;
+    print(message)  # NameError: name 'message' is not defined
+          ^^^^^^^
+NameError: name 'message' is not defined</pre></div></div><p style="margin-top:12px">Reading a global inside a function is fine:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">language = <span class="s">"Python"</span>  <span class="c"># global variable</span>
+
+<span class="k">def</span> show():
+    print(language)  <span class="c"># reading global — OK</span>
+
+show()  <span class="c"># Python</span></pre><textarea class="pr-ta" spellcheck="false" hidden>language = "Python"  # global variable
+
+def show():
+    print(language)  # reading global — OK
+
+show()  # Python
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Python</pre></div></div><p style="margin-top:12px"><em>Changing</em> it needs <code>global</code> — otherwise the assignment would make a new local variable:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">counter = 0
+
+<span class="k">def</span> increment():
+    <span class="k">global</span> counter
+    counter += 1
+
+increment()
+increment()
+increment()
+print(counter)  <span class="c"># 3</span></pre><textarea class="pr-ta" spellcheck="false" hidden>counter = 0
+
+def increment():
+    global counter
+    counter += 1
+
+increment()
+increment()
+increment()
+print(counter)  # 3
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">3</pre></div></div></div>
+    <div class="card pad board"><h4>The UnboundLocalError trap</h4><p>Python decides which names are local <em>before</em> the function runs: any name assigned anywhere in the function is local in the whole function. So here <code>print(x)</code> looks for a local <code>x</code> that has no value yet — it does not fall back to the global one:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">x = 10
+
+<span class="k">def</span> broken():
+    print(x)  <span class="c"># UnboundLocalError! Python sees the assignment below</span>
+    x = 20    <span class="c"># and treats x as local for the entire function</span>
+
+broken()  <span class="c"># UnboundLocalError: cannot access local variable 'x'</span></pre><textarea class="pr-ta" spellcheck="false" hidden>x = 10
+
+def broken():
+    print(x)  # UnboundLocalError! Python sees the assignment below
+    x = 20    # and treats x as local for the entire function
+
+broken()  # UnboundLocalError: cannot access local variable 'x'
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Traceback (most recent call last):
+  File "main.py", line 7, in &lt;module&gt;
+    broken()  # UnboundLocalError: cannot access local variable 'x'
+    ~~~~~~^^
+  File "main.py", line 4, in broken
+    print(x)  # UnboundLocalError! Python sees the assignment below
+          ^
+UnboundLocalError: cannot access local variable 'x' where it is not associated with a value</pre></div></div><p style="margin-top:12px">Fix it with <code>global x</code> if you meant the global, or use another name for the local.</p></div>
+    <div class="card pad board"><h4>nonlocal — the variable of the outer function</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> outer():
+    count = 0
+
+    <span class="k">def</span> inner():
+        <span class="k">nonlocal</span> count
+        count += 1
+        print(<span class="s">f"count = {count}"</span>)
+
+    inner()  <span class="c"># count = 1</span>
+    inner()  <span class="c"># count = 2</span>
+    inner()  <span class="c"># count = 3</span>
+    print(<span class="s">f"final count = {count}"</span>)  <span class="c"># final count = 3</span>
+
+outer()</pre><textarea class="pr-ta" spellcheck="false" hidden>def outer():
+    count = 0
+
+    def inner():
+        nonlocal count
+        count += 1
+        print(f"count = {count}")
+
+    inner()  # count = 1
+    inner()  # count = 2
+    inner()  # count = 3
+    print(f"final count = {count}")  # final count = 3
+
+outer()
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">count = 1
+count = 2
+count = 3
+final count = 3</pre></div></div><p style="margin-top:12px"><code>nonlocal</code> goes one level out, to the enclosing function; <code>global</code> goes straight to the module and skips the enclosing function:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">x = <span class="s">"global"</span>
+
+<span class="k">def</span> outer():
+    x = <span class="s">"outer"</span>
+
+    <span class="k">def</span> inner_global():
+        <span class="k">global</span> x
+        x = <span class="s">"modified by inner_global"</span>
+
+    <span class="k">def</span> inner_nonlocal():
+        <span class="k">nonlocal</span> x
+        x = <span class="s">"modified by inner_nonlocal"</span>
+
+    inner_nonlocal()
+    print(<span class="s">f"outer x: {x}"</span>)  <span class="c"># outer x: modified by inner_nonlocal</span>
+
+outer()
+print(<span class="s">f"global x: {x}"</span>)  <span class="c"># global x: global</span>
+
+<span class="c"># Now call inner_global through outer</span>
+<span class="k">def</span> outer2():
+    x = <span class="s">"outer2"</span>
+
+    <span class="k">def</span> inner_global():
+        <span class="k">global</span> x
+        x = <span class="s">"modified by inner_global"</span>
+
+    inner_global()
+    print(<span class="s">f"outer2 x: {x}"</span>)  <span class="c"># outer2 x: outer2 (unchanged!)</span>
+
+outer2()
+print(<span class="s">f"global x: {x}"</span>)  <span class="c"># global x: modified by inner_global</span></pre><textarea class="pr-ta" spellcheck="false" hidden>x = "global"
+
+def outer():
+    x = "outer"
+
+    def inner_global():
+        global x
+        x = "modified by inner_global"
+
+    def inner_nonlocal():
+        nonlocal x
+        x = "modified by inner_nonlocal"
+
+    inner_nonlocal()
+    print(f"outer x: {x}")  # outer x: modified by inner_nonlocal
+
+outer()
+print(f"global x: {x}")  # global x: global
+
+# Now call inner_global through outer
+def outer2():
+    x = "outer2"
+
+    def inner_global():
+        global x
+        x = "modified by inner_global"
+
+    inner_global()
+    print(f"outer2 x: {x}")  # outer2 x: outer2 (unchanged!)
+
+outer2()
+print(f"global x: {x}")  # global x: modified by inner_global
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">outer x: modified by inner_nonlocal
+global x: global
+outer2 x: outer2
+global x: modified by inner_global</pre></div></div><p style="margin-top:12px">A <strong>closure</strong>: inner functions keep the enclosing variable alive after <code>make_counter</code> has returned. Each call of <code>make_counter</code> makes its own independent counter.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> make_counter(start=0):
+    count = start
+
+    <span class="k">def</span> increment():
+        <span class="k">nonlocal</span> count
+        count += 1
+        <span class="k">return</span> count
+
+    <span class="k">def</span> decrement():
+        <span class="k">nonlocal</span> count
+        count -= 1
+        <span class="k">return</span> count
+
+    <span class="k">def</span> get():
+        <span class="k">return</span> count
+
+    <span class="k">return</span> increment, decrement, get
+
+inc, dec, get = make_counter(10)
+print(inc())  <span class="c"># 11</span>
+print(inc())  <span class="c"># 12</span>
+print(dec())  <span class="c"># 11</span>
+print(get())  <span class="c"># 11</span></pre><textarea class="pr-ta" spellcheck="false" hidden>def make_counter(start=0):
+    count = start
+
+    def increment():
+        nonlocal count
+        count += 1
+        return count
+
+    def decrement():
+        nonlocal count
+        count -= 1
+        return count
+
+    def get():
+        return count
+
+    return increment, decrement, get
+
+inc, dec, get = make_counter(10)
+print(inc())  # 11
+print(inc())  # 12
+print(dec())  # 11
+print(get())  # 11
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">11
+12
+11
+11</pre></div></div><p style="margin-top:12px">Use <code>global</code> sparingly: a function that takes arguments and returns a result is easier to read and to test than one that changes globals.</p></div>
+  </div>
+</section>
+
+<section class="beat" id="b4">
+  <div class="beat-head">
+    <div class="beat-n">04</div>
+    <div>
+      <h2>Modules and packages</h2>
+      <div class="sub"><span>12 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Module, package</h4><p>A <strong>module</strong> is just a <span class="mono">.py</span> file with functions, classes and variables. A <strong>package</strong> is a folder of modules with an <span class="mono">__init__.py</span> file (it may be empty).</p><div style="margin-top:8px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><strong>organisation</strong> — split a big program into files that each do one thing;</li><li><strong>reuse</strong> — write once, import anywhere;</li><li><strong>namespaces</strong> — <code>math.sqrt</code> and your own <code>sqrt</code> do not clash.</li></ul></div>
+    <div class="card pad board"><h4>Four ways to import</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> math
+
+print(math.pi)         <span class="c"># 3.141592653589793</span>
+print(math.sqrt(16))   <span class="c"># 4.0</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import math
+
+print(math.pi)         # 3.141592653589793
+print(math.sqrt(16))   # 4.0
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">3.141592653589793
+4.0</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> math <span class="k">import</span> pi, sqrt
+
+print(pi)         <span class="c"># 3.141592653589793</span>
+print(sqrt(16))   <span class="c"># 4.0</span></pre><textarea class="pr-ta" spellcheck="false" hidden>from math import pi, sqrt
+
+print(pi)         # 3.141592653589793
+print(sqrt(16))   # 4.0
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">3.141592653589793
+4.0</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> math <span class="k">as</span> m
+
+print(m.pi)       <span class="c"># 3.141592653589793</span>
+print(m.sqrt(25)) <span class="c"># 5.0</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import math as m
+
+print(m.pi)       # 3.141592653589793
+print(m.sqrt(25)) # 5.0
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">3.141592653589793
+5.0</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> datetime <span class="k">import</span> datetime <span class="k">as</span> dt
+
+now = dt.now()
+print(now)</pre><textarea class="pr-ta" spellcheck="false" hidden>from datetime import datetime as dt
+
+now = dt.now()
+print(now)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">2026-12-20 15:51:32.960355</pre></div><p class="pr-note">Prints the current date and time — different on every run.</p></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> math <span class="k">import</span> *  <span class="c"># imports all public names</span>
+
+print(pi)
+print(sqrt(9))</pre><textarea class="pr-ta" spellcheck="false" hidden>from math import *  # imports all public names
+
+print(pi)
+print(sqrt(9))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">3.141592653589793
+3.0</pre></div></div><p style="margin-top:12px">Avoid <code>from module import *</code> in real code: you no longer see where a name came from, and it can silently overwrite your own names.</p></div>
+    <div class="card pad board"><h4>Your own module</h4><p>A file <span class="mono">mymath.py</span> next to the program:</p><pre><span class="c"># mymath.py</span>
+
+<span class="k">def</span> add(a, b):
+    <span class="k">return</span> a + b
+
+<span class="k">def</span> multiply(a, b):
+    <span class="k">return</span> a * b
+
+PI = 3.14159</pre><p style="margin-top:12px">Import the whole module, or just some names. Both programs below run with <span class="mono">mymath.py</span> beside them:</p><div class="pyrun" data-files="{&quot;mymath.py&quot;: &quot;# mymath.py\n\ndef add(a, b):\n    return a + b\n\ndef multiply(a, b):\n    return a * b\n\nPI = 3.14159\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># main.py</span>
+<span class="k">import</span> mymath
+
+print(mymath.add(3, 5))       <span class="c"># 8</span>
+print(mymath.multiply(4, 6))  <span class="c"># 24</span>
+print(mymath.PI)               <span class="c"># 3.14159</span></pre><textarea class="pr-ta" spellcheck="false" hidden># main.py
+import mymath
+
+print(mymath.add(3, 5))       # 8
+print(mymath.multiply(4, 6))  # 24
+print(mymath.PI)               # 3.14159
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">8
+24
+3.14159</pre></div></div><div class="pyrun" data-files="{&quot;mymath.py&quot;: &quot;# mymath.py\n\ndef add(a, b):\n    return a + b\n\ndef multiply(a, b):\n    return a * b\n\nPI = 3.14159\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> mymath <span class="k">import</span> add, PI
+
+print(add(10, 20))  <span class="c"># 30</span>
+print(PI)            <span class="c"># 3.14159</span></pre><textarea class="pr-ta" spellcheck="false" hidden>from mymath import add, PI
+
+print(add(10, 20))  # 30
+print(PI)            # 3.14159
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">30
+3.14159</pre></div></div></div>
+    <div class="card pad board"><h4>A package</h4><pre class="out">my_package/
+    __init__.py
+    utils.py       def shout(text)
+    models.py      class User</pre><p style="margin-top:12px">Import modules out of the folder with a dot:</p><div class="pyrun" data-files="{&quot;my_package/__init__.py&quot;: &quot;&quot;, &quot;my_package/utils.py&quot;: &quot;def shout(text):\n    return text.upper() + \&quot;!\&quot;\n&quot;, &quot;my_package/models.py&quot;: &quot;class User:\n    def __init__(self, name):\n        self.name = name\n\n    def __str__(self):\n        return f\&quot;User({self.name})\&quot;\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Using the package</span>
+<span class="k">from</span> my_package <span class="k">import</span> utils
+<span class="k">from</span> my_package.models <span class="k">import</span> User
+
+print(utils.shout(<span class="s">"hello"</span>))
+print(User(<span class="s">"Askar"</span>))</pre><textarea class="pr-ta" spellcheck="false" hidden># Using the package
+from my_package import utils
+from my_package.models import User
+
+print(utils.shout("hello"))
+print(User("Askar"))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">HELLO!
+User(Askar)</pre></div></div><details class="code"><summary>utils.py and models.py<span class="lines">10 lines</span></summary><pre><span class="k">def</span> shout(text):
+    <span class="k">return</span> text.upper() + <span class="s">"!"</span>
+
+<span class="c"># models.py</span>
+<span class="k">class</span> User:
+    <span class="k">def</span> __init__(self, name):
+        self.name = name
+
+    <span class="k">def</span> __str__(self):
+        <span class="k">return</span> <span class="s">f"User({self.name})"</span></pre></details></div>
+    <div class="card pad board"><h4>if __name__ == "__main__"</h4><p>Every module has a variable <code>__name__</code>. When the file is run directly it is <code>"__main__"</code>; when it is imported, it is the module name. So code under this <code>if</code> runs only when you start the file itself:</p><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:12px"><div style="flex:1 1 280px;min-width:0"><p><strong>Run greetings.py directly</strong></p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># greetings.py</span>
+
+<span class="k">def</span> hello():
+    print(<span class="s">"Hello from greetings!"</span>)
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    <span class="c"># This code only runs when the file is executed directly</span>
+    <span class="c"># It does NOT run when the file is imported</span>
+    print(<span class="s">"Running greetings.py directly"</span>)
+    hello()</pre><textarea class="pr-ta" spellcheck="false" hidden># greetings.py
+
+def hello():
+    print("Hello from greetings!")
+
+if __name__ == "__main__":
+    # This code only runs when the file is executed directly
+    # It does NOT run when the file is imported
+    print("Running greetings.py directly")
+    hello()
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Running greetings.py directly
+Hello from greetings!</pre></div></div></div><div style="flex:1 1 280px;min-width:0"><p><strong>Import it from main.py</strong></p><div class="pyrun" data-files="{&quot;greetings.py&quot;: &quot;# greetings.py\n\ndef hello():\n    print(\&quot;Hello from greetings!\&quot;)\n\nif __name__ == \&quot;__main__\&quot;:\n    # This code only runs when the file is executed directly\n    # It does NOT run when the file is imported\n    print(\&quot;Running greetings.py directly\&quot;)\n    hello()\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># main.py</span>
+<span class="k">import</span> greetings
+
+greetings.hello()  <span class="c"># "Hello from greetings!"</span>
+<span class="c"># The "Running greetings.py directly" message does NOT appear</span></pre><textarea class="pr-ta" spellcheck="false" hidden># main.py
+import greetings
+
+greetings.hello()  # "Hello from greetings!"
+# The "Running greetings.py directly" message does NOT appear
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Hello from greetings!</pre></div><p class="pr-note">"Running greetings.py directly" does not appear.</p></div></div></div></div>
+    <div class="card pad board"><h4>Modules you get with Python</h4><div class="tw"><table><thead><tr><th>Module</th><th>What for</th></tr></thead><tbody><tr><td class="k"><code>math</code></td><td>mathematical functions</td></tr><tr><td class="k"><code>random</code></td><td>random numbers</td></tr><tr><td class="k"><code>datetime</code></td><td>dates and times</td></tr><tr><td class="k"><code>json</code></td><td>JSON encoding and decoding</td></tr><tr><td class="k"><code>os</code></td><td>files, folders, the operating system</td></tr><tr><td class="k"><code>sys</code></td><td>the interpreter: arguments, paths, limits</td></tr><tr><td class="k"><code>collections</code></td><td>Counter, deque, defaultdict…</td></tr><tr><td class="k"><code>itertools</code></td><td>building blocks for iterators: islice, count, permutations…</td></tr></tbody></table></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b5">
+  <div class="beat-head">
+    <div class="beat-n">05</div>
+    <div>
+      <h2>Dates and times — datetime</h2>
+      <div class="sub"><span>12 min</span> <span>demo: strftime</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Four classes</h4><div class="tw"><table><thead><tr><th>Class</th><th>Holds</th></tr></thead><tbody><tr><td class="k"><code>date</code></td><td>a date: year, month, day</td></tr><tr><td class="k"><code>time</code></td><td>a time: hour, minute, second, microsecond</td></tr><tr><td class="k"><code>datetime</code></td><td>a date and a time together</td></tr><tr><td class="k"><code>timedelta</code></td><td>a duration — the difference between two dates or times</td></tr></tbody></table></div></div>
+    <div class="card pad demo"><h4>Demo · strftime and timedelta</h4><div class="ctl"><span class="mono" style="color:var(--ink-3)">dt =</span><input type="datetime-local" id="d5dt" step="1" value="2026-02-19T14:30:45" style="height:32px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit"></div><div class="ctl"><span class="mono" style="color:var(--ink-3)">dt.strftime(</span><input type="text" id="d5fmt" value="%A, %B %d, %Y" style="flex:1 1 220px" aria-label="format"><span class="mono" style="color:var(--ink-3)">)</span></div><div class="ctl" id="d5chips"></div><div class="log" id="d5res" style="white-space:pre-line"></div><div class="ctl" style="margin-top:14px"><span class="mono" style="color:var(--ink-3)">dt + timedelta(</span>weeks <input type="number" id="d5w" value="0" style="width:64px"> days <input type="number" id="d5d" value="1" style="width:64px"> hours <input type="number" id="d5h" value="2" style="width:64px"> minutes <input type="number" id="d5m" value="30" style="width:64px"><span class="mono" style="color:var(--ink-3)">)</span></div><div class="log" id="d5add" style="white-space:pre-line"></div><div class="ctl" style="margin-top:14px"><span class="mono" style="color:var(--ink-3)">other =</span><input type="datetime-local" id="d5dt2" step="1" value="2027-01-01T00:00:00" style="height:32px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit"></div><div class="log" id="d5diff" style="white-space:pre-line"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Click a code to add it to the format. The results are printed the way Python prints them: <code>str(datetime)</code> is <span class="mono">YYYY-MM-DD HH:MM:SS</span>, and a <code>timedelta</code> is <span class="mono">D days, H:MM:SS</span> — a negative one keeps the hours positive, e.g. <span class="mono">-1 day, 23:00:00</span>.</p></div>
+    <div class="card pad board"><h4>Now, and a specific moment</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> datetime <span class="k">import</span> datetime, date, time, timedelta
+
+now = datetime.now()
+print(now)             <span class="c"># 2026-02-19 14:30:45.123456</span>
+print(now.year)        <span class="c"># 2026</span>
+print(now.month)       <span class="c"># 2</span>
+print(now.day)         <span class="c"># 19</span>
+print(now.hour)        <span class="c"># 14</span>
+print(now.minute)      <span class="c"># 30</span>
+print(now.second)      <span class="c"># 45</span>
+
+today = date.today()
+print(today)           <span class="c"># 2026-02-19</span></pre><textarea class="pr-ta" spellcheck="false" hidden>from datetime import datetime, date, time, timedelta
+
+now = datetime.now()
+print(now)             # 2026-02-19 14:30:45.123456
+print(now.year)        # 2026
+print(now.month)       # 2
+print(now.day)         # 19
+print(now.hour)        # 14
+print(now.minute)      # 30
+print(now.second)      # 45
+
+today = date.today()
+print(today)           # 2026-02-19
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">2026-12-20 15:51:33.216310
+2026
+12
+20
+15
+51
+33
+2026-12-20</pre></div><p class="pr-note">The current moment — your output differs from the one shown.</p></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> datetime <span class="k">import</span> datetime, date, time
+
+<span class="c"># Create a specific date</span>
+birthday = date(2000, 5, 15)
+print(birthday)  <span class="c"># 2000-05-15</span>
+
+<span class="c"># Create a specific time</span>
+alarm = time(7, 30, 0)
+print(alarm)  <span class="c"># 07:30:00</span>
+
+<span class="c"># Create a specific datetime</span>
+event = datetime(2026, 12, 31, 23, 59, 59)
+print(event)  <span class="c"># 2026-12-31 23:59:59</span></pre><textarea class="pr-ta" spellcheck="false" hidden>from datetime import datetime, date, time
+
+# Create a specific date
+birthday = date(2000, 5, 15)
+print(birthday)  # 2000-05-15
+
+# Create a specific time
+alarm = time(7, 30, 0)
+print(alarm)  # 07:30:00
+
+# Create a specific datetime
+event = datetime(2026, 12, 31, 23, 59, 59)
+print(event)  # 2026-12-31 23:59:59
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">2000-05-15
+07:30:00
+2026-12-31 23:59:59</pre></div></div></div>
+    <div class="card pad board"><h4>datetime ⇄ string</h4><p><code>strftime</code> — <strong>f</strong>ormat a datetime as a string; <code>strptime</code> — <strong>p</strong>arse a string into a datetime. Both use the same codes:</p><div style="margin-top:8px"></div><div class="tw"><table><thead><tr><th>Code</th><th>Meaning</th><th>Example</th></tr></thead><tbody><tr><td class="k"><code>%Y</code></td><td>year, 4 digits</td><td>2026</td></tr><tr><td class="k"><code>%m</code></td><td>month 01–12</td><td>02</td></tr><tr><td class="k"><code>%d</code></td><td>day 01–31</td><td>19</td></tr><tr><td class="k"><code>%H</code></td><td>hour 00–23</td><td>14</td></tr><tr><td class="k"><code>%M</code></td><td>minute</td><td>30</td></tr><tr><td class="k"><code>%S</code></td><td>second</td><td>45</td></tr><tr><td class="k"><code>%A</code></td><td>weekday</td><td>Thursday</td></tr><tr><td class="k"><code>%B</code></td><td>month name</td><td>February</td></tr><tr><td class="k"><code>%I</code></td><td>hour 01–12</td><td>02</td></tr><tr><td class="k"><code>%p</code></td><td>AM / PM</td><td>PM</td></tr></tbody></table></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> datetime <span class="k">import</span> datetime
+
+now = datetime.now()
+
+print(now.strftime(<span class="s">"%Y-%m-%d"</span>))           <span class="c"># 2026-02-19</span>
+print(now.strftime(<span class="s">"%d/%m/%Y"</span>))           <span class="c"># 19/02/2026</span>
+print(now.strftime(<span class="s">"%A, %B %d, %Y"</span>))      <span class="c"># Thursday, February 19, 2026</span>
+print(now.strftime(<span class="s">"%I:%M %p"</span>))           <span class="c"># 02:30 PM</span>
+print(now.strftime(<span class="s">"%H:%M:%S"</span>))           <span class="c"># 14:30:45</span></pre><textarea class="pr-ta" spellcheck="false" hidden>from datetime import datetime
+
+now = datetime.now()
+
+print(now.strftime("%Y-%m-%d"))           # 2026-02-19
+print(now.strftime("%d/%m/%Y"))           # 19/02/2026
+print(now.strftime("%A, %B %d, %Y"))      # Thursday, February 19, 2026
+print(now.strftime("%I:%M %p"))           # 02:30 PM
+print(now.strftime("%H:%M:%S"))           # 14:30:45
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">2026-12-20
+20/12/2026
+Sunday, December 20, 2026
+03:51 PM
+15:51:33</pre></div><p class="pr-note">Uses <code>datetime.now()</code>, so it prints today.</p></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> datetime <span class="k">import</span> datetime
+
+date_str = <span class="s">"2026-02-19 14:30:00"</span>
+dt = datetime.strptime(date_str, <span class="s">"%Y-%m-%d %H:%M:%S"</span>)
+print(dt)        <span class="c"># 2026-02-19 14:30:00</span>
+print(dt.year)   <span class="c"># 2026</span>
+
+date_str2 = <span class="s">"19/02/2026"</span>
+dt2 = datetime.strptime(date_str2, <span class="s">"%d/%m/%Y"</span>)
+print(dt2)       <span class="c"># 2026-02-19 00:00:00</span></pre><textarea class="pr-ta" spellcheck="false" hidden>from datetime import datetime
+
+date_str = "2026-02-19 14:30:00"
+dt = datetime.strptime(date_str, "%Y-%m-%d %H:%M:%S")
+print(dt)        # 2026-02-19 14:30:00
+print(dt.year)   # 2026
+
+date_str2 = "19/02/2026"
+dt2 = datetime.strptime(date_str2, "%d/%m/%Y")
+print(dt2)       # 2026-02-19 00:00:00
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">2026-02-19 14:30:00
+2026
+2026-02-19 00:00:00</pre></div></div><p style="margin-top:12px">The string must match the format exactly — <code>strptime("19.02.2026", "%d/%m/%Y")</code> raises <code>ValueError</code>.</p></div>
+    <div class="card pad board"><h4>Arithmetic with timedelta</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> datetime <span class="k">import</span> datetime, timedelta
+
+now = datetime.now()
+
+<span class="c"># Add time</span>
+tomorrow = now + timedelta(days=1)
+next_week = now + timedelta(weeks=1)
+two_hours_later = now + timedelta(hours=2, minutes=30)
+
+print(<span class="s">f"Now:             {now}"</span>)
+print(<span class="s">f"Tomorrow:        {tomorrow}"</span>)
+print(<span class="s">f"Next week:       {next_week}"</span>)
+print(<span class="s">f"2.5 hours later: {two_hours_later}"</span>)
+
+<span class="c"># Subtract time</span>
+yesterday = now - timedelta(days=1)
+print(<span class="s">f"Yesterday:       {yesterday}"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>from datetime import datetime, timedelta
+
+now = datetime.now()
+
+# Add time
+tomorrow = now + timedelta(days=1)
+next_week = now + timedelta(weeks=1)
+two_hours_later = now + timedelta(hours=2, minutes=30)
+
+print(f"Now:             {now}")
+print(f"Tomorrow:        {tomorrow}")
+print(f"Next week:       {next_week}")
+print(f"2.5 hours later: {two_hours_later}")
+
+# Subtract time
+yesterday = now - timedelta(days=1)
+print(f"Yesterday:       {yesterday}")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Now:             2026-12-20 15:51:33.352514
+Tomorrow:        2026-12-21 15:51:33.352514
+Next week:       2026-12-27 15:51:33.352514
+2.5 hours later: 2026-12-20 18:21:33.352514
+Yesterday:       2026-12-19 15:51:33.352514</pre></div></div><p style="margin-top:12px">Subtracting two dates gives a <code>timedelta</code>:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> datetime <span class="k">import</span> date, datetime
+
+d = date(2026, 12, 31) - date(2026, 2, 19)
+print(d)               <span class="c"># a timedelta</span>
+print(d.days)
+
+t = datetime(2026, 2, 19, 18, 0) - datetime(2026, 2, 19, 9, 30)
+print(t)
+print(t.total_seconds() / 3600, <span class="s">"hours"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>from datetime import date, datetime
+
+d = date(2026, 12, 31) - date(2026, 2, 19)
+print(d)               # a timedelta
+print(d.days)
+
+t = datetime(2026, 2, 19, 18, 0) - datetime(2026, 2, 19, 9, 30)
+print(t)
+print(t.total_seconds() / 3600, "hours")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">315 days, 0:00:00
+315
+8:30:00
+8.5 hours</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> datetime <span class="k">import</span> date
+
+today = date.today()
+new_year = date(today.year + 1, 1, 1)
+
+diff = new_year - today
+print(<span class="s">f"Days until New Year: {diff.days}"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>from datetime import date
+
+today = date.today()
+new_year = date(today.year + 1, 1, 1)
+
+diff = new_year - today
+print(f"Days until New Year: {diff.days}")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Days until New Year: 12</pre></div></div><p style="margin-top:12px">Age in full years — the tuple comparison checks whether this year's birthday has already happened:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> datetime <span class="k">import</span> date
+
+<span class="k">def</span> calculate_age(birth_date):
+    today = date.today()
+    age = today.year - birth_date.year
+    <span class="c"># Check if birthday hasn't occurred yet this year</span>
+    <span class="k">if</span> (today.month, today.day) &lt; (birth_date.month, birth_date.day):
+        age -= 1
+    <span class="k">return</span> age
+
+birthday = date(2000, 5, 15)
+print(<span class="s">f"Age: {calculate_age(birthday)}"</span>)  <span class="c"># Age: 25</span></pre><textarea class="pr-ta" spellcheck="false" hidden>from datetime import date
+
+def calculate_age(birth_date):
+    today = date.today()
+    age = today.year - birth_date.year
+    # Check if birthday hasn't occurred yet this year
+    if (today.month, today.day) &lt; (birth_date.month, birth_date.day):
+        age -= 1
+    return age
+
+birthday = date(2000, 5, 15)
+print(f"Age: {calculate_age(birthday)}")  # Age: 25
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Age: 26</pre></div><p class="pr-note">The age depends on today's date.</p></div><p style="margin-top:12px">Dates compare like numbers, so <code>sorted</code>, <code>min</code> and <code>max</code> work:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">from</span> datetime <span class="k">import</span> date
+
+date1 = date(2026, 1, 1)
+date2 = date(2026, 12, 31)
+
+print(date1 &lt; date2)   <span class="c"># True</span>
+print(date1 == date2)  <span class="c"># False</span>
+print(date1 &gt; date2)   <span class="c"># False</span>
+
+dates = [date(2026, 3, 15), date(2026, 1, 1), date(2026, 7, 4)]
+print(sorted(dates))   <span class="c"># [2026-01-01, 2026-03-15, 2026-07-04]</span>
+print(min(dates))      <span class="c"># 2026-01-01</span>
+print(max(dates))      <span class="c"># 2026-07-04</span></pre><textarea class="pr-ta" spellcheck="false" hidden>from datetime import date
+
+date1 = date(2026, 1, 1)
+date2 = date(2026, 12, 31)
+
+print(date1 &lt; date2)   # True
+print(date1 == date2)  # False
+print(date1 &gt; date2)   # False
+
+dates = [date(2026, 3, 15), date(2026, 1, 1), date(2026, 7, 4)]
+print(sorted(dates))   # [2026-01-01, 2026-03-15, 2026-07-04]
+print(min(dates))      # 2026-01-01
+print(max(dates))      # 2026-07-04
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">True
+False
+False
+[datetime.date(2026, 1, 1), datetime.date(2026, 3, 15), datetime.date(2026, 7, 4)]
+2026-01-01
+2026-07-04</pre></div><p class="pr-note">A list prints the <code>repr</code> of its elements — <span class="mono">datetime.date(2026, 1, 1)</span>; a single date prints as <span class="mono">2026-01-01</span>.</p></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b6">
+  <div class="beat-head">
+    <div class="beat-n">06</div>
+    <div>
+      <h2>math and random</h2>
+      <div class="sub"><span>9 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>math</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> math
+
+print(math.pi)    <span class="c"># 3.141592653589793</span>
+print(math.e)     <span class="c"># 2.718281828459045</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import math
+
+print(math.pi)    # 3.141592653589793
+print(math.e)     # 2.718281828459045
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">3.141592653589793
+2.718281828459045</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> math
+
+print(min(1, 2, 3, 4))
+
+<span class="c"># Rounding</span>
+print(math.floor(4.7))    <span class="c"># 4 (round down)</span>
+print(math.ceil(4.2))     <span class="c"># 5 (round up)</span>
+print(math.trunc(4.9))    <span class="c"># 4 (remove decimal part)</span>
+print(round(2.5))
+<span class="c"># Power and logarithms</span>
+print(math.pow(2, 10))    <span class="c"># 1024.0</span>
+print(math.sqrt(144))     <span class="c"># 12.0</span>
+print(math.log(math.e))   <span class="c"># 1.0 (natural log)</span>
+print(math.log2(1024))    <span class="c"># 10.0</span>
+print(math.log10(1000))   <span class="c"># 3.0</span>
+
+<span class="c"># Absolute value</span>
+print(math.fabs(-42))     <span class="c"># 42.0</span>
+
+<span class="c"># Factorial and GCD</span>
+print(math.factorial(5))  <span class="c"># 120 (5! = 5*4*3*2*1)</span>
+print(math.gcd(24, 36))   <span class="c"># 12</span>
+
+<span class="c"># Trigonometry (arguments in radians)</span>
+print(math.sin(math.pi / 2))   <span class="c"># 1.0</span>
+print(math.cos(0))              <span class="c"># 1.0</span>
+print(math.tan(math.pi / 4))   <span class="c"># ~1.0</span>
+
+<span class="c"># Convert between degrees and radians</span>
+print(math.degrees(math.pi))    <span class="c"># 180.0</span>
+print(math.radians(180))        <span class="c"># 3.141592653589793</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import math
+
+print(min(1, 2, 3, 4))
+
+# Rounding
+print(math.floor(4.7))    # 4 (round down)
+print(math.ceil(4.2))     # 5 (round up)
+print(math.trunc(4.9))    # 4 (remove decimal part)
+print(round(2.5))
+# Power and logarithms
+print(math.pow(2, 10))    # 1024.0
+print(math.sqrt(144))     # 12.0
+print(math.log(math.e))   # 1.0 (natural log)
+print(math.log2(1024))    # 10.0
+print(math.log10(1000))   # 3.0
+
+# Absolute value
+print(math.fabs(-42))     # 42.0
+
+# Factorial and GCD
+print(math.factorial(5))  # 120 (5! = 5*4*3*2*1)
+print(math.gcd(24, 36))   # 12
+
+# Trigonometry (arguments in radians)
+print(math.sin(math.pi / 2))   # 1.0
+print(math.cos(0))              # 1.0
+print(math.tan(math.pi / 4))   # ~1.0
+
+# Convert between degrees and radians
+print(math.degrees(math.pi))    # 180.0
+print(math.radians(180))        # 3.141592653589793
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">1
+4
+5
+4
+2
+1024.0
+12.0
+1.0
+10.0
+3.0
+42.0
+120
+12
+1.0
+1.0
+0.9999999999999999
+180.0
+3.141592653589793</pre></div></div><p style="margin-top:12px">Two surprises in that output. <code>round(2.5)</code> is <strong>2</strong>: Python rounds a half to the nearest <em>even</em> number. And <code>tan(π / 4)</code> is 0.9999999999999999, not 1: floats are stored in binary and most decimals are only approximations.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">print(round(0.5), round(1.5), round(2.5), round(3.5))
+print(round(3.14159, 2))
+print(0.1 + 0.2)
+print(0.1 + 0.2 == 0.3)</pre><textarea class="pr-ta" spellcheck="false" hidden>print(round(0.5), round(1.5), round(2.5), round(3.5))
+print(round(3.14159, 2))
+print(0.1 + 0.2)
+print(0.1 + 0.2 == 0.3)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">0 2 2 4
+3.14
+0.30000000000000004
+False</pre></div></div></div>
+    <div class="card pad board"><h4>Two small functions</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> math
+
+<span class="k">def</span> distance(x1, y1, x2, y2):
+    <span class="k">return</span> math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)
+
+<span class="c"># or use math.dist (Python 3.8+)</span>
+<span class="k">def</span> distance_v2(p1, p2):
+    <span class="k">return</span> math.dist(p1, p2)
+
+print(distance(0, 0, 3, 4))            <span class="c"># 5.0</span>
+print(distance_v2((0, 0), (3, 4)))     <span class="c"># 5.0</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import math
+
+def distance(x1, y1, x2, y2):
+    return math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2)
+
+# or use math.dist (Python 3.8+)
+def distance_v2(p1, p2):
+    return math.dist(p1, p2)
+
+print(distance(0, 0, 3, 4))            # 5.0
+print(distance_v2((0, 0), (3, 4)))     # 5.0
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">5.0
+5.0</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> math
+
+<span class="k">def</span> is_perfect_square(n):
+    <span class="k">if</span> n &lt; 0:
+        <span class="k">return</span> <span class="k">False</span>
+    root = math.isqrt(n)
+    <span class="k">return</span> root * root == n
+
+print(is_perfect_square(16))   <span class="c"># True</span>
+print(is_perfect_square(15))   <span class="c"># False</span>
+print(is_perfect_square(144))  <span class="c"># True</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import math
+
+def is_perfect_square(n):
+    if n &lt; 0:
+        return False
+    root = math.isqrt(n)
+    return root * root == n
+
+print(is_perfect_square(16))   # True
+print(is_perfect_square(15))   # False
+print(is_perfect_square(144))  # True
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">True
+False
+True</pre></div></div><p style="margin-top:12px"><code>math.isqrt</code> is the integer square root — exact even for huge numbers, unlike <code>int(math.sqrt(n))</code>.</p></div>
+    <div class="card pad board"><h4>random</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> random
+
+<span class="c"># Random float between 0.0 and 1.0</span>
+print(random.random())          <span class="c"># e.g., 0.7134</span>
+
+<span class="c"># Random float in a range</span>
+print(random.uniform(1.5, 9.5)) <span class="c"># e.g., 6.234</span>
+
+<span class="c"># Random integer in a range (inclusive)</span>
+print(random.randint(1, 100))   <span class="c"># e.g., 42</span>
+
+<span class="c"># Random integer in a range (exclusive end), with optional step</span>
+print(random.randrange(0, 100, 5))  <span class="c"># e.g., 35 (multiples of 5)</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import random
+
+# Random float between 0.0 and 1.0
+print(random.random())          # e.g., 0.7134
+
+# Random float in a range
+print(random.uniform(1.5, 9.5)) # e.g., 6.234
+
+# Random integer in a range (inclusive)
+print(random.randint(1, 100))   # e.g., 42
+
+# Random integer in a range (exclusive end), with optional step
+print(random.randrange(0, 100, 5))  # e.g., 35 (multiples of 5)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">0.3859715642567384
+9.179408693785264
+21
+95</pre></div><p class="pr-note">Different on every run.</p></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> random
+
+fruits = [<span class="s">"apple"</span>, <span class="s">"banana"</span>, <span class="s">"cherry"</span>, <span class="s">"date"</span>, <span class="s">"elderberry"</span>]
+
+<span class="c"># Pick a random element</span>
+print(random.choice(fruits))     <span class="c"># e.g., "cherry"</span>
+
+<span class="c"># Pick multiple random elements (with replacement)</span>
+print(random.choices(fruits, k=3))  <span class="c"># e.g., ["apple", "date", "apple"]</span>
+
+<span class="c"># Pick multiple random elements (without replacement)</span>
+print(random.sample(fruits, k=3))   <span class="c"># e.g., ["banana", "date", "cherry"]</span>
+
+<span class="c"># Shuffle a list in place</span>
+random.shuffle(fruits)
+print(fruits)  <span class="c"># e.g., ["date", "cherry", "apple", "elderberry", "banana"]</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import random
+
+fruits = ["apple", "banana", "cherry", "date", "elderberry"]
+
+# Pick a random element
+print(random.choice(fruits))     # e.g., "cherry"
+
+# Pick multiple random elements (with replacement)
+print(random.choices(fruits, k=3))  # e.g., ["apple", "date", "apple"]
+
+# Pick multiple random elements (without replacement)
+print(random.sample(fruits, k=3))   # e.g., ["banana", "date", "cherry"]
+
+# Shuffle a list in place
+random.shuffle(fruits)
+print(fruits)  # e.g., ["date", "cherry", "apple", "elderberry", "banana"]
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">date
+['apple', 'apple', 'cherry']
+['cherry', 'elderberry', 'apple']
+['apple', 'banana', 'date', 'elderberry', 'cherry']</pre></div></div><p style="margin-top:12px"><code>choices</code> may pick the same element twice, <code>sample</code> never does; <code>shuffle</code> changes the list itself and returns <code>None</code>.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> random
+<span class="k">import</span> string
+
+<span class="k">def</span> generate_password(length=12):
+    characters = string.ascii_letters + string.digits + string.punctuation
+    password = <span class="s">''</span>.join(random.choices(characters, k=length))
+    <span class="k">return</span> password
+
+print(generate_password())     <span class="c"># e.g., "kA3$mP9!xL2@"</span>
+print(generate_password(20))   <span class="c"># e.g., "Hj7&amp;kL2!mN4@pQ8#rT0%"</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import random
+import string
+
+def generate_password(length=12):
+    characters = string.ascii_letters + string.digits + string.punctuation
+    password = ''.join(random.choices(characters, k=length))
+    return password
+
+print(generate_password())     # e.g., "kA3$mP9!xL2@"
+print(generate_password(20))   # e.g., "Hj7&amp;kL2!mN4@pQ8#rT0%"
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">!&gt;D|)-cAoNZ]
+9[jb@&gt;K79NETqXEc&gt;W4v</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> random
+
+<span class="k">def</span> roll_dice(num_dice=2, sides=6):
+    rolls = [random.randint(1, sides) <span class="k">for</span> _ <span class="k">in</span> range(num_dice)]
+    <span class="k">return</span> rolls, sum(rolls)
+
+rolls, total = roll_dice()
+print(<span class="s">f"Rolls: {rolls}, Total: {total}"</span>)
+<span class="c"># e.g., Rolls: [3, 5], Total: 8</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import random
+
+def roll_dice(num_dice=2, sides=6):
+    rolls = [random.randint(1, sides) for _ in range(num_dice)]
+    return rolls, sum(rolls)
+
+rolls, total = roll_dice()
+print(f"Rolls: {rolls}, Total: {total}")
+# e.g., Rolls: [3, 5], Total: 8
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Rolls: [2, 2], Total: 4</pre></div></div></div>
+    <div class="card pad board"><h4>A seed makes "random" repeatable</h4><p>The numbers are <em>pseudo</em>-random: a formula produces them from a starting value, the seed. The same seed gives the same sequence — useful for tests and for reproducing a bug.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> random
+
+random.seed(42)
+print(random.randint(1, 100))  <span class="c"># always 82</span>
+print(random.randint(1, 100))  <span class="c"># always 15</span>
+
+random.seed(42)
+print(random.randint(1, 100))  <span class="c"># 82 again (same seed = same sequence)</span>
+print(random.randint(1, 100))  <span class="c"># 15 again</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import random
+
+random.seed(42)
+print(random.randint(1, 100))  # always 82
+print(random.randint(1, 100))  # always 15
+
+random.seed(42)
+print(random.randint(1, 100))  # 82 again (same seed = same sequence)
+print(random.randint(1, 100))  # 15 again
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">82
+15
+82
+15</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b7">
+  <div class="beat-head">
+    <div class="beat-n">07</div>
+    <div>
+      <h2>JSON — parsing and serialization</h2>
+      <div class="sub"><span>9 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>JSON and Python</h4><p>JSON is a text format for data — what most web APIs and many config files use.</p><div style="margin-top:8px"></div><div class="tw"><table><thead><tr><th>JSON</th><th>Python</th></tr></thead><tbody><tr><td class="k">object <code>{}</code></td><td><code>dict</code></td></tr><tr><td class="k">array <code>[]</code></td><td><code>list</code></td></tr><tr><td class="k">string <code>""</code></td><td><code>str</code></td></tr><tr><td class="k">number</td><td><code>int</code> or <code>float</code></td></tr><tr><td class="k"><code>true</code> / <code>false</code></td><td><code>True</code> / <code>False</code></td></tr><tr><td class="k"><code>null</code></td><td><code>None</code></td></tr></tbody></table></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> json
+
+text = <span class="s">'{"ok": true, "nothing": null, "pi": 3.14, "n": 7, "tags": ["a", "b"]}'</span>
+data = json.loads(text)
+<span class="k">for</span> key, value <span class="k">in</span> data.items():
+    print(key, <span class="s">"-&gt;"</span>, repr(value), type(value).__name__)
+
+print(json.dumps((1, 2)))          <span class="c"># a tuple becomes a JSON array</span>
+print(json.dumps({1: <span class="s">"one"</span>}))      <span class="c"># keys always become strings</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import json
+
+text = '{"ok": true, "nothing": null, "pi": 3.14, "n": 7, "tags": ["a", "b"]}'
+data = json.loads(text)
+for key, value in data.items():
+    print(key, "-&gt;", repr(value), type(value).__name__)
+
+print(json.dumps((1, 2)))          # a tuple becomes a JSON array
+print(json.dumps({1: "one"}))      # keys always become strings
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">ok -&gt; True bool
+nothing -&gt; None NoneType
+pi -&gt; 3.14 float
+n -&gt; 7 int
+tags -&gt; ['a', 'b'] list
+[1, 2]
+{"1": "one"}</pre></div></div></div>
+    <div class="card pad board"><h4>Python → JSON: dumps</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> json
+
+data = {
+    <span class="s">"name"</span>: <span class="s">"Askar"</span>,
+    <span class="s">"age"</span>: 25,
+    <span class="s">"courses"</span>: [<span class="s">"PP2"</span>, <span class="s">"Algorithms"</span>, <span class="s">"Databases"</span>],
+    <span class="s">"graduated"</span>: <span class="k">False</span>,
+    <span class="s">"gpa"</span>: 3.8
+}
+
+json_string = json.dumps(data)
+print(json_string)
+<span class="c"># {"name": "Askar", "age": 25, "courses": ["PP2", "Algorithms", "Databases"], "graduated": false, "gpa": 3.8}</span>
+print(type(json_string))  <span class="c"># &lt;class 'str'&gt;</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import json
+
+data = {
+    "name": "Askar",
+    "age": 25,
+    "courses": ["PP2", "Algorithms", "Databases"],
+    "graduated": False,
+    "gpa": 3.8
+}
+
+json_string = json.dumps(data)
+print(json_string)
+# {"name": "Askar", "age": 25, "courses": ["PP2", "Algorithms", "Databases"], "graduated": false, "gpa": 3.8}
+print(type(json_string))  # &lt;class 'str'&gt;
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{"name": "Askar", "age": 25, "courses": ["PP2", "Algorithms", "Databases"], "graduated": false, "gpa": 3.8}
+&lt;class 'str'&gt;</pre></div></div><p style="margin-top:12px"><code>indent</code> pretty-prints, <code>sort_keys</code> sorts the keys:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> json
+
+data = {
+    <span class="s">"name"</span>: <span class="s">"Askar"</span>,
+    <span class="s">"age"</span>: 25,
+    <span class="s">"courses"</span>: [<span class="s">"PP2"</span>, <span class="s">"Algorithms"</span>, <span class="s">"Databases"</span>]
+}
+
+pretty = json.dumps(data, indent=4)
+print(pretty)
+<span class="c"># {</span>
+<span class="c">#     "name": "Askar",</span>
+<span class="c">#     "age": 25,</span>
+<span class="c">#     "courses": [</span>
+<span class="c">#         "PP2",</span>
+<span class="c">#         "Algorithms",</span>
+<span class="c">#         "Databases"</span>
+<span class="c">#     ]</span>
+<span class="c"># }</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import json
+
+data = {
+    "name": "Askar",
+    "age": 25,
+    "courses": ["PP2", "Algorithms", "Databases"]
+}
+
+pretty = json.dumps(data, indent=4)
+print(pretty)
+# {
+#     "name": "Askar",
+#     "age": 25,
+#     "courses": [
+#         "PP2",
+#         "Algorithms",
+#         "Databases"
+#     ]
+# }
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{
+    "name": "Askar",
+    "age": 25,
+    "courses": [
+        "PP2",
+        "Algorithms",
+        "Databases"
+    ]
+}</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> json
+
+data = {<span class="s">"banana"</span>: 3, <span class="s">"apple"</span>: 5, <span class="s">"cherry"</span>: 1}
+print(json.dumps(data, sort_keys=<span class="k">True</span>, indent=2))
+<span class="c"># {</span>
+<span class="c">#   "apple": 5,</span>
+<span class="c">#   "banana": 3,</span>
+<span class="c">#   "cherry": 1</span>
+<span class="c"># }</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import json
+
+data = {"banana": 3, "apple": 5, "cherry": 1}
+print(json.dumps(data, sort_keys=True, indent=2))
+# {
+#   "apple": 5,
+#   "banana": 3,
+#   "cherry": 1
+# }
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{
+  "apple": 5,
+  "banana": 3,
+  "cherry": 1
+}</pre></div></div></div>
+    <div class="card pad board"><h4>JSON → Python: loads</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> json
+
+json_string = <span class="s">'{"name": "Askar", "age": 25, "courses": ["PP2", "Algorithms"]}'</span>
+
+data = json.loads(json_string)
+print(data)               <span class="c"># {'name': 'Askar', 'age': 25, 'courses': ['PP2', 'Algorithms']}</span>
+print(type(data))         <span class="c"># &lt;class 'dict'&gt;</span>
+print(data[<span class="s">"name"</span>])       <span class="c"># Askar</span>
+print(data[<span class="s">"courses"</span>][0]) <span class="c"># PP2</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import json
+
+json_string = '{"name": "Askar", "age": 25, "courses": ["PP2", "Algorithms"]}'
+
+data = json.loads(json_string)
+print(data)               # {'name': 'Askar', 'age': 25, 'courses': ['PP2', 'Algorithms']}
+print(type(data))         # &lt;class 'dict'&gt;
+print(data["name"])       # Askar
+print(data["courses"][0]) # PP2
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{'name': 'Askar', 'age': 25, 'courses': ['PP2', 'Algorithms']}
+&lt;class 'dict'&gt;
+Askar
+PP2</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> json
+
+json_string = <span class="s">'''
+{
+    "university": "KBTU",
+    "departments": [
+        {
+            "name": "FIT",
+            "students": 500,
+            "courses": ["PP2", "Algorithms", "OS"]
+        },
+        {
+            "name": "FOGI",
+            "students": 300,
+            "courses": ["Geology", "Mining", "GIS"]
+        }
+    ]
+}
+'''</span>
+
+data = json.loads(json_string)
+
+<span class="c"># Access nested data</span>
+<span class="k">for</span> dept <span class="k">in</span> data[<span class="s">"departments"</span>]:
+    print(<span class="s">f"{dept['name']}: {dept['students']} students"</span>)
+    print(<span class="s">f"  Courses: {', '.join(dept['courses'])}"</span>)
+<span class="c"># FIT: 500 students</span>
+<span class="c">#   Courses: PP2, Algorithms, OS</span>
+<span class="c"># FOGI: 300 students</span>
+<span class="c">#   Courses: Geology, Mining, GIS</span></pre><textarea class="pr-ta" spellcheck="false" hidden>import json
+
+json_string = '''
+{
+    "university": "KBTU",
+    "departments": [
+        {
+            "name": "FIT",
+            "students": 500,
+            "courses": ["PP2", "Algorithms", "OS"]
+        },
+        {
+            "name": "FOGI",
+            "students": 300,
+            "courses": ["Geology", "Mining", "GIS"]
+        }
+    ]
+}
+'''
+
+data = json.loads(json_string)
+
+# Access nested data
+for dept in data["departments"]:
+    print(f"{dept['name']}: {dept['students']} students")
+    print(f"  Courses: {', '.join(dept['courses'])}")
+# FIT: 500 students
+#   Courses: PP2, Algorithms, OS
+# FOGI: 300 students
+#   Courses: Geology, Mining, GIS
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">FIT: 500 students
+  Courses: PP2, Algorithms, OS
+FOGI: 300 students
+  Courses: Geology, Mining, GIS</pre></div></div></div>
+    <div class="card pad board"><h4>Files: dump and load</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> json
+
+data = {
+    <span class="s">"students"</span>: [
+        {<span class="s">"name"</span>: <span class="s">"Alice"</span>, <span class="s">"gpa"</span>: 3.9},
+        {<span class="s">"name"</span>: <span class="s">"Bob"</span>, <span class="s">"gpa"</span>: 3.5},
+        {<span class="s">"name"</span>: <span class="s">"Charlie"</span>, <span class="s">"gpa"</span>: 4.0}
+    ]
+}
+
+<span class="k">with</span> open(<span class="s">"students.json"</span>, <span class="s">"w"</span>) <span class="k">as</span> f:
+    json.dump(data, f, indent=4)
+
+<span class="c"># check what was written</span>
+<span class="k">with</span> open(<span class="s">"students.json"</span>) <span class="k">as</span> f:
+    print(f.read())</pre><textarea class="pr-ta" spellcheck="false" hidden>import json
+
+data = {
+    "students": [
+        {"name": "Alice", "gpa": 3.9},
+        {"name": "Bob", "gpa": 3.5},
+        {"name": "Charlie", "gpa": 4.0}
+    ]
+}
+
+with open("students.json", "w") as f:
+    json.dump(data, f, indent=4)
+
+# check what was written
+with open("students.json") as f:
+    print(f.read())
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{
+    "students": [
+        {
+            "name": "Alice",
+            "gpa": 3.9
+        },
+        {
+            "name": "Bob",
+            "gpa": 3.5
+        },
+        {
+            "name": "Charlie",
+            "gpa": 4.0
+        }
+    ]
+}</pre></div></div><p style="margin-top:12px">Reading a file — <span class="mono">data.json</span> is created next to the program:</p><div class="pyrun" data-files="{&quot;data.json&quot;: &quot;{\n    \&quot;name\&quot;: \&quot;Askar\&quot;,\n    \&quot;age\&quot;: 25,\n    \&quot;courses\&quot;: [\&quot;PP2\&quot;, \&quot;Algorithms\&quot;],\n    \&quot;graduated\&quot;: false,\n    \&quot;scholarship\&quot;: null\n}\n&quot;}"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> json
+
+<span class="c"># Reading JSON file</span>
+<span class="k">with</span> open(<span class="s">"data.json"</span>, <span class="s">"r"</span>) <span class="k">as</span> f:
+    data = json.load(f)
+
+print(data)</pre><textarea class="pr-ta" spellcheck="false" hidden>import json
+
+# Reading JSON file
+with open("data.json", "r") as f:
+    data = json.load(f)
+
+print(data)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">{'name': 'Askar', 'age': 25, 'courses': ['PP2', 'Algorithms'], 'graduated': False, 'scholarship': None}</pre></div></div><div style="margin-top:8px"></div><div class="tw"><table><thead><tr><th>Function</th><th>Direction</th></tr></thead><tbody><tr><td class="k"><code>json.dumps(obj)</code></td><td>Python → JSON <strong>s</strong>tring</td></tr><tr><td class="k"><code>json.loads(s)</code></td><td>JSON <strong>s</strong>tring → Python</td></tr><tr><td class="k"><code>json.dump(obj, f)</code></td><td>Python → JSON file</td></tr><tr><td class="k"><code>json.load(f)</code></td><td>JSON file → Python</td></tr></tbody></table></div><p style="margin-top:12px">The <strong>s</strong> in <code>dumps</code> / <code>loads</code> stands for <em>string</em>.</p></div>
+    <div class="card pad board"><h4>Your own objects</h4><p><code>json</code> knows dicts, lists, strings, numbers, booleans and <code>None</code> — nothing else:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> json
+
+<span class="k">class</span> Student:
+    <span class="k">def</span> __init__(self, name, gpa):
+        self.name = name
+        self.gpa = gpa
+
+<span class="k">try</span>:
+    print(json.dumps(Student(<span class="s">"Alice"</span>, 3.9)))
+<span class="k">except</span> TypeError <span class="k">as</span> e:
+    print(<span class="s">"TypeError:"</span>, e)</pre><textarea class="pr-ta" spellcheck="false" hidden>import json
+
+class Student:
+    def __init__(self, name, gpa):
+        self.name = name
+        self.gpa = gpa
+
+try:
+    print(json.dumps(Student("Alice", 3.9)))
+except TypeError as e:
+    print("TypeError:", e)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">TypeError: Object of type Student is not JSON serializable</pre></div></div><p style="margin-top:12px">Turn the object into a dict first — by hand, or with <code>default=</code>, a function <code>dumps</code> calls for anything it cannot convert:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> json
+
+<span class="k">class</span> Student:
+    <span class="k">def</span> __init__(self, name, gpa):
+        self.name = name
+        self.gpa = gpa
+
+    <span class="k">def</span> to_dict(self):
+        <span class="k">return</span> {<span class="s">"name"</span>: self.name, <span class="s">"gpa"</span>: self.gpa}
+
+students = [Student(<span class="s">"Alice"</span>, 3.9), Student(<span class="s">"Bob"</span>, 3.5)]
+
+<span class="c"># 1. convert by hand</span>
+print(json.dumps([s.to_dict() <span class="k">for</span> s <span class="k">in</span> students]))
+
+<span class="c"># 2. tell dumps how to convert what it does not know</span>
+print(json.dumps(students, default=<span class="k">lambda</span> obj: obj.__dict__))
+
+<span class="c"># and back: dicts -&gt; objects</span>
+data = json.loads(<span class="s">'[{"name": "Alice", "gpa": 3.9}]'</span>)
+back = [Student(d[<span class="s">"name"</span>], d[<span class="s">"gpa"</span>]) <span class="k">for</span> d <span class="k">in</span> data]
+print(back[0].name, back[0].gpa)</pre><textarea class="pr-ta" spellcheck="false" hidden>import json
+
+class Student:
+    def __init__(self, name, gpa):
+        self.name = name
+        self.gpa = gpa
+
+    def to_dict(self):
+        return {"name": self.name, "gpa": self.gpa}
+
+students = [Student("Alice", 3.9), Student("Bob", 3.5)]
+
+# 1. convert by hand
+print(json.dumps([s.to_dict() for s in students]))
+
+# 2. tell dumps how to convert what it does not know
+print(json.dumps(students, default=lambda obj: obj.__dict__))
+
+# and back: dicts -&gt; objects
+data = json.loads('[{"name": "Alice", "gpa": 3.9}]')
+back = [Student(d["name"], d["gpa"]) for d in data]
+print(back[0].name, back[0].gpa)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">[{"name": "Alice", "gpa": 3.9}, {"name": "Bob", "gpa": 3.5}]
+[{"name": "Alice", "gpa": 3.9}, {"name": "Bob", "gpa": 3.5}]
+Alice 3.9</pre></div></div></div>
+  </div>
+</section>
+</main>
+</div>
+
+<footer>
+  <span>PP2 2027 · KBTU · Lecture 5 — Advanced Python Constructs</span>
+  <span><a href="index.html">All lectures</a></span>
+</footer>
+</div>
+
+<button class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">◐</button>
+<script src="assets/notes.js?v=20261220155126"></script>
+<script src="assets/present.js?v=20261220155126"></script>
+<script src="assets/py.js?v=20261220155126"></script>
+<script>
+
+(function(){
+var N=window.NOTES, el=N.el, on=N.on, each=N.each;
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function codeHtml(lines,ran,at){
+  return lines.map(function(t,i){
+    var n=i+1, bg=ran&&ran.indexOf(n)>=0?'background:var(--accent-soft);':'', mk=at===n?'▶':' ';
+    return '<div style="padding:0 14px;'+bg+(at===n?'box-shadow:inset 3px 0 0 var(--accent);':'')+'"><span style="color:var(--accent);display:inline-block;width:1.2em">'+mk+'</span>'+
+      '<span style="color:var(--ink-3);display:inline-block;width:2em;text-align:right;margin-right:12px">'+n+'</span>'+(esc(t)||' ')+'</div>';
+  }).join('');
+}
+
+/* ---------- next(), one value at a time ---------- */
+(function(){
+if(!el('g5code')) return;
+var P={
+ list:{code:['nums = [10, 20, 30]','it = iter(nums)'],init:'iter(nums) gives a list_iterator. It only remembers a position in the list — nothing is copied.',
+   steps:function(){ var a=[10,20,30],s=[]; a.forEach(function(v,i){ s.push({val:v,pos:i+1,msg:'next(it) returns nums['+i+'] = '+v+' and moves the position forward.'}); });
+     s.push({stop:true,pos:3,msg:'The position is past the end: next(it) raises StopIteration.'}); return s; },
+   cells:[10,20,30], call:'next(it)'},
+ cls:{code:['class Countdown:','    def __init__(self, start):','        self.current = start','','    def __iter__(self):','        return self','',
+   '    def __next__(self):','        if self.current <= 0:','            raise StopIteration','        value = self.current','        self.current -= 1','        return value','','it = iter(Countdown(3))'],
+   init:'Countdown(3) runs __init__ (self.current = 3); iter() calls __iter__, which returns the object itself.',initRan:[2,3,5,6,15],vars0:{'self.current':3},
+   steps:function(){ var s=[],c=3; while(c>0){ s.push({ran:[8,9,11,12,13],val:c,vars:{'self.current':c-1},msg:'__next__ runs from its first line: current is '+c+' > 0, return '+c+' and store '+(c-1)+'.'}); c--; }
+     s.push({ran:[8,9,10],stop:true,vars:{'self.current':0},msg:'current is 0: raise StopIteration.'}); return s; }, call:'next(it)'},
+ gen:{code:['def my_generator():','    print("First")','    yield 1','    print("Second")','    yield 2','    print("Third")','    yield 3','','gen = my_generator()'],
+   init:'gen = my_generator() prints nothing: the body has not started. gen is a generator object, waiting before line 2.',initRan:[9],
+   steps:function(){ return [
+     {ran:[2,3],at:3,out:'First',val:1,msg:'Runs line 2 (prints First), reaches yield 1: hands out 1 and pauses on line 3.'},
+     {ran:[4,5],at:5,out:'Second',val:2,msg:'Continues right after the yield where it paused: prints Second, pauses at yield 2.'},
+     {ran:[6,7],at:7,out:'Third',val:3,msg:'Prints Third, pauses at yield 3.'},
+     {ran:[],stop:true,msg:'Continues after line 7 — the function body ends, so next() raises StopIteration.'}]; }, call:'next(gen)'},
+ loop:{code:['def countdown(n):','    while n > 0:','        yield n','        n -= 1','    print("done")','','gen = countdown(3)'],
+   init:'Nothing runs yet. When it starts, n = 3 will be a local variable of the paused function.',initRan:[7],vars0:{n:'— (not started)'},
+   steps:function(){ var s=[{ran:[2,3],at:3,val:3,vars:{n:3},msg:'n = 3 > 0, yield 3 — paused inside the loop, n is kept.'}];
+     for(var n=2;n>0;n--) s.push({ran:[4,2,3],at:3,val:n,vars:{n:n},msg:'Back after the yield: n -= 1 makes '+n+', the loop goes on, yield '+n+'.'});
+     s.push({ran:[4,2,5],out:'done',stop:true,vars:{n:0},msg:'n becomes 0, the loop ends, prints done, the function ends: StopIteration.'}); return s; }, call:'next(gen)'},
+ fib:{code:['def fibonacci():','    a, b = 0, 1','    while True:','        yield a','        a, b = b, a + b','','gen = fibonacci()'],
+   init:'An infinite generator: while True never ends, so it never raises StopIteration.',initRan:[7],vars0:{a:'—',b:'—'},infinite:true,
+   steps:function(){ var s=[],a=0,b=1; for(var i=0;i<40;i++){ s.push({ran:i?[5,3,4]:[2,3,4],at:4,val:a,vars:{a:a,b:b},msg:i?'a, b = b, a + b, then yield a = '+a+'.':'a, b = 0, 1; yield a = 0.'}); var t=a+b; a=b; b=t; } return s; }, call:'next(gen)'}
+};
+var cur='list', p, S, k, vals, out, vars, done, ran, at, pos;
+function reset(){ p=P[cur]; S=p.steps(); k=0; vals=[]; out=[]; vars=p.vars0||null; done=false; ran=p.initRan||[]; at=null; pos=0;
+  el('g5log').textContent=p.init; draw(); }
+function stepOnce(){
+  if(done){ el('g5log').textContent='Already finished: every further '+p.call+' raises StopIteration again.'; out.push('>>> '+p.call+'\nStopIteration'); draw(); return false; }
+  var s=S[k++]; ran=s.ran||[]; at=s.at||null; if(s.vars) vars=s.vars; if(s.pos!=null) pos=s.pos;
+  out.push('>>> '+p.call); if(s.out) out.push(s.out);
+  if(s.stop){ done=true; at=null; out.push('Traceback (most recent call last):\nStopIteration'); }
+  else { vals.push(s.val); out.push(String(s.val)); }
+  el('g5log').textContent=s.msg; return !s.stop;
+}
+function draw(){
+  el('g5code').innerHTML=codeHtml(p.code,ran,at);
+  el('g5state').textContent=done?'finished':(k===0?(cur==='list'||cur==='cls'?'ready':'created, not started'):(at?'paused at line '+at:'ready'));
+  el('g5vals').textContent=vals.length?vals.join(', '):'—';
+  var h='';
+  if(p.cells){ h='<div class="cells">'+p.cells.map(function(v,i){ return '<div class="cell'+(i<pos?' ok':'')+(i===pos&&!done?' on':'')+'"><span class="ix">'+i+'</span>'+v+'</div>'; }).join('')+
+    '<div class="cell'+(pos>=p.cells.length?' bad':'')+'" style="border-style:dashed"><span class="ix">end</span>·</div></div>'; }
+  else if(vars){ h='<div class="cells">'+Object.keys(vars).map(function(n){ return '<div class="cell" style="padding:5px 10px"><span class="ix">'+esc(n)+'</span>'+esc(vars[n])+'</div>'; }).join('')+'</div>'; }
+  el('g5vars').innerHTML=h;
+  el('g5out').textContent=out.join('\n'); el('g5out').scrollTop=1e9;
+}
+on('g5next','click',function(){ stepOnce(); draw(); });
+on('g5all','click',function(){
+  if(p.infinite){ el('g5log').textContent='list(gen) on an infinite generator would never finish — the program would hang. Take a piece instead: list(islice(gen, 5)).'; return; }
+  if(done){ stepOnce(); draw(); return; }
+  var got=[]; out.push('>>> list('+p.call.slice(5,-1)+')');
+  while(k<S.length){ var s=S[k++]; ran=s.ran||[]; if(s.vars) vars=s.vars; if(s.pos!=null) pos=s.pos; if(s.out) out.push(s.out); if(s.stop){ done=true; break; } got.push(s.val); vals.push(s.val); }
+  at=null; out.push('['+got.join(', ')+']');
+  el('g5log').textContent='list() calls next() until StopIteration, collects the values and swallows the exception — no error, just the list of what was left.'; draw(); });
+on('g5reset','click',reset);
+each('#g5prog button',function(b){ b.addEventListener('click',function(){ each('#g5prog button',function(x){ x.classList.remove('on'); }); b.classList.add('on'); cur=b.getAttribute('data-p'); reset(); }); });
+reset();
+})();
+
+/* ---------- LEGB ---------- */
+(function(){
+if(!el('s5code')) return;
+var BI={print:'built-in',len:'built-in',range:'built-in'};
+function st(line,msg,sc,look,res,out){ return {line:line,msg:msg,sc:sc,look:look||null,res:res||null,out:out||null}; }
+var P={
+ read:{code:['language = "Python"','','def show():','    print(language)','','show()'],steps:[
+   st(1,'Module level: language goes into the global scope.',{L:null,E:null,G:{language:'"Python"'}}),
+   st(3,'def show(): the function is a global name too.',{L:null,E:null,G:{language:'"Python"',show:'function'}}),
+   st(6,'show() is called — a fresh local scope is created for it (empty).',{L:{},E:null,G:{language:'"Python"',show:'function'}}),
+   st(4,'Looking up language. L — not in the local scope.',{L:{},E:null,G:{language:'"Python"',show:'function'}},'L','miss'),
+   st(4,'E — show is not inside another function, there is no enclosing scope.',{L:{},E:null,G:{language:'"Python"',show:'function'}},'E','miss'),
+   st(4,'G — found: language = "Python".',{L:{},E:null,G:{language:'"Python"',show:'function'}},'G','hit'),
+   st(4,'And print? Not in L, no E, not in G… found in B, the built-ins. Prints Python.',{L:{},E:null,G:{language:'"Python"',show:'function'}},'B','hit','Python')]},
+ shadow:{code:['x = "global"','','def f():','    x = "local"','    print(x)','','f()','print(x)'],steps:[
+   st(1,'Global x.',{L:null,E:null,G:{x:'"global"'}}),
+   st(7,'f() is called: a new local scope.',{L:{},E:null,G:{x:'"global"',f:'function'}}),
+   st(4,'An assignment always creates the name in the LOCAL scope. The global x is not touched.',{L:{x:'"local"'},E:null,G:{x:'"global"',f:'function'}}),
+   st(5,'Looking up x: L — found "local". The search stops at the first hit.',{L:{x:'"local"'},E:null,G:{x:'"global"',f:'function'}},'L','hit','local'),
+   st(8,'f has returned, its local scope is gone. At module level the lookup starts at G: "global".',{L:null,E:null,G:{x:'"global"',f:'function'}},'G','hit','local\nglobal')]},
+ gkw:{code:['counter = 0','','def increment():','    global counter','    counter += 1','','increment()','increment()','print(counter)'],steps:[
+   st(1,'Global counter = 0.',{L:null,E:null,G:{counter:'0'}}),
+   st(7,'First call: a local scope is created.',{L:{},E:null,G:{counter:'0',increment:'function'}}),
+   st(4,'global counter: inside this function, the name counter means the GLOBAL one — for reading and for assigning.',{L:{},E:null,G:{counter:'0',increment:'function'}},'G'),
+   st(5,'counter += 1 reads 0 from G and writes 1 back to G. Nothing is created locally.',{L:{},E:null,G:{counter:'1',increment:'function'}},'G','hit'),
+   st(8,'Second call: the same again, counter = 2.',{L:{},E:null,G:{counter:'2',increment:'function'}},'G','hit'),
+   st(9,'print(counter) at module level: G — 2.',{L:null,E:null,G:{counter:'2',increment:'function'}},'G','hit','2')]},
+ nl:{code:['def outer():','    count = 0','','    def inner():','        nonlocal count','        count += 1','        print(count)','','    inner()','    inner()','','outer()'],steps:[
+   st(12,'outer() is called: its local scope gets count = 0, and inner (a function made inside outer).',{L:{count:'0',inner:'function'},E:null,G:{outer:'function'}}),
+   st(9,'inner() is called. Now inner\'s scope is L, and outer\'s scope becomes its ENCLOSING scope.',{L:{},E:{count:'0',inner:'function'},G:{outer:'function'}}),
+   st(5,'nonlocal count: count here means the variable of the enclosing function.',{L:{},E:{count:'0',inner:'function'},G:{outer:'function'}},'E'),
+   st(6,'count += 1 changes outer\'s count: 1.',{L:{},E:{count:'1',inner:'function'},G:{outer:'function'}},'E','hit'),
+   st(7,'print(count): L — no; E — found 1.',{L:{},E:{count:'1',inner:'function'},G:{outer:'function'}},'E','hit','1'),
+   st(10,'Second call: a new, empty local scope — but E is the same outer scope, so count goes on from 1 to 2.',{L:{},E:{count:'2',inner:'function'},G:{outer:'function'}},'E','hit','1\n2')]},
+ unb:{code:['x = 10','','def broken():','    print(x)','    x = 20','','broken()'],steps:[
+   st(1,'Global x = 10.',{L:null,E:null,G:{x:'10'}}),
+   st(3,'Before anything runs, Python compiles broken() and sees x = 20 inside it. So x is LOCAL in the whole function — also on line 4.',{L:null,E:null,G:{x:'10',broken:'function'}}),
+   st(7,'broken() is called. Its local scope has a slot for x, but no value yet.',{L:{x:'(no value yet)'},E:null,G:{x:'10',broken:'function'}}),
+   st(4,'print(x): x is local, so Python looks only in L — and the slot is empty. It does NOT go on to G.',{L:{x:'(no value yet)'},E:null,G:{x:'10',broken:'function'}},'L','err',
+     'UnboundLocalError: cannot access local variable \'x\'\nwhere it is not associated with a value')]},
+ skip:{code:['x = "global"','','def outer2():','    x = "outer2"','','    def inner_global():','        global x','        x = "modified by inner_global"','','    inner_global()','    print(x)','','outer2()','print(x)'],steps:[
+   st(1,'Global x.',{L:null,E:null,G:{x:'"global"'}}),
+   st(4,'outer2() runs: its own local x = "outer2".',{L:{x:'"outer2"',inner_global:'function'},E:null,G:{x:'"global"',outer2:'function'}}),
+   st(10,'inner_global() is called; outer2\'s scope is now its enclosing scope.',{L:{},E:{x:'"outer2"',inner_global:'function'},G:{x:'"global"',outer2:'function'}}),
+   st(7,'global x jumps straight to the module scope — the enclosing x is skipped.',{L:{},E:{x:'"outer2"',inner_global:'function'},G:{x:'"global"',outer2:'function'}},'G'),
+   st(8,'The assignment goes to G. outer2\'s x is unchanged.',{L:{},E:{x:'"outer2"',inner_global:'function'},G:{x:'"modified by inner_global"',outer2:'function'}},'G','hit'),
+   st(11,'Back in outer2: print(x) finds its local x first — "outer2".',{L:{x:'"outer2"',inner_global:'function'},E:null,G:{x:'"modified by inner_global"',outer2:'function'}},'L','hit','outer2'),
+   st(14,'Module level: G — the modified global.',{L:null,E:null,G:{x:'"modified by inner_global"',outer2:'function'}},'G','hit','outer2\nmodified by inner_global')]}
+};
+var cur='read', k=0;
+var NAMES={L:'L · local',E:'E · enclosing',G:'G · global',B:'B · built-in'};
+function box(key,vars,s){
+  var look=s.look===key, col=look?(s.res==='hit'?'var(--prime)':s.res==='miss'||s.res==='err'?'var(--mark)':'var(--accent)'):'var(--line)';
+  var bg=look?(s.res==='hit'?'var(--prime-soft)':s.res==='miss'||s.res==='err'?'var(--mark-soft)':'var(--accent-soft)'):'var(--surface-2)';
+  var body;
+  if(vars===null) body='<div style="color:var(--ink-3);font-size:.8rem">'+(key==='L'?'module level — no local scope':'none')+'</div>';
+  else { var ks=Object.keys(vars); body=ks.length?ks.map(function(n){ return '<div class="mono" style="font-size:.82rem">'+esc(n)+' = '+esc(vars[n])+'</div>'; }).join(''):'<div style="color:var(--ink-3);font-size:.8rem">empty</div>'; }
+  return '<div style="border:2px solid '+col+';background:'+bg+';border-radius:9px;padding:7px 9px;min-height:64px">'+
+    '<div style="font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin-bottom:5px">'+NAMES[key]+'</div>'+body+'</div>';
+}
+function draw(){
+  var p=P[cur], s=p.steps[k];
+  el('s5code').innerHTML=codeHtml(p.code,[s.line],s.line);
+  el('s5boxes').innerHTML=box('L',s.sc.L,s)+box('E',s.sc.E,s)+box('G',s.sc.G,s)+box('B',BI,s);
+  el('s5log').textContent='Step '+(k+1)+' / '+p.steps.length+'\n'+s.msg;
+  var o=null; for(var i=k;i>=0;i--) if(p.steps[i].out){ o=p.steps[i].out; break; }
+  el('s5out').textContent=o||'';
+}
+on('s5step','click',function(){ if(k<P[cur].steps.length-1){ k++; draw(); } });
+on('s5back','click',function(){ if(k>0){ k--; draw(); } });
+on('s5reset','click',function(){ k=0; draw(); });
+each('#s5prog button',function(b){ b.addEventListener('click',function(){ each('#s5prog button',function(x){ x.classList.remove('on'); }); b.classList.add('on'); cur=b.getAttribute('data-p'); k=0; draw(); }); });
+draw();
+})();
+
+/* ---------- strftime and timedelta ---------- */
+(function(){
+if(!el('d5fmt')) return;
+var DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+var MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var CODES=[['%Y','year'],['%m','month'],['%d','day'],['%H','hour 24h'],['%M','minute'],['%S','second'],['%A','weekday'],['%a','weekday, short'],['%B','month name'],['%b','month, short'],['%I','hour 12h'],['%p','AM/PM'],['%y','year, 2 digits'],['%j','day of year']];
+function z(n,w){ n=String(n); while(n.length<(w||2)) n='0'+n; return n; }
+function parse(v){ var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(v||''); if(!m) return null;
+  return new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0))); }
+function wd(d){ return (d.getUTCDay()+6)%7; }
+function code(d,c){
+  switch(c){
+    case 'Y': return z(d.getUTCFullYear(),4); case 'm': return z(d.getUTCMonth()+1); case 'd': return z(d.getUTCDate());
+    case 'H': return z(d.getUTCHours()); case 'M': return z(d.getUTCMinutes()); case 'S': return z(d.getUTCSeconds());
+    case 'A': return DAYS[wd(d)]; case 'a': return DAYS[wd(d)].slice(0,3); case 'B': return MON[d.getUTCMonth()]; case 'b': return MON[d.getUTCMonth()].slice(0,3);
+    case 'I': var h=d.getUTCHours()%12; return z(h===0?12:h); case 'p': return d.getUTCHours()<12?'AM':'PM';
+    case 'y': return z(d.getUTCFullYear()%100); case 'j': return z(Math.floor((d-Date.UTC(d.getUTCFullYear(),0,1))/864e5)+1,3); case '%': return '%';
+  }
+  return null;
+}
+function strftime(d,f){ return f.replace(/%(.)/g,function(m,c){ var r=code(d,c); return r===null?m:r; }); }
+function pystr(d){ return strftime(d,'%Y-%m-%d %H:%M:%S'); }
+function pydelta(sec){
+  var days=Math.floor(sec/86400), r=sec-days*86400, h=Math.floor(r/3600), mi=Math.floor(r%3600/60), s=r%60;
+  var t=h+':'+z(mi)+':'+z(s);
+  return days?days+' day'+(Math.abs(days)===1?'':'s')+', '+t:t;
+}
+function draw(){
+  var d=parse(el('d5dt').value), f=el('d5fmt').value;
+  if(!d){ el('d5res').textContent='Pick a date and time.'; el('d5add').textContent=''; el('d5diff').textContent=''; return; }
+  el('d5res').textContent='dt = datetime('+[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()].join(', ')+')\n'+
+    'dt.strftime("'+f+'")  →  \''+strftime(d,f)+'\'';
+  var w=+el('d5w').value||0, dd=+el('d5d').value||0, hh=+el('d5h').value||0, mm=+el('d5m').value||0;
+  var sec=Math.round(((w*7+dd)*24*60+hh*60+mm)*60), r=new Date(d.getTime()+sec*1000);
+  el('d5add').textContent='timedelta(weeks='+w+', days='+dd+', hours='+hh+', minutes='+mm+')  =  '+pydelta(sec)+'\n'+
+    'dt + timedelta(…)  →  '+pystr(r)+'   ('+DAYS[wd(r)]+')';
+  var o=parse(el('d5dt2').value);
+  if(o){ var df=Math.round((o-d)/1000);
+    el('d5diff').textContent='other - dt  →  '+pydelta(df)+'\n(other - dt).days  →  '+Math.floor(df/86400)+'\n(other - dt).total_seconds()  →  '+df.toFixed(1)+'\nother > dt  →  '+(o>d?'True':'False'); }
+}
+el('d5chips').innerHTML=CODES.map(function(c){ return '<button data-c="'+c[0]+'" title="'+c[1]+'"><span class="mono">'+c[0]+'</span></button>'; }).join('');
+each('#d5chips button',function(b){ b.addEventListener('click',function(){ var i=el('d5fmt'); i.value+=(i.value&&!/[\s\/:\-.,]$/.test(i.value)?' ':'')+b.getAttribute('data-c'); draw(); }); });
+['d5dt','d5fmt','d5w','d5d','d5h','d5m','d5dt2'].forEach(function(id){ on(id,'input',draw); });
+draw();
+})();
+})();
+
+</script>
+</body></html>
