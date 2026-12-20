@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Getting Started</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<link rel="stylesheet" href="assets/notes.css?v=202612201532">
+<link rel="stylesheet" href="assets/present.css?v=202612201532">
+<link rel="stylesheet" href="assets/py.css?v=202612201532">
+</head><body>
+<div class="wrap">
+
+<header class="masthead">
+  <div class="eyebrow">PP2 2027 · KBTU · Lecture 1</div>
+  <h1>Getting <em>Started</em></h1>
+  <p class="dek">How the course works, the four tools we use every week — Python, VS Code, Git and GitHub — and the first Python programs: variables, types, input, conditions and strings.</p>
+  <div class="facts"><span class="fact">Length <b>~100 min</b></span><span class="fact">Beats <b>6</b></span><span class="fact">Live demos <b>2</b></span><span class="fact">Runnable examples <b>Python in the browser</b></span></div>
+</header>
+
+<div class="cols">
+
+<nav class="rail" aria-label="Running order">
+  <div class="rail-h">Running order</div>
+  <div class="part">I · The course</div>
+  <ol>
+    <li><a href="#b1"><span class="n">01</span><span>How the course works</span><span class="t">10′</span></a></li>
+    <li><a href="#b2"><span class="n">02</span><span>Install the tools</span><span class="t">10′</span></a></li>
+  </ol>
+  <div class="part">II · Git and GitHub</div>
+  <ol>
+    <li><a href="#b3"><span class="n">03</span><span>Git: add, commit, log</span><span class="t">25′</span></a></li>
+    <li><a href="#b4"><span class="n">04</span><span>GitHub and push</span><span class="t">15′</span></a></li>
+  </ol>
+  <div class="part">III · First Python</div>
+  <ol>
+    <li><a href="#b5"><span class="n">05</span><span>Variables, input, if</span><span class="t">20′</span></a></li>
+    <li><a href="#b6"><span class="n">06</span><span>Types and strings</span><span class="t">20′</span></a></li>
+  </ol>
+</nav>
+
+<main>
+<section class="beat" id="b1">
+  <div class="beat-head">
+    <div class="beat-n">01</div>
+    <div>
+      <h2>Programming Principles 2</h2>
+      <div class="sub"><span>10 min</span> <span>board</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>What this course is</h4><p>PP2 builds on PP1 and goes deeper into Python. By the end of the course you will:</p><div style="margin-top:8px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li>write Python confidently — collections, functions, iterators, modules;</li><li>understand the basics of object-oriented programming;</li><li>work with files, regular expressions, JSON and a PostgreSQL database;</li><li>build interactive games with Pygame;</li><li>keep all your work in Git and on GitHub.</li></ul></div>
+    <div class="card pad board"><h4>How you are assessed</h4><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><strong>Attendance</strong> — standard KBTU rules.</li><li><strong>Laboratory works</strong> — weekly; all code goes to GitHub before the deadline.</li><li><strong>Quizzes</strong> — Quiz 1 and Quiz 2 are contests on ejudge, Quiz 3 is a regular quiz. There is no lecture in a contest week.</li><li><strong>Final project</strong> — defended in week 15; no lectures that week.</li></ul><p style="margin-top:12px">The exact dates are in the syllabus.</p></div>
+    <div class="card pad board"><h4>Where to read more</h4><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><a href="https://docs.python.org/3/">Python documentation</a> · <a href="https://www.python.org/downloads/">download Python</a></li><li><a href="https://www.w3schools.com/python/">W3Schools Python tutorial</a> — short pages with an example each</li><li><a href="https://githowto.com/">Git How To</a> — the Git exercises this lecture follows</li></ul></div>
+  </div>
+</section>
+
+<section class="beat" id="b2">
+  <div class="beat-head">
+    <div class="beat-n">02</div>
+    <div>
+      <h2>Python, VS Code, Git</h2>
+      <div class="sub"><span>10 min</span> <span>board</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Four tools, every week</h4><div class="tw"><table><thead><tr><th>Tool</th><th>What it is for</th></tr></thead><tbody><tr><td class="k">Python</td><td>the language we write</td></tr><tr><td class="k">VS Code</td><td>the editor we write it in</td></tr><tr><td class="k">Git</td><td>tracks every change of your code on your computer</td></tr><tr><td class="k">GitHub</td><td>keeps a copy online — this is where labs are submitted</td></tr></tbody></table></div></div>
+    <div class="card pad board"><h4>Install Python</h4><div class="tw"><table><thead><tr><th>System</th><th>How</th><th>Check</th></tr></thead><tbody><tr><td class="k">Windows</td><td>installer from <a href="https://www.python.org/downloads/">python.org</a> — tick <strong>"Add Python to PATH"</strong> before "Install Now"</td><td><code>python --version</code></td></tr><tr><td class="k">macOS</td><td>installer from python.org, or <code>brew install python3</code></td><td><code>python3 --version</code></td></tr><tr><td class="k">Ubuntu / Debian</td><td><code>sudo apt update</code>, then <code>sudo apt install python3 python3-pip</code></td><td><code>python3 --version</code></td></tr></tbody></table></div><p style="margin-top:12px">On macOS and Linux the command is <code>python3</code>; on Windows it is usually <code>python</code>. If the check prints a version, you are done.</p></div>
+    <div class="card pad board"><h4>Install VS Code and Git</h4><div class="tw"><table><thead><tr><th></th><th>Windows</th><th>macOS</th><th>Linux</th></tr></thead><tbody><tr><td class="k">VS Code</td><td><a href="https://code.visualstudio.com/">code.visualstudio.com</a></td><td>same</td><td>same</td></tr><tr><td class="k">Git</td><td>installer from <a href="https://git-scm.com/download/win">git-scm.com</a>, defaults are fine; keep "Git from the command line and also from 3rd-party software"</td><td><code>xcode-select --install</code> or <code>brew install git</code></td><td><code>sudo apt install git</code></td></tr></tbody></table></div><p style="margin-top:12px">Check Git with <code>git --version</code>. Then tell Git who you are — once per computer:</p><div style="margin-top:8px"></div><pre><span class="k">git</span> config --global user.name <span class="s">"Your Name"</span>
+<span class="k">git</span> config --global user.email <span class="s">"your.email@example.com"</span></pre></div>
+  </div>
+</section>
+
+<section class="beat" id="b3">
+  <div class="beat-head">
+    <div class="beat-n">03</div>
+    <div>
+      <h2>Git — a time machine for your code</h2>
+      <div class="sub"><span>25 min</span> <span>demo: git</span> <span>shell</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Why Git</h4><p>Git remembers every saved version of your project. That solves very ordinary problems:</p><div style="margin-top:8px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li>a change broke everything — go back to the version that worked;</li><li>you want to try an idea without touching the working code;</li><li>several people work on the same project;</li><li>you submit labs and your progress is visible commit by commit.</li></ul></div>
+    <div class="card pad board"><h4>Three places on your computer, one on GitHub</h4><pre class="out"> working directory  --git add--&gt;  staging area  --git commit--&gt;  local repository  --git push--&gt;  GitHub
+   (your files)                  (next commit)                   (all commits)                 (online copy)</pre><p style="margin-top:12px"><code>git status</code> tells you what is where: which files changed, which are staged, which Git does not track yet.</p></div>
+    <div class="card pad demo"><h4>Demo · what each git command moves</h4><div class="ctl"><button id="gtnew">create hello.py</button><button id="gtedit">edit hello.py</button><button id="gtnew2">create notes.txt</button></div><div class="ctl"><button class="pri" id="gtadd">git add .</button><button class="pri" id="gtcommit">git commit -m "…"</button><button class="pri" id="gtpush">git push</button><button id="gtstatus">git status</button><button id="gtlog">git log --oneline</button><button id="gtreset">Start over</button></div><div id="gtboxes" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:6px 0 10px"></div><pre class="out" id="gtterm" style="min-height:7em;max-height:260px;overflow:auto"></pre><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">Files you change live in the <strong>working directory</strong>. <code>git add</code> copies them to the <strong>staging area</strong> — the list of what goes into the next commit. <code>git commit</code> saves that list as a snapshot in your <strong>local repository</strong>. <code>git push</code> sends the new commits to <strong>GitHub</strong>. Nothing reaches GitHub until you push.</p></div>
+    <div class="card pad board"><h4>The commands, in order</h4><p>Following the first exercises of Git How To. Make a folder and turn it into a repository:</p><div style="margin-top:8px"></div><pre><span class="k">mkdir</span> hello_world
+<span class="k">cd</span> hello_world
+<span class="k">git</span> init          <span class="c"># creates the hidden .git folder</span></pre><p style="margin-top:12px">Create a file, look at the status, stage it, commit it:</p><div style="margin-top:8px"></div><pre><span class="k">echo</span> <span class="s">"print('Hello, World!')"</span> &gt; hello.py
+<span class="k">git</span> status        <span class="c"># hello.py is untracked</span>
+<span class="k">git</span> add hello.py
+<span class="k">git</span> status        <span class="c"># now it is staged</span>
+<span class="k">git</span> commit -m <span class="s">"Add hello world script"</span></pre><p style="margin-top:12px">Change it again — <code>git diff</code> shows exactly what changed — and commit once more:</p><div style="margin-top:8px"></div><pre><span class="k">echo</span> <span class="s">"print('Git is awesome!')"</span> &gt;&gt; hello.py
+<span class="k">git</span> diff
+<span class="k">git</span> add hello.py
+<span class="k">git</span> commit -m <span class="s">"Add additional print statement"</span></pre><p style="margin-top:12px">Look at the history, and travel to an old version and back:</p><div style="margin-top:8px"></div><pre><span class="k">git</span> log
+<span class="k">git</span> log --oneline
+<span class="k">git</span> checkout &lt;commit-hash&gt;   <span class="c"># the project as it was then</span>
+<span class="k">git</span> checkout main            <span class="c"># back to the latest (or master)</span></pre></div>
+    <div class="card pad board"><h4>Commit messages</h4><div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-top:12px"><div style="flex:1 1 280px;min-width:0"><p><strong>Good</strong> — says what changed:</p><div style="margin-top:6px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><span style="color:var(--prime)">Add function to calculate factorial</span></li><li><span style="color:var(--prime)">Fix bug in user input validation</span></li><li><span style="color:var(--prime)">Complete exercise 3 from TSIS 1</span></li></ul></div><div style="flex:1 1 280px;min-width:0"><p><strong>Bad</strong> — says nothing:</p><div style="margin-top:6px"></div><ul style="margin:0;padding-left:1.2em;line-height:1.75"><li><span style="color:var(--mark)">Update</span></li><li><span style="color:var(--mark)">Changes</span></li><li><span style="color:var(--mark)">asdfasdf</span></li></ul></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b4">
+  <div class="beat-head">
+    <div class="beat-n">04</div>
+    <div>
+      <h2>GitHub — your repository online</h2>
+      <div class="sub"><span>15 min</span> <span>shell</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Git and GitHub are different things</h4><div class="tw"><table><thead><tr><th></th><th>What</th><th>Like</th></tr></thead><tbody><tr><td class="k">Git</td><td>a program on your computer that keeps versions</td><td>Microsoft Word — the tool</td></tr><tr><td class="k">GitHub</td><td>a website that hosts Git repositories</td><td>Google Drive — where you store and share</td></tr></tbody></table></div><p style="margin-top:12px">GitHub gives you a backup, a way to work together, a portfolio — and it is where you submit your work in this course.</p></div>
+    <div class="card pad board"><h4>Connect your computer to GitHub (SSH)</h4><ol style="margin:0;padding-left:1.3em;line-height:1.75"><li>Create an account at <a href="https://github.com">github.com</a> and verify the email.</li><li>Make an SSH key and copy its public half:</li></ol><div style="margin-top:8px"></div><pre><span class="k">ssh-keygen</span> -t ed25519 -C <span class="s">"your.email@example.com"</span>
+<span class="k">eval</span> <span class="s">"$(ssh-agent -s)"</span>
+<span class="k">ssh-add</span> ~/.ssh/id_ed25519
+<span class="k">cat</span> ~/.ssh/id_ed25519.pub      <span class="c"># copy this line</span></pre><p style="margin-top:12px">On GitHub: <em>Settings → SSH and GPG keys → New SSH key</em>, paste it. The private key <code>id_ed25519</code> never leaves your computer.</p></div>
+    <div class="card pad board"><h4>Create the repository and push</h4><p>On GitHub: "+" → <em>New repository</em>, a name such as <span class="mono">pp2-lab-works</span>, public or private, and <strong>no README</strong> — you push existing code. Then, in your project folder:</p><div style="margin-top:8px"></div><pre><span class="k">git</span> remote add origin https://github.com/yourusername/pp2-lab-works.git
+<span class="k">git</span> remote -v               <span class="c"># check it</span>
+<span class="k">git</span> push -u origin main     <span class="c"># or master</span></pre><p style="margin-top:12px"><code>-u</code> remembers the pair "local main ↔ origin main", so from now on a plain <code>git push</code> is enough.</p></div>
+    <div class="card pad board"><h4>The everyday loop</h4><pre><span class="c"># 1. create or change files</span>
+<span class="k">echo</span> <span class="s">"def greet(name):"</span> &gt; functions.py
+<span class="k">echo</span> <span class="s">"    return f'Hello, {name}!'"</span> &gt;&gt; functions.py
+
+<span class="c"># 2. what changed?</span>
+<span class="k">git</span> status
+
+<span class="c"># 3. stage</span>
+<span class="k">git</span> add functions.py      <span class="c"># or: git add .  for everything</span>
+
+<span class="c"># 4. commit</span>
+<span class="k">git</span> commit -m <span class="s">"Add greeting function"</span>
+
+<span class="c"># 5. upload</span>
+<span class="k">git</span> push</pre></div>
+  </div>
+</section>
+
+<section class="beat" id="b5">
+  <div class="beat-head">
+    <div class="beat-n">05</div>
+    <div>
+      <h2>Your first Python programs</h2>
+      <div class="sub"><span>20 min</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Run code on this page</h4><p>Every block with a <strong>▶ Run</strong> button is real Python, running in your browser. <strong>Edit</strong> (or a double click) lets you change the code; Ctrl + Enter runs it. If a program reads <code>input()</code>, type its input in the box under the code — one line per <code>input()</code>. The output already shown is what the code printed when the page was built. The first run downloads Python (about 10 MB) and takes a few seconds.</p><p style="margin-top:12px">On your own computer: save the code as <span class="mono">hello.py</span> and run <code>python3 hello.py</code> (on Windows: <code>python hello.py</code>).</p></div>
+    <div class="card pad board"><h4>Hello, World — and variables</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">print(<span class="s">"Hello, World!"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>print("Hello, World!")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Hello, World!</pre></div></div><p style="margin-top:12px">A variable gets its type from the value: no declarations as in C++.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># Variables</span>
+name = <span class="s">"Alice"</span>
+age = 20
+height = 1.65
+is_student = <span class="k">True</span>
+
+<span class="c"># Print</span>
+print(<span class="s">f"Name: {name}, Age: {age}"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden># Variables
+name = "Alice"
+age = 20
+height = 1.65
+is_student = True
+
+# Print
+print(f"Name: {name}, Age: {age}")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Name: Alice, Age: 20</pre></div></div><p style="margin-top:12px"><code>f"…{name}…"</code> is an <strong>f-string</strong>: the expression in braces is put into the text.</p></div>
+    <div class="card pad board"><h4>Reading input</h4><p><code>input()</code> always returns a <strong>string</strong>. To compute with it, convert it — <code>int(…)</code>, <code>float(…)</code>.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">name = input(<span class="s">"What is your name? "</span>)
+print(<span class="s">f"Hello, {name}!"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>name = input("What is your name? ")
+print(f"Hello, {name}!")
+</textarea><div class="pr-in"><div class="out-lbl">input</div><textarea class="pr-stdin" spellcheck="false" rows="1">Askar</textarea></div><div class="pr-out"><div class="out-lbl">output</div><pre class="out">What is your name? Hello, Askar!</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">age = int(input(<span class="s">"Enter your age: "</span>))
+
+<span class="k">if</span> age &gt;= 18:
+    print(<span class="s">"You are an adult"</span>)
+<span class="k">else</span>:
+    print(<span class="s">"You are a minor"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>age = int(input("Enter your age: "))
+
+if age &gt;= 18:
+    print("You are an adult")
+else:
+    print("You are a minor")
+</textarea><div class="pr-in"><div class="out-lbl">input</div><textarea class="pr-stdin" spellcheck="false" rows="1">17</textarea></div><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Enter your age: You are a minor</pre></div><p class="pr-note">Try 18, and something that is not a number — <code>int("abc")</code> raises <code>ValueError</code>.</p></div></div>
+    <div class="card pad board"><h4>Blocks are made by indentation</h4><p>There are no braces: the lines that belong to <code>if</code> or <code>else</code> are the ones indented under it (4 spaces). The colon starts the block.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = 5
+b = 6
+
+<span class="k">if</span> a &gt; b:
+    print(<span class="s">"YES"</span>)
+    print(<span class="s">"abc"</span>)
+    print(<span class="s">"hello"</span>)
+<span class="k">else</span>:
+    print(<span class="s">"NO"</span>)
+    print(<span class="s">'kkk'</span>)
+    print(<span class="s">"ppp"</span>)
+    <span class="k">if</span> a * b &gt; 10:
+        print(<span class="s">"qqq"</span>)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = 5
+b = 6
+
+if a &gt; b:
+    print("YES")
+    print("abc")
+    print("hello")
+else:
+    print("NO")
+    print('kkk')
+    print("ppp")
+    if a * b &gt; 10:
+        print("qqq")
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">NO
+kkk
+ppp
+qqq</pre></div><p class="pr-note">Change <code>a = 5</code> to <code>a = 7</code> — now <code>a &gt; b</code> and the first block runs.</p></div><p style="margin-top:12px">Comments: <code>#</code> to the end of the line. A string in triple quotes that is not assigned anywhere is ignored, so it is often used for long comments.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="s">"""
+comment 1
+comment 2
+comment 3
+comment 4
+comment 5
+"""</span>
+
+<span class="s">'''
+hello world 1
+hello world 2
+'''</span>
+
+<span class="c"># Comment</span>
+a = 5
+b = 10
+print(<span class="s">"hello world"</span>)  <span class="c"># Comment here</span></pre><textarea class="pr-ta" spellcheck="false" hidden>"""
+comment 1
+comment 2
+comment 3
+comment 4
+comment 5
+"""
+
+'''
+hello world 1
+hello world 2
+'''
+
+# Comment
+a = 5
+b = 10
+print("hello world")  # Comment here
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">hello world</pre></div></div></div>
+  </div>
+</section>
+
+<section class="beat" id="b6">
+  <div class="beat-head">
+    <div class="beat-n">06</div>
+    <div>
+      <h2>Types, conversion and strings</h2>
+      <div class="sub"><span>20 min</span> <span>demo: slicing</span> <span>runnable</span></div>
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card pad board"><h4>Types</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">x1 = 5555555555555555555555555555555555555555
+x2 = 5555555555555555555555555555555555555555
+y = <span class="s">"string example"</span>
+z = <span class="s">'string "ppp" example 2'</span>
+f = 5.2
+ok = <span class="k">True</span>
+ok1 = <span class="k">False</span>
+a = 5
+A = 10
+
+print(type(x1))
+print(type(y))
+print(type(ok))
+
+a_ABc_2_ppp = 10
+
+<span class="c"># xp-p = 10</span>
+<span class="c"># 2xp = 15</span></pre><textarea class="pr-ta" spellcheck="false" hidden>x1 = 5555555555555555555555555555555555555555
+x2 = 5555555555555555555555555555555555555555
+y = "string example"
+z = 'string "ppp" example 2'
+f = 5.2
+ok = True
+ok1 = False
+a = 5
+A = 10
+
+print(type(x1))
+print(type(y))
+print(type(ok))
+
+a_ABc_2_ppp = 10
+
+# xp-p = 10
+# 2xp = 15
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">&lt;class 'int'&gt;
+&lt;class 'str'&gt;
+&lt;class 'bool'&gt;</pre></div></div><p style="margin-top:12px">Integers have no size limit — <span class="mono">x1</span> has 40 digits and is still an <code>int</code>. Names are case-sensitive (<code>a</code> and <code>A</code> are different variables) and cannot start with a digit or contain <code>-</code>:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">xp-p = 10</pre><textarea class="pr-ta" spellcheck="false" hidden>xp-p = 10
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">  File "/privatemain.py", line 1
+    xp-p = 10
+    ^^^^
+SyntaxError: cannot assign to expression here. Maybe you meant '==' instead of '='?</pre></div></div></div>
+    <div class="card pad board"><h4>Several variables at once</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">x, y, z = 5, 6, 7
+print(x + y + z)
+
+x = y = z = 5
+print(x + y + z)</pre><textarea class="pr-ta" spellcheck="false" hidden>x, y, z = 5, 6, 7
+print(x + y + z)
+
+x = y = z = 5
+print(x + y + z)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">18
+15</pre></div></div><p style="margin-top:12px">A list unpacks the same way — one variable per element:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># x, y, z = 5, 6, 7</span>
+<span class="c"># x = y = z = 5</span>
+<span class="c"># print(x + y + z)</span>
+
+l = [5, 6, 7]
+x, y, z = l
+print(x)
+print(y)
+print(z)</pre><textarea class="pr-ta" spellcheck="false" hidden># x, y, z = 5, 6, 7
+# x = y = z = 5
+# print(x + y + z)
+
+l = [5, 6, 7]
+x, y, z = l
+print(x)
+print(y)
+print(z)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">5
+6
+7</pre></div></div></div>
+    <div class="card pad board"><h4>Converting between types</h4><p><code>+</code> on two strings glues them; a string and a number cannot be added:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">s1 = <span class="s">"hello"</span>
+a = 5
+print(s1 + a)</pre><textarea class="pr-ta" spellcheck="false" hidden>s1 = "hello"
+a = 5
+print(s1 + a)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">Traceback (most recent call last):
+  File "/privatemain.py", line 3, in &lt;module&gt;
+    print(s1 + a)
+          ~~~^~~
+TypeError: can only concatenate str (not "int") to str</pre></div></div><p style="margin-top:12px">Convert explicitly with <code>str()</code>, <code>int()</code>, <code>float()</code>, <code>bool()</code>:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = 5          <span class="c"># integer</span>
+b = str(5)     <span class="c"># string "5"</span>
+c = int(<span class="s">"123"</span>) <span class="c"># integer 123</span>
+print(c + 1)
+print(<span class="s">"hello"</span> + b)
+print(float(<span class="s">"2.5"</span>), bool(0), bool(<span class="s">"text"</span>))</pre><textarea class="pr-ta" spellcheck="false" hidden>a = 5          # integer
+b = str(5)     # string "5"
+c = int("123") # integer 123
+print(c + 1)
+print("hello" + b)
+print(float("2.5"), bool(0), bool("text"))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">124
+hello5
+2.5 False True</pre></div></div></div>
+    <div class="card pad board"><h4>Strings: length, in, triple quotes</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = <span class="s">"hello world"</span>
+print(len(a))
+
+txt = <span class="s">"hello world, how are you?"</span>
+print(<span class="s">"are"</span> <span class="k">in</span> txt)
+print(<span class="s">"are"</span> <span class="k">not</span> <span class="k">in</span> txt)</pre><textarea class="pr-ta" spellcheck="false" hidden>a = "hello world"
+print(len(a))
+
+txt = "hello world, how are you?"
+print("are" in txt)
+print("are" not in txt)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">11
+True
+False</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">s1 = <span class="s">"""text1 text2 text3
+text1 text2 text3
+text1 text2 text3
+text1 text2 text3
+text1 text2 text3"""</span>
+
+print(s1)</pre><textarea class="pr-ta" spellcheck="false" hidden>s1 = """text1 text2 text3
+text1 text2 text3
+text1 text2 text3
+text1 text2 text3
+text1 text2 text3"""
+
+print(s1)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">text1 text2 text3
+text1 text2 text3
+text1 text2 text3
+text1 text2 text3
+text1 text2 text3</pre></div></div></div>
+    <div class="card pad demo"><h4>Demo · indexing and slicing a string</h4><div class="ctl"><input type="text" id="slstr" value="hello world" style="flex:1 1 220px" aria-label="string"><span class="mono" style="color:var(--ink-3)">s[</span><input type="text" id="sla" value="2" style="width:56px" aria-label="start"><span class="mono">:</span><input type="text" id="slb" value="5" style="width:56px" aria-label="stop"><span class="mono">:</span><input type="text" id="slc" value="" style="width:56px" aria-label="step"><span class="mono" style="color:var(--ink-3)">]</span></div><div class="ctl"><button data-sl="2:5">[2:5]</button><button data-sl=":5">[:5]</button><button data-sl="6:">[6:]</button><button data-sl="-5:-2">[-5:-2]</button><button data-sl="::2">[::2]</button><button data-sl="::-1">[::-1]</button><button data-sl="4">[4]</button><button data-sl="-1">[-1]</button></div><div class="cells" id="slcells" style="margin:12px 0"></div><div class="log" id="sllog" style="white-space:pre-line"></div><p style="margin-top:10px;font-size:.83rem;color:var(--ink-3)">The number above each letter is its index from the start, the one below — from the end. A slice <code>s[start:stop]</code> takes <code>start</code> and stops <em>before</em> <code>stop</code>; an empty start means "from the beginning", an empty stop — "to the end". Leave only the first box filled to see plain indexing.</p></div>
+    <div class="card pad board"><h4>Slicing in code</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">s = <span class="s">"abcdeaghijKlmnopQrstuvwxaz"</span>
+
+print(s[2:10])
+print(s[2:5])
+print(s[:5])
+print(s[5:])
+print(s[-5:-2])</pre><textarea class="pr-ta" spellcheck="false" hidden>s = "abcdeaghijKlmnopQrstuvwxaz"
+
+print(s[2:10])
+print(s[2:5])
+print(s[:5])
+print(s[5:])
+print(s[-5:-2])
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">cdeaghij
+cde
+abcde
+aghijKlmnopQrstuvwxaz
+vwx</pre></div></div><p style="margin-top:12px">Strings never change in place: <code>upper()</code> and <code>replace()</code> return a <em>new</em> string.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">s = <span class="s">"abcdeaghijKlmnopQrstuvwxaz"</span>
+
+print(s.upper())
+print(s.upper()[2:5])
+print(s.replace(<span class="s">'abc'</span>, <span class="s">'BBB'</span>))</pre><textarea class="pr-ta" spellcheck="false" hidden>s = "abcdeaghijKlmnopQrstuvwxaz"
+
+print(s.upper())
+print(s.upper()[2:5])
+print(s.replace('abc', 'BBB'))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">ABCDEAGHIJKLMNOPQRSTUVWXAZ
+CDE
+BBBdeaghijKlmnopQrstuvwxaz</pre></div></div></div>
+    <div class="card pad board"><h4>split, format, endswith</h4><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">a = <span class="s">"abc,def,qwe"</span>
+print(a.split(<span class="s">','</span>))
+
+a = <span class="s">"abc, def, klm"</span>
+print(a.split(<span class="s">', '</span>))
+
+a = <span class="s">"abc:def:klm"</span>
+b = a.split(<span class="s">":"</span>)
+print(b)
+print(b[1])</pre><textarea class="pr-ta" spellcheck="false" hidden>a = "abc,def,qwe"
+print(a.split(','))
+
+a = "abc, def, klm"
+print(a.split(', '))
+
+a = "abc:def:klm"
+b = a.split(":")
+print(b)
+print(b[1])
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['abc', 'def', 'qwe']
+['abc', 'def', 'klm']
+['abc', 'def', 'klm']
+def</pre></div></div><p style="margin-top:12px">Split into lines, then split one line into words:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="c"># a = "abc,def,qwe"</span>
+<span class="c">#</span>
+<span class="c"># print(a.split(','))</span>
+
+<span class="c"># a = "abc, def, klm"</span>
+<span class="c"># print(a.split(', '))</span>
+
+<span class="c"># a = "abc:def:klm"</span>
+<span class="c"># print(a.split(':'))</span>
+<span class="c">#</span>
+<span class="c"># b = a.split(":")</span>
+<span class="c">#</span>
+<span class="c"># print(b[1])</span>
+
+txt = <span class="s">"""line1 text
+line2 text1 text2 text3
+line3 text"""</span>
+
+a = txt.split(<span class="s">'\n'</span>)
+
+print(a[1].split(<span class="s">' '</span>))</pre><textarea class="pr-ta" spellcheck="false" hidden># a = "abc,def,qwe"
+#
+# print(a.split(','))
+
+# a = "abc, def, klm"
+# print(a.split(', '))
+
+# a = "abc:def:klm"
+# print(a.split(':'))
+#
+# b = a.split(":")
+#
+# print(b[1])
+
+txt = """line1 text
+line2 text1 text2 text3
+line3 text"""
+
+a = txt.split('\n')
+
+print(a[1].split(' '))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">['line2', 'text1', 'text2', 'text3']</pre></div></div><p style="margin-top:12px"><code>format</code> puts its arguments into the numbered braces:</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">txt = <span class="s">"""
+hello, {1}
+how are you {0}
+"""</span>
+
+print(txt.format(<span class="s">"my friend"</span>, <span class="s">"test"</span>))</pre><textarea class="pr-ta" spellcheck="false" hidden>txt = """
+hello, {1}
+how are you {0}
+"""
+
+print(txt.format("my friend", "test"))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">
+hello, test
+how are you my friend</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code">s = <span class="s">"abcdef"</span>
+
+print(s.endswith(<span class="s">"def"</span>))</pre><textarea class="pr-ta" spellcheck="false" hidden>s = "abcdef"
+
+print(s.endswith("def"))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">True</pre></div></div></div>
+    <div class="card pad board"><h4>A function, global, a module</h4><p>A preview of later lectures: <code>def</code> makes a function, <code>global</code> lets it create a variable outside, and <code>import</code> brings in a module.</p><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">def</span> func():
+    <span class="k">global</span> a
+    a = <span class="s">"abc"</span>
+    print(<span class="s">"hi"</span> + a)
+
+
+func()
+print(a)</pre><textarea class="pr-ta" spellcheck="false" hidden>def func():
+    global a
+    a = "abc"
+    print("hi" + a)
+
+
+func()
+print(a)
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">hiabc
+abc</pre></div></div><div class="pyrun"><div class="pr-bar"><span class="pr-lbl">Python</span><button class="pri pr-run">▶ Run</button><button class="pr-edit">Edit</button><button class="pr-reset" hidden>Reset</button><span class="pr-st"></span></div><pre class="pr-code"><span class="k">import</span> random
+
+print(random.randint(1, 100))</pre><textarea class="pr-ta" spellcheck="false" hidden>import random
+
+print(random.randint(1, 100))
+</textarea><div class="pr-out"><div class="out-lbl">output</div><pre class="out">99</pre></div><p class="pr-note">Each run prints a different number.</p></div></div>
+    <div class="card pad board"><h4>The examples as they are in the lecture notes</h4><p>Examples 11 and 12 above were split into smaller pieces; here is the original code.</p><details class="code"><summary>Example 11 — strings<span class="lines">25 lines</span></summary><pre><span class="c"># Example 1</span>
+<span class="c"># a = "hello world"</span>
+<span class="c"># print(len(a))</span>
+
+
+<span class="c"># txt = "hello world, how are you?"</span>
+<span class="c">#</span>
+<span class="c"># ok = "are" not in txt</span>
+<span class="c">#</span>
+<span class="c"># if "are" not in txt:</span>
+<span class="c">#     print("error")</span>
+
+s = <span class="s">"abcdeaghijKlmnopQrstuvwxaz"</span>
+<span class="c">#</span>
+<span class="c"># s1 = s[2:10]</span>
+<span class="c"># print(s[2:5])</span>
+<span class="c"># print(s[:5])</span>
+<span class="c"># print(s[5:])</span>
+
+<span class="c"># print(s[-5:-2])</span>
+
+<span class="c"># print(s.upper())</span>
+<span class="c"># print(s.upper()[2:5])</span>
+
+print(s.replace(<span class="s">'abc'</span>, <span class="s">'BBB'</span>))</pre></details><div style="margin-top:8px"></div><details class="code"><summary>Example 12 — split<span class="lines">21 lines</span></summary><pre><span class="c"># a = "abc,def,qwe"</span>
+<span class="c">#</span>
+<span class="c"># print(a.split(','))</span>
+
+<span class="c"># a = "abc, def, klm"</span>
+<span class="c"># print(a.split(', '))</span>
+
+<span class="c"># a = "abc:def:klm"</span>
+<span class="c"># print(a.split(':'))</span>
+<span class="c">#</span>
+<span class="c"># b = a.split(":")</span>
+<span class="c">#</span>
+<span class="c"># print(b[1])</span>
+
+txt = <span class="s">"""line1 text
+line2 text1 text2 text3
+line3 text"""</span>
+
+a = txt.split(<span class="s">'\n'</span>)
+
+print(a[1].split(<span class="s">' '</span>))</pre></details></div>
+  </div>
+</section>
+</main>
+</div>
+
+<footer>
+  <span>PP2 2027 · KBTU · Lecture 1 — Course Introduction &amp; Getting Started with Python</span>
+  <span><a href="index.html">All lectures</a></span>
+</footer>
+</div>
+
+<button class="theme-btn" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">◐</button>
+<script src="assets/notes.js?v=202612201532"></script>
+<script src="assets/present.js?v=202612201532"></script>
+<script src="assets/py.js?v=202612201532"></script>
+<script>
+
+(function(){
+var N=window.NOTES, el=N.el, on=N.on, each=N.each;
+
+/* ---------- git ---------- */
+(function(){
+if(!el('gtboxes')) return;
+var S;
+function reset(){ S={work:{},stage:{},head:{},commits:[],remote:0,ver:{},n:0,term:''}; say('$ git init\nInitialized empty Git repository in hello_world/.git/'); draw(); }
+function say(t){ S.term+=(S.term?'\n\n':'')+t; }
+function hash(){ var h=''; for(var i=0;i<7;i++) h+='0123456789abcdef'[Math.floor(Math.random()*16)]; return h; }
+function changed(){ var c=[]; Object.keys(S.work).forEach(function(f){ if(S.work[f]!==(f in S.stage?S.stage[f]:S.head[f])) c.push(f); }); return c; }
+function staged(){ var c=[]; Object.keys(S.stage).forEach(function(f){ if(S.stage[f]!==S.head[f]) c.push(f); }); return c; }
+function box(title,items,note,cls){
+  return '<div style="border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:var(--surface-2);min-height:96px">'+
+    '<div style="font-size:.66rem;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);font-weight:600;margin-bottom:7px">'+title+'</div>'+
+    (items.length?items.map(function(x){ return '<div class="mono" style="font-size:.82rem;padding:3px 7px;margin:3px 0;border-radius:6px;'+(x[1]?'background:var(--accent-soft);color:var(--accent-ink)':'')+'">'+x[0]+'</div>'; }).join(''):'<div style="color:var(--ink-3);font-size:.82rem">'+note+'</div>')+'</div>';
+}
+function draw(){
+  var ch=changed(), st=staged();
+  var work=Object.keys(S.work).map(function(f){ return [f+' <span style="opacity:.7">v'+S.work[f]+'</span>'+(ch.indexOf(f)>=0?(f in S.head||f in S.stage?' · modified':' · untracked'):''), ch.indexOf(f)>=0]; });
+  var stage=st.map(function(f){ return [f+' v'+S.stage[f],true]; });
+  var loc=S.commits.slice().reverse().map(function(c,i){ return [c.h+' '+c.m, i<S.commits.length-S.remote]; });
+  var rem=S.commits.slice(0,S.remote).reverse().map(function(c){ return [c.h+' '+c.m,false]; });
+  el('gtboxes').innerHTML=box('working directory',work,'no files yet')+box('staging area',stage,'nothing staged')+box('local repository',loc,'no commits yet')+box('GitHub (origin)',rem,'nothing pushed');
+  el('gtterm').textContent=S.term; el('gtterm').scrollTop=1e9;
+}
+function edit(f){ S.ver[f]=(S.ver[f]||0)+1; S.work[f]=S.ver[f]; say('(you '+(S.ver[f]===1?'create':'change')+' '+f+' in VS Code and save it)'); draw(); }
+on('gtnew','click',function(){ if('hello.py' in S.work){ edit('hello.py'); return; } edit('hello.py'); });
+on('gtedit','click',function(){ if(!('hello.py' in S.work)){ say('hello.py does not exist yet — create it first.'); draw(); return; } edit('hello.py'); });
+on('gtnew2','click',function(){ edit('notes.txt'); });
+on('gtadd','click',function(){ var ch=changed(); ch.forEach(function(f){ S.stage[f]=S.work[f]; });
+  say('$ git add .'+(ch.length?'':'\n(nothing changed, nothing to add)')); draw(); });
+on('gtcommit','click',function(){ var st=staged();
+  if(!st.length){ say('$ git commit -m "…"\nnothing to commit, working tree '+(changed().length?'has changes — but none are staged. Run git add first.':'clean')); draw(); return; }
+  S.n++; var m=['Add hello world script','Add additional print statement','Add notes','Update hello.py','More changes'][Math.min(S.n-1,4)];
+  if(st.length===1 && st[0]==='notes.txt') m='Add notes';
+  var c={h:hash(),m:m}; st.forEach(function(f){ S.head[f]=S.stage[f]; }); S.commits.push(c);
+  say('$ git commit -m "'+m+'"\n['+'main '+c.h+'] '+m+'\n '+st.length+' file'+(st.length>1?'s':'')+' changed'); draw(); });
+on('gtpush','click',function(){ var k=S.commits.length-S.remote;
+  if(!S.commits.length){ say('$ git push\nerror: src refspec main does not match any — there are no commits to push.'); draw(); return; }
+  say('$ git push'+(k?'\nTo github.com:you/pp2-lab-works.git\n   '+(S.remote?S.commits[S.remote-1].h:'(new branch)')+'..'+S.commits[S.commits.length-1].h+'  main -> main':'\nEverything up-to-date')); S.remote=S.commits.length; draw(); });
+on('gtstatus','click',function(){ var ch=changed(), st=staged(), t='$ git status\nOn branch main';
+  if(S.remote && S.commits.length>S.remote) t+='\nYour branch is ahead of \'origin/main\' by '+(S.commits.length-S.remote)+' commit(s).';
+  if(st.length) t+='\nChanges to be committed:\n'+st.map(function(f){ return '        '+(f in S.head?'modified:   ':'new file:   ')+f; }).join('\n');
+  var mod=ch.filter(function(f){ return f in S.head||f in S.stage; }), un=ch.filter(function(f){ return !(f in S.head||f in S.stage); });
+  if(mod.length) t+='\nChanges not staged for commit:\n'+mod.map(function(f){ return '        modified:   '+f; }).join('\n');
+  if(un.length) t+='\nUntracked files:\n'+un.map(function(f){ return '        '+f; }).join('\n');
+  if(!st.length&&!ch.length) t+='\nnothing to commit, working tree clean';
+  say(t); draw(); });
+on('gtlog','click',function(){ say('$ git log --oneline\n'+(S.commits.length?S.commits.slice().reverse().map(function(c){ return c.h+' '+c.m; }).join('\n'):'fatal: your current branch \'main\' does not have any commits yet')); draw(); });
+on('gtreset','click',reset);
+reset();
+})();
+
+/* ---------- slicing ---------- */
+(function(){
+if(!el('slcells')) return;
+function num(v){ v=v.trim(); if(v==='') return null; if(!/^-?\d+$/.test(v)) return NaN; return parseInt(v,10); }
+function draw(){
+  var s=el('slstr').value, n=s.length, a=num(el('sla').value), b=num(el('slb').value), c=num(el('slc').value);
+  var colon=el('slb').value.trim()!==''||el('slc').value.trim()!==''||el('sla').getAttribute('data-colon')==='1';
+  var pick={}, res='', expr, msg='';
+  if(isNaN(a)||isNaN(b)||isNaN(c)){ msg='Only whole numbers (or nothing) go in the boxes.'; }
+  else if(!colon){
+    expr='s['+(a===null?'':a)+']';
+    if(a===null) msg='Type an index.';
+    else if(a<-n||a>=n) msg=expr+' → IndexError: string index out of range (valid: 0 … '+(n-1)+' or −'+n+' … −1)';
+    else { var i=a<0?a+n:a; pick[i]=1; res=s[i]; msg=expr+" = '"+res+"'"+(a<0?'   (−'+(-a)+' from the end is index '+i+')':''); }
+  } else {
+    var st=c===null?1:c;
+    expr='s['+(a===null?'':a)+':'+(b===null?'':b)+(el('slc').value.trim()!==''?':'+c:'')+']';
+    if(st===0) msg=expr+' → ValueError: slice step cannot be zero';
+    else {
+      function norm(x,def,lo,hi){ if(x===null) return def; if(x<0) x+=n; return Math.max(lo,Math.min(hi,x)); }
+      var start=st>0?norm(a,0,0,n):norm(a,n-1,-1,n-1), stop=st>0?norm(b,n,0,n):norm(b,-1,-1,n-1), order=[];
+      for(var k=start; st>0?k<stop:k>stop; k+=st){ pick[k]=order.length+1; order.push(k); res+=s[k]; }
+      msg=expr+" = '"+res+"'\nindices taken: "+(order.length?order.join(', '):'none — the slice is empty, no error')+
+        (st>0?'':'\nnegative step: walk from right to left');
+    }
+  }
+  var h='';
+  for(var i2=0;i2<n;i2++) h+='<div class="cell'+(pick[i2]?' on':'')+'"><span class="ix">'+i2+'</span>'+(s[i2]===' '?'␣':s[i2].replace(/&/g,'&amp;').replace(/</g,'&lt;'))+'<span class="ix">'+(i2-n)+'</span></div>';
+  el('slcells').innerHTML=h||'<span style="color:var(--ink-3)">empty string</span>';
+  el('sllog').textContent=msg;
+}
+['sla','slb','slc'].forEach(function(id){ on(id,'input',function(){ el('sla').setAttribute('data-colon','0'); draw(); }); });
+on('slstr','input',draw);
+each('[data-sl]',function(btn){ btn.addEventListener('click',function(){
+  var p=btn.getAttribute('data-sl').split(':');
+  el('sla').value=p[0]; el('slb').value=p.length>1?p[1]:''; el('slc').value=p.length>2?p[2]:'';
+  el('sla').setAttribute('data-colon',p.length>1?'1':'0'); draw(); }); });
+draw();
+})();
+})();
+
+</script>
+</body></html>
